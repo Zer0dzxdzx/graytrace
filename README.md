@@ -102,6 +102,20 @@ uv sync
 ./scripts/start-demo.sh
 ```
 
+> `start-demo.sh` 仅是设置环境变量 + 端口检测的便利封装，需要 bash（macOS / Linux）。
+> **其他平台 / 不用脚本**，直接用等价命令启动（依赖本身全平台通用，含 Windows）：
+>
+> ```bash
+> # macOS / Linux
+> LLM_MODEL=deepseek-v4-flash LLM_CACHE_DIR=data/demo/llm_cache LLM_ALLOW_NETWORK=false \
+>   uv run uvicorn backend.main:app --port 8088
+> ```
+> ```powershell
+> # Windows PowerShell
+> $env:LLM_MODEL="deepseek-v4-flash"; $env:LLM_CACHE_DIR="data/demo/llm_cache"; $env:LLM_ALLOW_NETWORK="false"
+> uv run uvicorn backend.main:app --port 8088
+> ```
+
 ### 2. 前端
 
 ```bash
