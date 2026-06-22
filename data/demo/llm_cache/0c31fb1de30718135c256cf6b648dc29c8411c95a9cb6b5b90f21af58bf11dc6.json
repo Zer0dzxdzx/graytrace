@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似刷单返利类诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"经分析，发现可疑话术包含“先试试 99 元体验单”、“老师带着做”、“保证返”、“后面再进正式群”等表述。此类话术常出现在刷单返利类诈骗中，通过小额体验单诱导用户，并以“老师带”建立信任，承诺返利，后续引导进入“正式群”实施更大金额诈骗。综合判断存在欺诈引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\",\"ev_008\"]}"
+  },
+  "usage": {
+    "completion_tokens": 274,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 100,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 734,
+    "prompt_tokens": 734,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 1008
+  }
+}

@@ -1,0 +1,25 @@
+{
+    "id":  "intel-010",
+    "content":  "下载我们专用 App 看实时收益，觉得合适再开权限进正式群，会有专人带。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-21T09:45:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "tool",
+                                                       "value":  "专用 App"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "正式群"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "开权限"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "tool_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "分层转化引流"
+                      }
+}

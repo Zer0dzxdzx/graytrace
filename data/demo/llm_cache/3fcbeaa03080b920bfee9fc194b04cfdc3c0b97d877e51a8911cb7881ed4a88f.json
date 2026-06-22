@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [],\n  \"riskFinding\": {\n    \"riskType\": \"other\",\n    \"riskLevel\": \"low\",\n    \"confidence\": 0.9\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 40,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 42,
+    "prompt_tokens": 170,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 210
+  }
+}

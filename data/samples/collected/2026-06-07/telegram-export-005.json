@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-005-tel",
+  "content": "客服号 wx_****chain37 只负责进群，交易提醒放到 tg_****chain39。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:35:25+08:00",
+  "_collection": {
+    "sourcePlatform": "telegram_export",
+    "sourceUrlMasked": "telegram://<authorized-user-003>/group_<c4d5>/message_<3e23>",
+    "collectedAt": "2026-06-07T08:35:25+08:00",
+    "collectorMethod": "user_export",
+    "complianceRef": "用户授权导出 Telegram Desktop JSON 2026-06-07T08:33:25Z；同一群延续会话",
+    "licenseNote": "用户主动提交，已脱敏 wx_ / tg_ 中段"
+  }
+}

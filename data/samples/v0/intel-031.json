@@ -1,0 +1,16 @@
+{
+  "id": "intel-031",
+  "content": "老师带着做首单体验，公开区不方便细讲，先加 wx_****teach31 领群内步骤。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:00:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "老师带" },
+      { "type": "slang", "value": "首单体验" },
+      { "type": "account", "value": "wx_****teach31" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

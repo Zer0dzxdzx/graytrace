@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在高风险诈骗引流迹象。话术中提及“进群后老师带着跑一遍首单体验”，结合“老师带”、“首单体验”等黑话，可能通过诱导用户进入群聊并跟随所谓老师操作首单来实施诈骗。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 219,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 92,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 395,
+    "prompt_tokens": 523,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 742
+  }
+}

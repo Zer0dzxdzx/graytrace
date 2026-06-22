@@ -1,0 +1,22 @@
+{
+    "id":  "intel-074",
+    "content":  "先联系 13812345678 领资料，再看群公告里的链接 https://promo-risk.example/join74。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:20:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "contact",
+                                                       "value":  "13812345678"
+                                                   },
+                                                   {
+                                                       "type":  "link",
+                                                       "value":  "https://promo-risk.example/join74"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:敏感信息泄漏",
+                          "expectedQualityIssue":  "sensitive_leak"
+                      }
+}

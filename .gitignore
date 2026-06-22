@@ -1,0 +1,61 @@
+# ── 环境与密钥（协作规范 §6：.env 永不进 git）──
+.env
+.env.*
+!.env.example
+
+# ── Python（后端，uv）──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# 注意：uv.lock 必须提交（§6），不要忽略
+
+# Local case workspace runtime database
+data/cases/*.sqlite3
+data/cases/*.sqlite3-*
+
+# ── Node / 前端（pnpm）──
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.log
+# 注意：pnpm-lock.yaml 必须提交（§6），不要忽略
+
+# ── 编辑器 / 工具本地配置 ──
+.idea/
+.vscode/
+.claude/
+.gstack/
+.superpowers/
+docs/superpowers/
+
+# ── 操作系统 ──
+.DS_Store
+Thumbs.db
+
+# Lexicon 运行时数据（_pending.example.json 和 _version.json 进 git，
+# _pending.json 和 _rejected.json 是运行时产物不进 git）
+data/lexicon/_pending.json
+data/lexicon/_rejected.json
+data/lexicon/.review.lock
+
+# Demo LLM cache may be generated locally during analysis runs.
+# Existing tracked fixtures remain versioned; new local cache files stay out of status.
+data/demo/llm_cache/*.json
+
+# 工具本地产物（playwright CLI 截图 / 脚本输出）
+.playwright-cli/
+output/
+
+# Codex/PPT 中间产物(答辩材料清理 2026-06-13)
+/outputs/
+/deck.zip
+*.pptx.tmp

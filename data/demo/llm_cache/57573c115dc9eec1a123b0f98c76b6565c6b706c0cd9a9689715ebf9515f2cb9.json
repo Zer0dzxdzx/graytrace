@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑社交工程与恶意软件传播风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现一个高风险的可疑流量模式，涉及一个微信账号、一个安装包文件以及群资料。这些元素在同一上下文中被提及，可能指向通过社交工程诱导用户下载安装包或加入特定群组，进而实施诈骗或恶意软件传播。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 118,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 336,
+    "prompt_tokens": 464,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 582
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似短视频刷量欺诈行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"检测到多个与刷量相关的术语，包括'刷量任务'、'点赞节奏'、'完播率'以及工具'dy_boost_flow'。证据显示存在通过脚本模拟真人行为进行刷量的操作，这类行为可能违反平台规则，具有较高风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 439,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 311,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 343,
+    "prompt_tokens": 471,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 910
+  }
+}

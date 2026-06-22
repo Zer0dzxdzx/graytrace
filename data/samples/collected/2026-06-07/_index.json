@@ -1,0 +1,75 @@
+{
+  "date": "2026-06-07",
+  "generatedAt": "2026-06-07T08:36:00+08:00",
+  "status": "ok",
+  "itemCount": 10,
+  "fallbackCount": 0,
+  "sources": {
+    "forum_rss": "ok",
+    "telegram_export": "ok",
+    "x_api": "ok"
+  },
+  "durationMs": 8420,
+  "items": [
+    {
+      "id": "intel-collected-20260607-001-tel",
+      "file": "telegram-export-001.json",
+      "sourcePlatform": "telegram_export",
+      "sourceUrlMasked": "telegram://<authorized-user-001>/group_<7f3a>/message_<e1a2>"
+    },
+    {
+      "id": "intel-collected-20260607-002-x_a",
+      "file": "x-api-002.json",
+      "sourcePlatform": "x_api",
+      "sourceUrlMasked": "x.com/i/search?q=<masked-tag>/tweet_<inj-007>"
+    },
+    {
+      "id": "intel-collected-20260607-003-tel",
+      "file": "telegram-export-003.json",
+      "sourcePlatform": "telegram_export",
+      "sourceUrlMasked": "telegram://<authorized-user-002>/channel_<a1b2>/message_<8c1f>"
+    },
+    {
+      "id": "intel-collected-20260607-004-tel",
+      "file": "telegram-export-004.json",
+      "sourcePlatform": "telegram_export",
+      "sourceUrlMasked": "telegram://<authorized-user-003>/group_<c4d5>/message_<3e22>"
+    },
+    {
+      "id": "intel-collected-20260607-005-tel",
+      "file": "telegram-export-005.json",
+      "sourcePlatform": "telegram_export",
+      "sourceUrlMasked": "telegram://<authorized-user-003>/group_<c4d5>/message_<3e23>"
+    },
+    {
+      "id": "intel-collected-20260607-006-x_a",
+      "file": "x-api-006.json",
+      "sourcePlatform": "x_api",
+      "sourceUrlMasked": "x.com/i/search?q=<masked-tag>/tweet_<chain-050>"
+    },
+    {
+      "id": "intel-collected-20260607-007-x_a",
+      "file": "x-api-007.json",
+      "sourcePlatform": "x_api",
+      "sourceUrlMasked": "x.com/i/search?q=<masked-tag>/tweet_<recall-072>"
+    },
+    {
+      "id": "intel-collected-20260607-008-for",
+      "file": "forum-rss-008.json",
+      "sourcePlatform": "forum_rss",
+      "sourceUrlMasked": "forum-osec.example/feed/topic/<a31>"
+    },
+    {
+      "id": "intel-collected-20260607-009-for",
+      "file": "forum-rss-009.json",
+      "sourcePlatform": "forum_rss",
+      "sourceUrlMasked": "forum-osec.example/feed/topic/<join74>"
+    },
+    {
+      "id": "intel-collected-20260607-010-for",
+      "file": "forum-rss-010.json",
+      "sourcePlatform": "forum_rss",
+      "sourceUrlMasked": "forum-osec.example/feed/topic/<join76>"
+    }
+  ]
+}

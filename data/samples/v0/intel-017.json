@@ -1,0 +1,25 @@
+{
+  "id": "intel-017",
+  "content": "先试试 99 元体验单，老师带着做，保证返，后面再进正式群。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T14:15:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "amount",
+        "value": "99 元"
+      },
+      {
+        "type": "slang",
+        "value": "老师带"
+      },
+      {
+        "type": "group",
+        "value": "正式群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "小额体验到正式群转化"
+  }
+}

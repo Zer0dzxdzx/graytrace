@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-003-tel",
+  "content": "老师带着做首单体验，公开区不方便细讲，先加 wx_****teach31 领群内步骤。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:33:19+08:00",
+  "_collection": {
+    "sourcePlatform": "telegram_export",
+    "sourceUrlMasked": "telegram://<authorized-user-002>/channel_<a1b2>/message_<8c1f>",
+    "collectedAt": "2026-06-07T08:33:19+08:00",
+    "collectorMethod": "user_export",
+    "complianceRef": "用户授权导出 Telegram Desktop JSON 2026-06-07T08:32:05Z；同上",
+    "licenseNote": "用户主动提交，已脱敏 wx_ / 链接片段"
+  }
+}

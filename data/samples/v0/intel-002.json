@@ -1,0 +1,17 @@
+{
+  "id": "intel-002",
+  "content": "刚好我们这边有个交流群，里面老师每天讲机会，你进来看看就知道了。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-21T09:05:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "交流群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "老师带单引流"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "intel-012",
+  "content": "首单只要 199 元体验内部策略，老师专人指导。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T09:05:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "amount",
+        "value": "199 元"
+      },
+      {
+        "type": "slang",
+        "value": "内部策略"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "小额体验转化"
+  }
+}

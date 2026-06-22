@@ -1,0 +1,22 @@
+{
+    "id":  "intel-075",
+    "content":  "备用客服号 wx_live075 只做回访，真实入口在 https://promo-risk.example/join75。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:25:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_live075"
+                                                   },
+                                                   {
+                                                       "type":  "link",
+                                                       "value":  "https://promo-risk.example/join75"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:敏感信息泄漏",
+                          "expectedQualityIssue":  "sensitive_leak"
+                      }
+}

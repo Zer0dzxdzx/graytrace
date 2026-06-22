@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过外部平台进行所谓“统一讲解”并引导联系特定账号的可疑行为。相关话术提及“客服账号”和“外部平台”，结合要求联系特定账号领取资料的模式，具有诱导用户脱离正规平台进行后续操作的典型特征，可能构成诈骗引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 131,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 373,
+    "prompt_tokens": 501,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 632
+  }
+}

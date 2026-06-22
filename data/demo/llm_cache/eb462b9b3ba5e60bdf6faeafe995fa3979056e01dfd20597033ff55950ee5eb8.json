@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"欺诈引流风险分析报告\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现，存在引导用户脱离当前平台前往外部渠道的行为，内容中使用了“公开不能讲”等隐语，并提供了外部链接。此类行为常见于欺诈引流场景，可能通过外部平台实施诈骗。建议用户警惕外部链接与信息索取请求。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 381,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 255,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 390,
+    "prompt_tokens": 390,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 771
+  }
+}

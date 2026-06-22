@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"外部平台统一讲解风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该线索涉及外部平台引导行为，用户被要求通过外部平台进行所谓“统一讲解”并联系指定账号领取资料。此类话术常被用于将用户引流至不受监控的第三方平台，存在较高的欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 194,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 79,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 317,
+    "prompt_tokens": 445,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 639
+  }
+}

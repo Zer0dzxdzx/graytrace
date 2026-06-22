@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-006-x_a",
+  "content": "群公告说 wx_****chain37 只发入群口令，tg_****chain39 负责后续登记。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:36:28+08:00",
+  "_collection": {
+    "sourcePlatform": "x_api",
+    "sourceUrlMasked": "x.com/i/search?q=<masked-tag>/tweet_<chain-050>",
+    "collectedAt": "2026-06-07T08:36:28+08:00",
+    "collectorMethod": "x_recent_search",
+    "complianceRef": "X 官方 Recent Search API 2026-06-07T08:34:02Z",
+    "licenseNote": "授权 API 公开返回，已脱敏 wx_ / tg_"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，对话中存在诱导用户切换至外部平台的行为，并承诺提供‘完整步骤’和‘群资料’。此类话术常见于诈骗引流场景，意图在不受监管的平台上实施后续欺诈。相关证据显示，该行为具有中等风险等级。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 120,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 393,
+    "prompt_tokens": 521,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 641
+  }
+}

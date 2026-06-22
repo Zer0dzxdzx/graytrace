@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"amount\",\n      \"valueMasked\": \"199元\",\n      \"confidence\": 1.0\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"首单\",\n      \"confidence\": 1.0\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"体验\",\n      \"confidence\": 1.0\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"内部策略\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"老师专人指导\",\n      \"confidence\": 0.9\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"fraud_traffic\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.9\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 200,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 37,
+    "prompt_tokens": 165,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 365
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "intel-048",
+  "content": "同一套页面迁到 https://safe-pay.example/path/f48，老师说不用重复注册。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:25:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "https://safe-pay.example/path/f48" },
+      { "type": "slang", "value": "同一套页面" },
+      { "type": "slang", "value": "老师说" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

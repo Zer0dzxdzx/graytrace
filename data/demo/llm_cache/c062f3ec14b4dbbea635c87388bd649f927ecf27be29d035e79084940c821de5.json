@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑诱导话术与专员账号风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该语料中出现‘体验一下流程’、‘专员账号’、‘开通资格’、‘一对一带’等话术，并关联一个明确的‘专员账号’实体，结合多个类似表述，呈现诱导用户按指定步骤操作的特征，疑似用于引导用户进入非正规流程，存在欺诈引流的中等风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 654,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 509,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 517,
+    "prompt_tokens": 517,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 1171
+  }
+}

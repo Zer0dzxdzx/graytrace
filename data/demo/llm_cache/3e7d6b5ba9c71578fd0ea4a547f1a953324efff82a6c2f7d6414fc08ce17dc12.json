@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"可疑客服回访与引流风险分析\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"根据现有线索，有账号诱导用户添加客服微信，并提及流水金额80000元，可能涉及刷单或虚假交易引流行为，存在中等程度风险。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 268,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 155,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 340,
+    "prompt_tokens": 468,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 736
+  }
+}

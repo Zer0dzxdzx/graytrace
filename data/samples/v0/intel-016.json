@@ -1,0 +1,25 @@
+{
+    "id":  "intel-016",
+    "content":  "轻松兼职日结收益，先做一个 39 元任务单，完成后会有专员账号回访。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-23T14:10:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "轻松兼职"
+                                                   },
+                                                   {
+                                                       "type":  "amount",
+                                                       "value":  "39 元"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "任务单"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "job_scam",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "兼职任务诱导"
+                      }
+}

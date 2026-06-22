@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"疑似诈骗引流风险分析报告\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现，相关实体组合（观察群、名额有限、内部单、群文件）与高风险诈骗引流模式存在关联。多个来源引用显示，群内通过“内部单”、“名额有限”等话术诱导用户加入观察群，并展示收益图，此类行为常见于虚假投资或刷单类诈骗的初始引流阶段。综合判断，该群组活动具有较高的诈骗引流嫌疑。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 165,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 326,
+    "prompt_tokens": 454,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 619
+  }
+}

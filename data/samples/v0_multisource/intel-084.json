@@ -1,0 +1,30 @@
+{
+  "id": "intel-084",
+  "content": "闲鱼商品留言说账号资料包不在详情页展示，拍下前先看群公告，客服会说明开权限流程。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:20:00Z",
+  "metadata": {
+    "sourcePlatform": "xianyu",
+    "sourceChannel": "marketplace_comment",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "群公告"
+      },
+      {
+        "type": "slang",
+        "value": "开权限"
+      },
+      {
+        "type": "contact",
+        "value": "客服"
+      }
+    ],
+    "expectedRiskType": "account_trade",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "二手交易平台账号资料包"
+  }
+}

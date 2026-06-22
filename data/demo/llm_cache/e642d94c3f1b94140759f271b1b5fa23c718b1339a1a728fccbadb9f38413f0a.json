@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑群组与域名备用路径风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"群组中提及如果主域名无法访问，可通过群内分享同域名的备用路径。此类行为可能用于规避封锁或引导流量至不可信站点，存在欺诈流量风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 193,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 101,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 187,
+    "prompt_tokens": 315,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 508
+  }
+}

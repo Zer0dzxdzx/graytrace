@@ -1,0 +1,19 @@
+{
+  "id": "real-public-security-006",
+  "content": "公开反诈提示中提到，诈骗话术常以公开区不方便为由，要求添加脱敏账号后再发操作流程。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-24T12:20:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开反诈宣传内容脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "公开区不方便" },
+      { "type": "account", "value": "脱敏账号" },
+      { "type": "slang", "value": "操作流程" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "真实脱敏:公开区转私域"
+  }
+}

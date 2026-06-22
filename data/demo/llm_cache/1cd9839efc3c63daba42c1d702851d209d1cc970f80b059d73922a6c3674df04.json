@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"VPN翻墙加速器免费版相关诈骗风险分析\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"该分析涉及一款名为“VPN翻墙加速器免费版”的平台，通过诱导用户关注公众号并领取激活码的方式传播。相关证据显示，其宣传语包含“不限速无门槛”等吸引性表述，结合该平台类实体、公众号账户及激活码术语，存在较高的流量欺诈风险。建议用户谨慎对待此类免费加速器推广，避免个人信息泄露或财产损失。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 268,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 99,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 317,
+    "prompt_tokens": 445,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 713
+  }
+}

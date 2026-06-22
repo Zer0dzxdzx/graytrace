@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"资料群公告相关风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该群内公告提及涉案金额已达100000元，并引导成员先查看流程再决定是否继续，存在诱导行为的可能。结合风险发现，该行为疑似涉及虚假流量或诱导信息，具有中等风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 226,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 122,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 325,
+    "prompt_tokens": 453,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 679
+  }
+}

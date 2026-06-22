@@ -1,0 +1,25 @@
+{
+  "id": "intel-024",
+  "content": "群里统一讲解专属策略，先占名额，后续会给专用软件入口。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T15:15:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "群"
+      },
+      {
+        "type": "slang",
+        "value": "专属策略"
+      },
+      {
+        "type": "tool",
+        "value": "专用软件"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "策略包装到工具下载"
+  }
+}

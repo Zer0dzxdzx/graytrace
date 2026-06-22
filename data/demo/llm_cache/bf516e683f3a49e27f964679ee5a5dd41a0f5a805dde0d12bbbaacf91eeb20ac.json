@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑工具交易风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"观察到实体中出现了专用App和群文件等要素，结合证据显示存在诱导下载专用App并提及群文件的行为，疑似通过非官方应用共享实时收益数据，可能涉及工具交易风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 345,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 246,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 318,
+    "prompt_tokens": 446,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 791
+  }
+}

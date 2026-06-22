@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"工具交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该线索存在疑似利用专用App展示收益、设置权限门槛、引导进入封闭社群并安排专人带单的操作模式，具有工具交易类诈骗的典型特征。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 681,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 573,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 453,
+    "prompt_tokens": 581,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 1262
+  }
+}

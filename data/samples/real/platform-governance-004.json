@@ -1,0 +1,24 @@
+{
+  "id": "real-platform-governance-004",
+  "content": "平台公开处置摘要显示，部分话术使用内部策略、专属策略和先占名额制造紧迫感。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-23T16:16:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台公开处置摘要脱敏整理。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "内部策略"
+      },
+      {
+        "type": "slang",
+        "value": "先占名额"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "稀缺策略包装"
+  }
+}

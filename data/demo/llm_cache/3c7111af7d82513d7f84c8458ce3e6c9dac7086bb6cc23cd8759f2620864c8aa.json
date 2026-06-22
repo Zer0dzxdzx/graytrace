@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，有账号通过“公开区不方便发”等话术诱导添加备用微信号，并提及“内部学习群”，此类行为常被用于诈骗引流，存在较高风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 860,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 751,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 528,
+    "prompt_tokens": 528,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 1388
+  }
+}

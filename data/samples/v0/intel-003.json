@@ -1,0 +1,17 @@
+{
+  "id": "intel-003",
+  "content": "群里刚发了几张收益截图，这个老师最近带得很稳，想跟上的话先进群。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-21T09:10:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "盈利截图诱导"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "intel-083",
+  "content": "短视频评论区有人写 DY 私信领日结收益表，公开评论不讲流程，进体验群后看任务单。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:15:00Z",
+  "metadata": {
+    "sourcePlatform": "douyin_comment",
+    "sourceChannel": "short_video_comment",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "体验群"
+      },
+      {
+        "type": "slang",
+        "value": "日结收益"
+      },
+      {
+        "type": "slang",
+        "value": "任务单"
+      }
+    ],
+    "expectedRiskType": "job_scam",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "短视频评论导流兼职任务"
+  }
+}

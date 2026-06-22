@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗流量风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"观察到同一入口域名更换路径至 /path/d46，并存在引导页，可能涉及诈骗流量分发。当前风险等级较低，结合来源信息需保持警惕。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 410,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 317,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 232,
+    "prompt_tokens": 360,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 770
+  }
+}

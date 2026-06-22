@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"account\",\n      \"valueMasked\": \"每个账号\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"tool\",\n      \"valueMasked\": \"traffic_replay_45s\",\n      \"confidence\": 0.95\n    },\n    {\n      \"type\": \"platform\",\n      \"valueMasked\": \"直播间\",\n      \"confidence\": 0.8\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"cheating\",\n    \"riskLevel\": \"high\",\n    \"confidence\": 0.95\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 315,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 177,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 65,
+    "prompt_tokens": 321,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 256
+    },
+    "total_tokens": 636
+  }
+}

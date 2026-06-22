@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"可疑域名路径变更与欺诈流量风险分析\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现，某域名通过变更路径（/path/d46）作为新入口，引导用户访问特定页面。结合相关情报，该行为可能涉及欺诈流量引导，存在中等风险。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 103,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 180,
+    "prompt_tokens": 308,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 411
+  }
+}

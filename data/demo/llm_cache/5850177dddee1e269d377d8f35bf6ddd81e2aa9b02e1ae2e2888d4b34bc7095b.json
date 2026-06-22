@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在流量欺诈风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现相关实体包含“群内说明”、“按流程做”、“首单”等话术，结合引文“先不用付费，群内说明观察两天，再按流程做首单体验”，暗示通过观察期后引导用户按流程操作。此类表述在流量欺诈（如刷单返利）场景中常见，存在诱导用户逐步投入并造成损失的可能性。风险等级为中等。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 400,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 258,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 270,
+    "prompt_tokens": 398,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 798
+  }
+}

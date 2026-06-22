@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"账户交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现账号wx_****chain37被用于引导用户添加并拉入名为体验群的群组，该行为具有账号交易风险。证据显示管理员通过评论引导用户添加指定账号，再分批拉入体验群。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 629,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 529,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 269,
+    "prompt_tokens": 397,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 1026
+  }
+}

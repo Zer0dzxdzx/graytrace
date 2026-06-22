@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗流量风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关实体与证据指向一种通过专用App和群文件诱导用户查看实时收益数据的模式。该模式具有较高的诈骗流量风险，可能涉及虚假投资或收益展示。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 104,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 319,
+    "prompt_tokens": 447,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 551
+  }
+}

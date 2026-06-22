@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑账户交易行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在可疑的账户交易特征，涉及以观察群为名义的群体活动，并提及首单体验后向指定账户打款的行为，可能指向非正规交易或诱导性金融操作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 294,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 201,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 258,
+    "prompt_tokens": 386,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 680
+  }
+}

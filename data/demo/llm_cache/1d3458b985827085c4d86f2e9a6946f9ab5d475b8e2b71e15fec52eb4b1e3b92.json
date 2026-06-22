@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"外部平台诱导与诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现一个可疑行为模式：有人以‘不方便细讲’为由，诱导对话转移至外部平台，并承诺提供‘完整步骤’和‘群资料’。此类行为常与引流、欺诈或其他风险活动相关，建议提高警惕。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 239,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 126,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 332,
+    "prompt_tokens": 460,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 699
+  }
+}

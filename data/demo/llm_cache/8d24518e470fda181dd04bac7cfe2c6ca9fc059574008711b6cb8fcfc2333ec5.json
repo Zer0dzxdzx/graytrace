@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [],\n  \"riskFinding\": {\n    \"riskType\": \"fraud_traffic\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.7\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 344,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 299,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 48,
+    "prompt_tokens": 304,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 256
+    },
+    "total_tokens": 648
+  }
+}

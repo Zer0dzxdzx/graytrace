@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"反诈骗情报分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现两个账户（微信wx_****chain37和Telegram tg_****chain37）存在分工协作模式：客服号负责引导用户进群，交易提醒通过Telegram渠道传递，这种分离沟通与交易环节的行为可能用于规避平台监控，需警惕潜在的诱导交易或钓鱼风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 200,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 72,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 399,
+    "prompt_tokens": 527,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 727
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "intel-030",
+  "content": "先不用付费，群内说明观察两天，再按流程做首单体验。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T15:45:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "群内说明"
+      },
+      {
+        "type": "slang",
+        "value": "按流程做"
+      },
+      {
+        "type": "slang",
+        "value": "首单"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "观察群到首单体验"
+  }
+}

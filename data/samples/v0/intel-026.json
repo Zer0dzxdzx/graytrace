@@ -1,0 +1,25 @@
+{
+    "id":  "intel-026",
+    "content":  "高薪兼职今天日返，先接单做 68 元任务，完成后进核心群。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-23T15:25:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "高薪兼职"
+                                                   },
+                                                   {
+                                                       "type":  "amount",
+                                                       "value":  "68 元"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "核心群"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "job_scam",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "兼职任务到核心群"
+                      }
+}

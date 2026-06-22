@@ -1,0 +1,543 @@
+/* ============================================================
+   Welcome Page — Scroll Parallax
+   ============================================================ */
+
+.welcome-page {
+  position: relative;
+  overflow-x: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #0f172a;
+}
+
+/* ===== Section Base ===== */
+
+.welcome-section {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ============================================================
+   Hero Section
+   ============================================================ */
+
+.welcome-hero {
+  padding-bottom: 80px;
+}
+
+.welcome-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.12), transparent 28%),
+    radial-gradient(circle at 82% 0%, rgba(6, 182, 212, 0.1), transparent 26%),
+    linear-gradient(135deg, #f0f4ff 0%, #e8effc 42%, #dce8fb 100%);
+}
+
+/* ===== Nav ===== */
+
+.welcome-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.welcome-watermark__row {
+  display: flex;
+  gap: 36px;
+  white-space: nowrap;
+  width: max-content;
+}
+
+.welcome-watermark__row span {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(148, 163, 184, 0.1);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.welcome-watermark__row span::after {
+  content: '';
+  display: inline-block;
+  width: 36px;
+}
+
+/* ===== Nav ===== */
+
+.welcome-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 36px;
+  border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+  transition: none;
+}
+
+.welcome-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.welcome-nav__logo {
+  display: flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+}
+
+.welcome-nav__logo img {
+  width: 48px;
+  height: 48px;
+  display: block;
+  transform: scale(1.16);
+}
+
+.welcome-nav__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.welcome-nav__name {
+  font-size: 24px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.welcome-nav__subtitle {
+  color: #6b7280;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ===== Hero Content ===== */
+
+.welcome-hero__content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 0 40px;
+}
+
+.welcome-hero__title {
+  font-size: 120px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-align: center;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.welcome-hero__char {
+  display: inline-block;
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.welcome-hero__char--fired {
+  animation: gunfire-in 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.welcome-hero__title--done .welcome-hero__char--fired {
+  animation: none;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.welcome-hero__title .brand {
+  color: #2563eb;
+  display: inline-block;
+}
+
+@keyframes gunfire-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateY(-8px);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15) translateY(2px);
+  }
+  70% {
+    transform: scale(0.92) translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.welcome-hero__subtitle {
+  margin-top: 16px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: #64748b;
+}
+
+/* ===== Enter Button ===== */
+
+.welcome-enter-wrap {
+  margin-top: 48px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.welcome-enter-wrap--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.welcome-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 44px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.28);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.welcome-enter-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 44px rgba(37, 99, 235, 0.36);
+}
+
+.welcome-enter-btn:active {
+  transform: translateY(0);
+}
+
+/* ===== Scroll Hint ===== */
+
+.welcome-scroll-hint {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   Features Section
+   ============================================================ */
+
+.welcome-features {
+  background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+  padding: 100px 40px 120px;
+}
+
+.features-title {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-align: center;
+  margin: 0 0 64px;
+  color: #0f172a;
+}
+
+.features-title .brand {
+  color: #2563eb;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.feature-card {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(37, 99, 235, 0.08);
+  border-radius: 20px;
+  padding: 40px 32px;
+  text-align: center;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: linear-gradient(180deg, #2563eb, #60a5fa);
+  transition: width 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.feature-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 48px rgba(37, 99, 235, 0.14);
+}
+
+.feature-card:hover::before {
+  width: 4px;
+}
+
+.feature-card__icon {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 16px;
+  transition: transform 0.4s ease;
+}
+
+.feature-card:hover .feature-card__icon {
+  transform: scale(1.1);
+}
+
+.feature-card__title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 12px;
+  color: #0f172a;
+}
+
+.feature-card__desc {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #64748b;
+  margin: 0;
+}
+
+/* ============================================================
+   Stats Section
+   ============================================================ */
+
+.welcome-stats {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  padding: 80px 40px;
+  min-height: auto;
+}
+
+.stats-row {
+  display: flex;
+  gap: 80px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.stat-item {
+  text-align: center;
+  color: #fff;
+}
+
+.stat-item__num {
+  display: block;
+  font-size: 64px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-item__label {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* ============================================================
+   CTA Section
+   ============================================================ */
+
+.welcome-cta {
+  background: linear-gradient(180deg, #f8fafc 0%, #f0f4ff 100%);
+  padding: 100px 40px 120px;
+}
+
+.cta-content {
+  text-align: center;
+}
+
+.cta-title {
+  font-size: 52px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  color: #0f172a;
+}
+
+.cta-desc {
+  font-size: 18px;
+  color: #64748b;
+  margin: 0 0 36px;
+  line-height: 1.6;
+}
+
+.cta-btn {
+  padding: 18px 56px;
+  font-size: 18px;
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.cta-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 20px 48px rgba(37, 99, 235, 0.4);
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.cta-btn:hover svg {
+  transform: translateX(5px);
+}
+
+.cta-btn:active {
+  transform: scale(0.96);
+}
+
+.cta-btn svg {
+  transition: transform 0.3s ease;
+}
+
+.cta-disclaimer {
+  margin-top: 24px;
+  font-size: 13px;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+
+@media (max-width: 1024px) {
+  .welcome-hero__title {
+    font-size: 72px;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+
+  .stats-row {
+    gap: 40px;
+  }
+}
+
+@media (max-width: 768px) {
+  .welcome-hero__title {
+    font-size: 48px;
+    white-space: normal;
+  }
+
+  .welcome-hero__subtitle {
+    font-size: 16px;
+  }
+
+  .welcome-nav {
+    padding: 16px 20px;
+  }
+
+  .welcome-enter-btn {
+    padding: 14px 32px;
+    font-size: 15px;
+  }
+
+  .features-title {
+    font-size: 32px;
+  }
+
+  .feature-card {
+    padding: 28px 24px;
+  }
+
+  .stats-row {
+    gap: 32px;
+  }
+
+  .stat-item__num {
+    font-size: 44px;
+  }
+
+  .cta-title {
+    font-size: 32px;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .welcome-hero__title {
+    font-size: 32px;
+    white-space: normal;
+  }
+
+  .welcome-hero__subtitle {
+    font-size: 14px;
+  }
+
+  .welcome-section {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .stats-row {
+    flex-direction: column;
+    gap: 24px;
+  }
+}

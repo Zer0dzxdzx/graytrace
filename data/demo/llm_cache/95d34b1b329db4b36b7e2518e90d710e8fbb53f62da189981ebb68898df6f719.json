@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"交流群诱导入群风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该交流群以老师每天讲机会为话术，引导用户加入群组，具有诱导性特征，可能指向诈骗流量或非法投资引导风险。\",\"evidenceIds\":[\"ev_001\"]}],\"evidenceIds\":[\"ev_001\"]}"
+  },
+  "usage": {
+    "completion_tokens": 239,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 163,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 259,
+    "prompt_tokens": 259,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 498
+  }
+}

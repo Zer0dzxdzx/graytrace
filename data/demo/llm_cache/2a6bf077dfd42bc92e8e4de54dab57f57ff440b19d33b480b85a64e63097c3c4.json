@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"欺诈流量风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"根据已脱敏数据，发现存在诱导添加微信联系并声称有内部资料、由老师专人带的行为。此类话术常被用于引流欺诈，风险等级为中等。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 185,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 99,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 187,
+    "prompt_tokens": 315,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 500
+  }
+}

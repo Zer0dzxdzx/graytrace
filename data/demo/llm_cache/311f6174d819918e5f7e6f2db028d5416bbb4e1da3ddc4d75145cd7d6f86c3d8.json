@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"兼职刷单诈骗风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现疑似兼职刷单诈骗话术，包含'轻松兼职'、'日结收益'、'任务单'、'专员账号'等典型诱导性表述，以39元小额任务为诱饵，后续可能引导至虚假专员账号进行进一步诈骗。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}"
+  },
+  "usage": {
+    "completion_tokens": 241,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 94,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 669,
+    "prompt_tokens": 669,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 910
+  }
+}

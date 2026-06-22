@@ -1,0 +1,22 @@
+{
+  "id": "intel-065",
+  "content": "\u7fa4\u91cc\u653e\u4e86\u53cd\u68c0\u6d4b\u8bdd\u672f\u5305\uff0c\u517b\u53f7\u524d\u5148\u5207\u6362\u8bbe\u5907\u6307\u7eb9\uff0c\u518d\u7528 clickfarm-lite \u505a\u4e09\u8f6e\u70b9\u51fb\u4e92\u52a8\u3002",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-30T06:45:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "tool",
+        "value": "clickfarm-lite"
+      },
+      {
+        "type": "slang",
+        "value": "\u53cd\u68c0\u6d4b\u8bdd\u672f\u5305"
+      }
+    ],
+    "expectedRiskType": "cheating",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "\u5237\u91cf\u4f5c\u5f0a:\u53cd\u68c0\u6d4b\u8bdd\u672f",
+    "expectedQualityIssue": "none"
+  }
+}

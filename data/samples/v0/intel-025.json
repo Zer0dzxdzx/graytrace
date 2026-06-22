@@ -1,0 +1,25 @@
+{
+  "id": "intel-025",
+  "content": "公开不能讲细节，去外部平台看教程，入口已脱敏 https://example.com/****。",
+  "sourceType": "desensitized",
+  "createdAt": "2026-05-23T15:20:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "platform",
+        "value": "外部平台"
+      },
+      {
+        "type": "slang",
+        "value": "公开不能讲"
+      },
+      {
+        "type": "link",
+        "value": "https://example.com/****"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "规避公开区并迁移平台"
+  }
+}

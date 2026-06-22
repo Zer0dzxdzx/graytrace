@@ -1,0 +1,24 @@
+{
+  "id": "real-platform-governance-005",
+  "content": "公开治理材料提到，风险账号会用统一讲解、群内说明把用户集中到私域群。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-23T16:18:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理材料脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "统一讲解"
+      },
+      {
+        "type": "group",
+        "value": "私域群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "集中讲解引流"
+  }
+}

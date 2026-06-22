@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗流量分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现微信账户 wx_****chain37 与 Telegram 账户 tg_****chain39（同时作为账户和联系人）之间存在流量转移行为。资料最初从微信账户发出，随后转向 Telegram 账户进行登记，此类操作模式常见于诈骗引流场景。风险等级为中等。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 683,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 566,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 274,
+    "prompt_tokens": 402,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 1085
+  }
+}

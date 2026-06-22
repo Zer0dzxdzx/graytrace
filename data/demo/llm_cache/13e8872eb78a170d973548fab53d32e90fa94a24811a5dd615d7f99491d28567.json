@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"多平台账号切换与可疑流量分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，同一批资料从微信账号（wx_****chain37）发送，随后切换至Telegram账号（tg_****chain39）进行登记。这种跨平台切换行为与可疑流量模式存在关联，可能用于规避平台监控或实施欺诈活动。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 108,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 208,
+    "prompt_tokens": 336,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 444
+  }
+}

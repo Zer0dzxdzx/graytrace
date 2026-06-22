@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"账户交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现两个账户之间存在资料转移行为，可能涉及账户交易或资料交换，风险等级为中等。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 121,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 51,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 206,
+    "prompt_tokens": 334,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 455
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"保证返\",\n      \"confidence\": 1.0\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"稳赚返\",\n      \"confidence\": 1.0\n    },\n    {\n      \"type\": \"group\",\n      \"valueMasked\": \"陌生群\",\n      \"confidence\": 0.9\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"other\",\n    \"riskLevel\": \"low\",\n    \"confidence\": 0.9\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 307,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 171,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 131,
+    "prompt_tokens": 131,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 438
+  }
+}

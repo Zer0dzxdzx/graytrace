@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在引流欺诈风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现一个高风险引流模式，涉及账号wx_****chain37通过引导用户添加好友并加入体验群，存在欺诈引流嫌疑。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 82,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 271,
+    "prompt_tokens": 399,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 481
+  }
+}

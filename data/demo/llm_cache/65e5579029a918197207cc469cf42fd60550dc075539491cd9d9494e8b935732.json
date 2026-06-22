@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑群组与备用域名风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该群组存在引导用户通过备用域名访问同一网站的行为，可能涉及规避审查或持续运营欺诈性网站。相关链接和备用路径的关联性增加了欺诈流量风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 97,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 250,
+    "prompt_tokens": 378,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 475
+  }
+}

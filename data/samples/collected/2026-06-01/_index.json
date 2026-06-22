@@ -1,0 +1,81 @@
+{
+  "date": "2026-06-01",
+  "generatedAt": "2026-06-01T07:50:20.288997Z",
+  "status": "ok",
+  "itemCount": 11,
+  "fallbackCount": 1,
+  "sources": {
+    "threathunter": "ok_fallback",
+    "urlhaus": "ok",
+    "cert": "ok"
+  },
+  "durationMs": 10797,
+  "items": [
+    {
+      "id": "intel-collected-20260601-3ff9cdf3",
+      "file": "threathunter-001.json",
+      "sourcePlatform": "threathunter",
+      "sourceUrlMasked": "threathunter.cn/sitemap.xml/<3ff9cdf3cdd7>"
+    },
+    {
+      "id": "intel-collected-20260601-514e4a63",
+      "file": "urlhaus-001.json",
+      "sourcePlatform": "urlhaus",
+      "sourceUrlMasked": "urlhaus/malicious-url/<514e4a6331be>"
+    },
+    {
+      "id": "intel-collected-20260601-79a06ee1",
+      "file": "urlhaus-002.json",
+      "sourcePlatform": "urlhaus",
+      "sourceUrlMasked": "urlhaus/malicious-url/<79a06ee12485>"
+    },
+    {
+      "id": "intel-collected-20260601-7ad256a9",
+      "file": "urlhaus-003.json",
+      "sourcePlatform": "urlhaus",
+      "sourceUrlMasked": "urlhaus/malicious-url/<7ad256a957bc>"
+    },
+    {
+      "id": "intel-collected-20260601-e3bb30d4",
+      "file": "urlhaus-004.json",
+      "sourcePlatform": "urlhaus",
+      "sourceUrlMasked": "urlhaus/malicious-url/<e3bb30d40c1c>"
+    },
+    {
+      "id": "intel-collected-20260601-cf56fa20",
+      "file": "urlhaus-005.json",
+      "sourcePlatform": "urlhaus",
+      "sourceUrlMasked": "urlhaus/malicious-url/<cf56fa20819e>"
+    },
+    {
+      "id": "intel-collected-20260601-b2727d49",
+      "file": "cert-001.json",
+      "sourcePlatform": "cert",
+      "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260601141652796130066/<b2727d49a656>"
+    },
+    {
+      "id": "intel-collected-20260601-4e5943ca",
+      "file": "cert-002.json",
+      "sourcePlatform": "cert",
+      "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260522153404464312738/<4e5943cac79c>"
+    },
+    {
+      "id": "intel-collected-20260601-da4996ce",
+      "file": "cert-003.json",
+      "sourcePlatform": "cert",
+      "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260522152736449634805/<da4996ceb337>"
+    },
+    {
+      "id": "intel-collected-20260601-03d830e3",
+      "file": "cert-004.json",
+      "sourcePlatform": "cert",
+      "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260516112942264921826/<03d830e3c66f>"
+    },
+    {
+      "id": "intel-collected-20260601-9e423edd",
+      "file": "cert-005.json",
+      "sourcePlatform": "cert",
+      "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260501194529159873274/<9e423eddcdeb>"
+    }
+  ]
+}

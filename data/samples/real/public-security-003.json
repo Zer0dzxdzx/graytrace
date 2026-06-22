@@ -1,0 +1,24 @@
+{
+  "id": "real-public-security-003",
+  "content": "公开提醒归纳出兼职刷单入口：高薪兼职、日结收益、先做小额任务单，后续由专员回访。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-23T16:04:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开安全提醒脱敏整理。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "高薪兼职"
+      },
+      {
+        "type": "slang",
+        "value": "任务单"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "兼职任务诱导"
+  }
+}

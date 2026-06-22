@@ -1,0 +1,24 @@
+{
+  "id": "real-platform-governance-002",
+  "content": "平台治理摘要记录了备用号、小号、另一个号等绕开站内沟通限制的表达。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-23T16:12:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理公开信息脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "备用号"
+      },
+      {
+        "type": "slang",
+        "value": "小号"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "备用账号导流"
+  }
+}

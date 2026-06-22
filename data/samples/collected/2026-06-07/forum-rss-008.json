@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-008-for",
+  "content": "新手入口在 https://safe-pay.example/path/a31，进去后按页面提示找助理。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:38:34+08:00",
+  "_collection": {
+    "sourcePlatform": "forum_rss",
+    "sourceUrlMasked": "forum-osec.example/feed/topic/<a31>",
+    "collectedAt": "2026-06-07T08:38:34+08:00",
+    "collectorMethod": "rss_feed",
+    "complianceRef": "标准 RSS feed + precheck_robots() 通过 2026-06-07T08:35:10Z；feed URL 已通过 robots.txt 校验",
+    "licenseNote": "标准 RSS 公开订阅，已脱敏链接 path"
+  }
+}

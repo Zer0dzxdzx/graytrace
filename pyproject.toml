@@ -1,0 +1,23 @@
+[project]
+name = "prompt2insight"
+version = "0.1.0"
+description = "AI intelligence analysis agent backend"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "beautifulsoup4",
+    "fastapi",
+    "httpx",
+    "langgraph",
+    "lxml",
+    "openai",
+    "pydantic",
+    "pytest",
+    "python-dotenv",
+    "python-multipart>=0.0.32",
+    "scikit-learn>=1.8.0",
+    "sentence-transformers>=5.5.1",
+    "uvicorn",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

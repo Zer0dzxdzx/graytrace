@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个以‘老师带’为话术、通过微信账号和链接诱导用户进群的引流活动。相关实体包括一个微信账号、一个链接、一个群组及特定行话，多个证据指向该活动具有较高的欺诈引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 128,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 402,
+    "prompt_tokens": 530,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 658
+  }
+}

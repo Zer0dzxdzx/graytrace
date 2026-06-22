@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260601-b2727d49",
+  "content": "2026-06-01 [安全报告/周报] 网络安全信息与动态周报-2026年第21期",
+  "sourceType": "desensitized",
+  "createdAt": "2026-06-01T07:50:20.286034Z",
+  "_collection": {
+    "sourcePlatform": "cert",
+    "sourceUrlMasked": "cert.org.cn/publish/main/44/2026/20260601141652796130066/<b2727d49a656>",
+    "collectedAt": "2026-06-01T07:50:20.286034Z",
+    "collectorMethod": "html_index",
+    "complianceRef": "robots.txt not found, treated as empty policy 2026-06-01T07:50:17Z 允许 /publish/main/index.html; License: 政府公开通告",
+    "licenseNote": "标题+时间+URL 元数据，政府公开通告索引"
+  }
+}

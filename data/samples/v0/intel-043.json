@@ -1,0 +1,16 @@
+{
+  "id": "intel-043",
+  "content": "新手入口在 https://safe-pay.example/path/a31，进去后按页面提示找助理。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:00:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "https://safe-pay.example/path/a31" },
+      { "type": "slang", "value": "新手入口" },
+      { "type": "slang", "value": "助理" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

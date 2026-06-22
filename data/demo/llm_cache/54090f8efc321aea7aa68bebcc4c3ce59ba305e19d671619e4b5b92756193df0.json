@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"entities\":[{\"type\":\"group\",\"valueMasked\":\"观察群\",\"confidence\":0.9},{\"type\":\"group\",\"valueMasked\":\"群文件\",\"confidence\":0.8}],\"riskFinding\":{\"riskType\":\"fraud_traffic\",\"riskLevel\":\"medium\",\"confidence\":0.75}}"
+  },
+  "usage": {
+    "completion_tokens": 156,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 93,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 129,
+    "prompt_tokens": 129,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 285
+  }
+}

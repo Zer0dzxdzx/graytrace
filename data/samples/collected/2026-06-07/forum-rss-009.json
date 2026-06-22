@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-009-for",
+  "content": "先联系 13812345678 领资料，再看群公告里的链接 https://promo-risk.example/join74。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:39:37+08:00",
+  "_collection": {
+    "sourcePlatform": "forum_rss",
+    "sourceUrlMasked": "forum-osec.example/feed/topic/<join74>",
+    "collectedAt": "2026-06-07T08:39:37+08:00",
+    "collectorMethod": "rss_feed",
+    "complianceRef": "标准 RSS feed + precheck_robots() 通过 2026-06-07T08:35:32Z；同上",
+    "licenseNote": "标准 RSS 公开订阅，已脱敏电话号码中段"
+  }
+}

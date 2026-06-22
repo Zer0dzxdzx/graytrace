@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-007-x_a",
+  "content": "客服回访称这条线总流水 80000 元，但证据先不在公开区发，先加 wx_****072。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:37:31+08:00",
+  "_collection": {
+    "sourcePlatform": "x_api",
+    "sourceUrlMasked": "x.com/i/search?q=<masked-tag>/tweet_<recall-072>",
+    "collectedAt": "2026-06-07T08:37:31+08:00",
+    "collectorMethod": "x_recent_search",
+    "complianceRef": "X 官方 Recent Search API 2026-06-07T08:34:50Z",
+    "licenseNote": "授权 API 公开返回，已脱敏 wx_ 中段及金额"
+  }
+}

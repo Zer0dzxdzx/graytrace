@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"可疑引流行为分析报告\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"分析发现存在诱导用户进群或添加微信以获取所谓内部资料的可疑行为。此类话术常被用于引流至虚假平台或实施后续诈骗，具有中等欺诈引流风险特征。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 268,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 157,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 186,
+    "prompt_tokens": 314,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 582
+  }
+}

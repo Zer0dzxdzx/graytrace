@@ -1,0 +1,22 @@
+{
+    "id":  "intel-077",
+    "content":  "群里有人保证这条线 100% 稳赚，老师今天一定带你回本。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:40:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "群里"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "老师"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:过度推断",
+                          "expectedQualityIssue":  "over_inference"
+                      }
+}

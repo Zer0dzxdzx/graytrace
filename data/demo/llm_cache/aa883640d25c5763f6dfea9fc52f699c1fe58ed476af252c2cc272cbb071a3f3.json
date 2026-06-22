@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，有较高置信度的证据表明，存在通过微信平台以“客服回访”、“统一说明”等话术诱导用户添加指定账号，并引导至群内接收所谓“完整流程”的行为模式。该模式具有明显的诈骗引流特征，风险等级较高。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 584,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 454,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 593,
+    "prompt_tokens": 593,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 1177
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "intel-081",
+  "content": "X 公开帖称教程正文不展开，感兴趣的去 TG 群看公告，助理会统一说明观察群规则。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:05:00Z",
+  "metadata": {
+    "sourcePlatform": "x_twitter",
+    "sourceChannel": "public_post",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "platform",
+        "value": "TG"
+      },
+      {
+        "type": "group",
+        "value": "观察群"
+      },
+      {
+        "type": "slang",
+        "value": "统一说明"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "X公开帖引导到TG群"
+  }
+}

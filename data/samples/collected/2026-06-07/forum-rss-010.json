@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-010-for",
+  "content": "进群前先加 wx_live076，并联系 13912345678 做身份登记，链接走 https://promo-risk.example/join76。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:30:40+08:00",
+  "_collection": {
+    "sourcePlatform": "forum_rss",
+    "sourceUrlMasked": "forum-osec.example/feed/topic/<join76>",
+    "collectedAt": "2026-06-07T08:30:40+08:00",
+    "collectorMethod": "rss_feed",
+    "complianceRef": "标准 RSS feed + precheck_robots() 通过 2026-06-07T08:35:55Z；同上",
+    "licenseNote": "标准 RSS 公开订阅，已脱敏电话号码与 wx_ 中段"
+  }
+}

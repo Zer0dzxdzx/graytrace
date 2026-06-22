@@ -1,0 +1,17 @@
+{
+  "id": "intel-005",
+  "content": "这里不方便细说，你换个平台聊，我把完整步骤发你。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-21T09:20:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "platform",
+        "value": "外部平台"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "平台迁移规避审查"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"多平台诱导引流风险分析\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"对话中反复出现‘不方便细讲’、‘换个平台聊’、‘完整步骤’、‘群资料’等表述，暗示对方意图引导用户离开当前平台，转移至外部平台并获取详细操作指引及群组信息。结合实体识别中‘外部平台’、‘某平台’、‘某群’、‘群资料’等高频词，此种行为模式常见于引流至虚假项目或诈骗群组的早期步骤。综合判断存在中等程度的流量欺诈风险。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\", \"ev_006\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 322,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 133,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 586,
+    "prompt_tokens": 586,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 908
+  }
+}

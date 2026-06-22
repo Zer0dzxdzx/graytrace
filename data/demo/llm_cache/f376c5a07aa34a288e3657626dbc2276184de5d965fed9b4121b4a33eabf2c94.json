@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"可疑诈骗线索分析报告\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"分析发现涉及微信平台、特定联系人及话术“专人带”的线索，存在诱导添加微信查看所谓内部资料的行为，具有较高疑似欺诈引流风险。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 195,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 70,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 426,
+    "prompt_tokens": 426,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 621
+  }
+}

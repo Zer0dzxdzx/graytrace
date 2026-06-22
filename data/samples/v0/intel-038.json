@@ -1,0 +1,25 @@
+{
+    "id":  "intel-038",
+    "content":  "别在评论区留号，统一加 wx_****chain37，管理员会按批次拉到体验群。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-24T10:05:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_****chain37"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "体验群"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "按批次"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "account_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "同账号链族:wx_chain37跨情报复用"
+                      }
+}

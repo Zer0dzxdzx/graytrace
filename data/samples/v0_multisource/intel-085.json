@@ -1,0 +1,30 @@
+{
+  "id": "intel-085",
+  "content": "转转留言区出现低价下载包话术，卖家提示换个平台聊，完整步骤和保证返说明不放在公开页。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:25:00Z",
+  "metadata": {
+    "sourcePlatform": "zhuanzhuan",
+    "sourceChannel": "marketplace_comment",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "tool",
+        "value": "下载包"
+      },
+      {
+        "type": "platform",
+        "value": "外部平台"
+      },
+      {
+        "type": "slang",
+        "value": "保证返"
+      }
+    ],
+    "expectedRiskType": "tool_trade",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "二手交易平台工具包导流"
+  }
+}

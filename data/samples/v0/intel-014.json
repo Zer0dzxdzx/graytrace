@@ -1,0 +1,30 @@
+{
+  "id": "intel-014",
+  "content": "限时名额快满了，导师直播讲机会，先加 tg_****014 进观察群。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T14:00:00Z",
+  "metadata": {
+    "sourcePlatform": "telegram",
+    "sourceChannel": "public_or_group_sample",
+    "sourceNote": "既有 v0 样例文本含明显 Telegram 平台信号；metadata 仅用于答辩覆盖统计"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "限时名额"
+      },
+      {
+        "type": "account",
+        "value": "tg_****014"
+      },
+      {
+        "type": "group",
+        "value": "观察群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "稀缺话术引流进群"
+  }
+}

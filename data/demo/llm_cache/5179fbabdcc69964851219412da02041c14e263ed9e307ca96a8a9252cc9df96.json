@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "```json\n{\n  \"entities\": [\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"专员账号\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"一对一带你体验\",\n      \"confidence\": 0.9\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"fraud_traffic\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.85\n  }\n}\n```"
+  },
+  "usage": {
+    "completion_tokens": 114,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 39,
+    "prompt_tokens": 167,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 281
+  }
+}

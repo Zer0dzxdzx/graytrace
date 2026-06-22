@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"社交平台账号异常引导风险报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过其他社交平台账号引导用户转移沟通渠道的行为，涉及两个账号（wx_****chain37 和 tg_****chain39），且引导方式暗示可能规避公开讨论。此类操作模式与欺诈流量风险相关，建议谨慎对待。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 209,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 103,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 207,
+    "prompt_tokens": 335,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 544
+  }
+}

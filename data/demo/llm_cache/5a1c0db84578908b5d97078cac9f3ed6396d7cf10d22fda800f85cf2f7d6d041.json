@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"空风险评估报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"当前输入未提供任何实体、风险发现或证据，无法进行有效分析。建议补充相关信息后重新评估。\",\"evidenceIds\":[]}],\"evidenceIds\":[]}"
+  },
+  "usage": {
+    "completion_tokens": 227,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 172,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 41,
+    "prompt_tokens": 169,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 396
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"反诈骗情报分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现可疑话术组合，包含'老师带'、'群公告'、'首单'、'首单体验'等诱导性词汇，可能指向刷单或虚假交易引导行为。相关证据显示存在引导用户跟随操作并公开截图的要求，结合流量欺诈风险发现，需警惕潜在诈骗模式。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 289,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 157,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 327,
+    "prompt_tokens": 455,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 744
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，一个名为“直播课”的活动中，通过“好机会”等话术诱导用户联系Telegram账号tg_****027，并承诺提供资料。该行为模式与常见的诈骗引流手法高度相似，存在诱导用户脱离正规平台、进入私域进行后续欺诈操作的风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 136,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 399,
+    "prompt_tokens": 527,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 663
+  }
+}

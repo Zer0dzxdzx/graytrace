@@ -1,0 +1,24 @@
+{
+  "id": "real-consumer-warning-001",
+  "content": "公开消费提示中提到，部分理财话术以内部机会和老师直播课包装收益预期。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-23T16:20:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开消费提示脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "内部机会"
+      },
+      {
+        "type": "slang",
+        "value": "老师直播课"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "理财机会包装"
+  }
+}

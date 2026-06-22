@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260601-cf56fa20",
+  "content": "采集到恶意 URL：****",
+  "sourceType": "desensitized",
+  "createdAt": "2026-06-01T07:50:12.486706Z",
+  "_collection": {
+    "sourcePlatform": "urlhaus",
+    "sourceUrlMasked": "urlhaus/malicious-url/<cf56fa20819e>",
+    "collectedAt": "2026-06-01T07:50:12.486706Z",
+    "collectorMethod": "osint_feed",
+    "complianceRef": "robots.txt fetched 2026-06-01T07:50:12Z 允许 /downloads/text/; License: 公开非营利安全社区 OSINT feed",
+    "licenseNote": "公开 URL 元数据，URL 在内容层默认脱敏"
+  }
+}

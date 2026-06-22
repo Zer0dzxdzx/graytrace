@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在一个脱敏平台，其相关话术包含“新手入口”、“按页面提示”、“助理”等常见于诈骗引流场景的词汇。这些词汇组合出现，可能指向诱导用户通过特定入口联系所谓“助理”，进而实施诈骗。综合评估为中等风险，需警惕此类引流行为。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 138,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 347,
+    "prompt_tokens": 475,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 613
+  }
+}

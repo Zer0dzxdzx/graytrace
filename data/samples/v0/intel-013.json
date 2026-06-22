@@ -1,0 +1,21 @@
+{
+    "id":  "intel-013",
+    "content":  "下载我们专用 App 看实时收益数据，群文件里有脱敏说明。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-23T09:10:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "tool",
+                                                       "value":  "专用 App"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "群文件"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "tool_trade",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "工具下载导流"
+                      }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-001-tel",
+  "content": "这边有个内部学习群，公开区不方便发内容，想了解的话加备用号 wx_****abc。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:31:13+08:00",
+  "_collection": {
+    "sourcePlatform": "telegram_export",
+    "sourceUrlMasked": "telegram://<authorized-user-001>/group_<7f3a>/message_<e1a2>",
+    "collectedAt": "2026-06-07T08:31:13+08:00",
+    "collectorMethod": "user_export",
+    "complianceRef": "用户授权导出 Telegram Desktop JSON 2026-06-07T08:30:00Z；仅含授权群组，不绕过加入限制",
+    "licenseNote": "用户主动提交授权导出文件，原始日志保留 7 天后销毁"
+  }
+}

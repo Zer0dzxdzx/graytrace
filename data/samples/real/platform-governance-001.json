@@ -1,0 +1,24 @@
+{
+  "id": "real-platform-governance-001",
+  "content": "平台治理公开说明中提到，部分账号用群公告和群资料引导用户离开当前平台。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-23T16:10:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理公开信息脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "群公告"
+      },
+      {
+        "type": "platform",
+        "value": "外部平台"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "群公告导流"
+  }
+}

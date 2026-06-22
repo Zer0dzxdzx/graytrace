@@ -1,0 +1,25 @@
+{
+  "id": "intel-021",
+  "content": "客服回访说要换地方统一说明，先加 wx_****021，群内会发完整流程。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T15:00:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "account",
+        "value": "wx_****021"
+      },
+      {
+        "type": "slang",
+        "value": "客服回访"
+      },
+      {
+        "type": "slang",
+        "value": "完整流程"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "客服身份引导私域"
+  }
+}

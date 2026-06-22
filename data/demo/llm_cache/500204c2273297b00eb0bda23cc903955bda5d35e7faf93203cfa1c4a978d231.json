@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑口令与链接族关联分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在一条口令与一个链接族关联，该口令指向名为g49的页面。相关证据显示该口令可能被用于引导流量至特定页面，存在中等风险的欺诈流量嫌疑。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 108,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 292,
+    "prompt_tokens": 420,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 528
+  }
+}

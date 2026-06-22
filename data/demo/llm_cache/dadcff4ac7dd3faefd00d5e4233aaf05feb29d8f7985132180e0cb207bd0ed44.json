@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"外部平台诱导与完整步骤传递风险分析\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现，对话中存在诱导用户切换至外部平台的行为，并提及发送“完整步骤”，此类操作模式常被用于规避平台监管或实施后续欺诈。结合相关证据，该行为具有中等风险，可能涉及诈骗流量或恶意引导。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 120,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 257,
+    "prompt_tokens": 385,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 505
+  }
+}

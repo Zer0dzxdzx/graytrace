@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"反诈骗情报分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在中等风险的欺诈流量迹象。平台实体被提及可迁移至同一套页面，且被称呼为“老师”的人员指示无需重复注册，这种引导行为可能涉及虚假流量或诱导操作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 100,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 221,
+    "prompt_tokens": 349,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 449
+  }
+}

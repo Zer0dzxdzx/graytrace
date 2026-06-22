@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该风险涉及一个名为'正式群'的群组及一位'老师'角色。来自群内助理的言论反复强调项目不会亏损，并宣称群内老师已确认属于诈骗引流盘。结合高风险等级判断，该模式具有典型的诈骗引流特征，需警惕后续诱导转账或虚假投资行为。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 335,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 220,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 199,
+    "prompt_tokens": 327,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 662
+  }
+}

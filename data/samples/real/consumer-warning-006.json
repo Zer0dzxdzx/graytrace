@@ -1,0 +1,19 @@
+{
+  "id": "real-consumer-warning-006",
+  "content": "公开消费提示中提到，部分账号以首单体验和老师带看为话术，引导用户加入私域群。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-24T12:00:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开消费提示脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "首单体验" },
+      { "type": "slang", "value": "老师带看" },
+      { "type": "group", "value": "私域群" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "真实脱敏:老师带首单体验"
+  }
+}

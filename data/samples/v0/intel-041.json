@@ -1,0 +1,30 @@
+{
+    "id":  "intel-041",
+    "content":  "客服号 wx_****chain37 只负责进群，交易提醒放到 tg_****chain39。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-24T10:20:00Z",
+    "metadata":  {
+                     "sourcePlatform":  "telegram",
+                     "sourceChannel":  "public_or_group_sample",
+                     "sourceNote":  "既有 v0 样例文本含明显 Telegram 平台信号；metadata 仅用于答辩覆盖统计"
+                 },
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_****chain37"
+                                                   },
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "tg_****chain39"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "进群"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "account_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "同账号链族:wx_chain37跨情报复用"
+                      }
+}

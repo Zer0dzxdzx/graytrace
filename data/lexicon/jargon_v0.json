@@ -1,0 +1,451 @@
+[
+  {
+    "word": "纯C源",
+    "category": "stock_scam",
+    "aliases": [
+      "C源",
+      "纯c源",
+      "纯 C 源",
+      "纯-C源"
+    ],
+    "description": "荐股引流常见黑话",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "老师带",
+    "category": "investment_scam",
+    "aliases": [
+      "导师带",
+      "专人带"
+    ],
+    "description": "以导师指导建立信任",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "内部机会",
+    "category": "investment_scam",
+    "aliases": [
+      "内部消息",
+      "内部单"
+    ],
+    "description": "制造稀缺性和独家感",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "进群",
+    "category": "platform_migration",
+    "aliases": [
+      "拉群",
+      "入群"
+    ],
+    "description": "引导用户进入下一层私域",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "体验群",
+    "category": "transaction_lure",
+    "aliases": [
+      "试听群",
+      "观察群"
+    ],
+    "description": "分层转化的第一层",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "正式群",
+    "category": "transaction_lure",
+    "aliases": [
+      "核心群",
+      "内部群"
+    ],
+    "description": "进一步转化场景",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "备用号",
+    "category": "impersonation",
+    "aliases": [
+      "小号",
+      "另一个号"
+    ],
+    "description": "规避平台监管的联系方式",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "专员账号",
+    "category": "impersonation",
+    "aliases": [
+      "客服账号",
+      "处理账号"
+    ],
+    "description": "冒充客服或专员进行导流",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "公开区不方便发",
+    "category": "platform_migration",
+    "aliases": [
+      "这里不方便说",
+      "公开不能讲",
+      "公开区不方便讲",
+      "公开区不方便说",
+      "公开区不要发"
+    ],
+    "description": "规避公开审查的话术",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "换个平台聊",
+    "category": "platform_migration",
+    "aliases": [
+      "换地方说",
+      "转别处聊"
+    ],
+    "description": "将沟通迁移到监管更弱的平台",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "收益截图",
+    "category": "investment_scam",
+    "aliases": [
+      "盈利图",
+      "回款图"
+    ],
+    "description": "用伪造收益制造信任",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "稳",
+    "category": "investment_scam",
+    "aliases": [
+      "稳定",
+      "稳拿"
+    ],
+    "description": "弱化风险、诱导投入",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "跟上",
+    "category": "investment_scam",
+    "aliases": [
+      "跟单",
+      "跟着做",
+      "跟上的话"
+    ],
+    "description": "鼓励用户立即参与",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "直播讲机会",
+    "category": "platform_migration",
+    "aliases": [
+      "导师直播",
+      "直播课"
+    ],
+    "description": "通过直播形式做引流",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "占个位置",
+    "category": "investment_scam",
+    "aliases": [
+      "先占名额",
+      "留个位置"
+    ],
+    "description": "制造稀缺和紧迫感",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "体验一下流程",
+    "category": "transaction_lure",
+    "aliases": [
+      "先试试",
+      "先体验",
+      "体验单"
+    ],
+    "description": "降低首次参与门槛",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "开权限",
+    "category": "transaction_lure",
+    "aliases": [
+      "开通资格",
+      "激活权限"
+    ],
+    "description": "常见的付费前置话术",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "轻松兼职",
+    "category": "job_scam",
+    "aliases": [
+      "高薪兼职",
+      "日结兼职"
+    ],
+    "description": "兼职诈骗常见引流入口",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "日结收益",
+    "category": "job_scam",
+    "aliases": [
+      "日赚",
+      "日返"
+    ],
+    "description": "利用高收益吸引参与",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "专用App",
+    "category": "platform_migration",
+    "aliases": [
+      "专用软件",
+      "内部App"
+    ],
+    "description": "引导下载外部软件",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "内部策略",
+    "category": "investment_scam",
+    "aliases": [
+      "专属策略",
+      "独家策略"
+    ],
+    "description": "包装成专业方法吸引信任",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "资料",
+    "category": "platform_migration",
+    "aliases": [
+      "教程",
+      "干货"
+    ],
+    "description": "以资料为诱饵导流",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "机会",
+    "category": "investment_scam",
+    "aliases": [
+      "大机会",
+      "好机会"
+    ],
+    "description": "模糊化收益承诺",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "专人带",
+    "category": "investment_scam",
+    "aliases": [
+      "一对一带",
+      "有人带"
+    ],
+    "description": "建立陪伴式信任",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "统一说明",
+    "category": "platform_migration",
+    "aliases": [
+      "群内说明",
+      "统一讲解"
+    ],
+    "description": "集中化导流话术",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "完整步骤",
+    "category": "platform_migration",
+    "aliases": [
+      "详细流程",
+      "完整方法"
+    ],
+    "description": "引导离开当前平台获取更多信息",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "首单",
+    "category": "transaction_lure",
+    "aliases": [
+      "第一单",
+      "试投",
+      "首单体验"
+    ],
+    "description": "引导第一次交易",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "正式操作",
+    "category": "transaction_lure",
+    "aliases": [
+      "按流程做",
+      "开始操作"
+    ],
+    "description": "从观察阶段转为参与阶段",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "内部学习群",
+    "category": "platform_migration",
+    "aliases": [
+      "内部交流群",
+      "学习群"
+    ],
+    "description": "以学习名义包装引流群",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "群文件",
+    "category": "platform_migration",
+    "aliases": [
+      "群资料",
+      "群公告"
+    ],
+    "description": "在群场景继续导向外部资源",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "限时名额",
+    "category": "investment_scam",
+    "aliases": [
+      "名额有限",
+      "最后名额"
+    ],
+    "description": "制造稀缺感催促用户迁移或参与",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "回访专员",
+    "category": "impersonation",
+    "aliases": [
+      "专员回访",
+      "客服回访"
+    ],
+    "description": "以专员或客服身份建立进一步沟通",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "任务单",
+    "category": "job_scam",
+    "aliases": [
+      "派单",
+      "接单"
+    ],
+    "description": "兼职刷单类诱导中的任务包装",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "保证返",
+    "category": "transaction_lure",
+    "aliases": [
+      "包返",
+      "稳赚返",
+      "回水"
+    ],
+    "description": "以保证返还弱化交易风险",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "下载包",
+    "category": "platform_migration",
+    "aliases": [
+      "安装包",
+      "专属包"
+    ],
+    "description": "引导用户获取外部工具或应用",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《黑话词典2.0：打击欺诈行为，快速了解黑灰产黑话（业务欺诈篇）》"
+  },
+  {
+    "word": "刷量任务",
+    "category": "cheating",
+    "aliases": [
+      "完播率",
+      "点赞节奏"
+    ],
+    "description": "刷量或假互动作弊话术",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《在线视频流量欺诈黑灰产研究报告》"
+  },
+  {
+    "word": "反检测话术包",
+    "category": "cheating",
+    "aliases": [
+      "设备指纹",
+      "点击互动"
+    ],
+    "description": "规避平台风控检测的作弊话术",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《在线视频流量欺诈黑灰产研究报告》"
+  },
+  {
+    "word": "假流量回放",
+    "category": "cheating",
+    "aliases": [
+      "同步峰值",
+      "延时回放"
+    ],
+    "description": "模拟流量回放以规避检测",
+    "source": "威胁猎人公众号公开文章归纳",
+    "sourceRef": "威胁猎人《在线视频流量欺诈黑灰产研究报告》"
+  },
+  {
+    "word": "口子",
+    "category": "transaction_lure",
+    "aliases": [
+      "贷款口子",
+      "下款口子"
+    ],
+    "description": "以贷款或额度通道包装交易诱导",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "锁仓",
+    "category": "investment_scam",
+    "aliases": [
+      "锁仓收益",
+      "锁仓周期"
+    ],
+    "description": "以锁定期限包装高收益承诺",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "下一步口令",
+    "category": "platform_migration",
+    "aliases": [
+      "下一步暗号",
+      "后续口令"
+    ],
+    "description": "通过分步口令延迟暴露完整流程",
+    "source": "团队自造脱敏样例"
+  },
+  {
+    "word": "保证金",
+    "category": "transaction_lure",
+    "aliases": [
+      "担保金"
+    ],
+    "description": "以保证或担保名义诱导先付款",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  },
+  {
+    "word": "洗钱",
+    "category": "fraud_traffic",
+    "aliases": [
+      "跑分",
+      "走流水"
+    ],
+    "description": "招募资金转移或非法跑分的话术",
+    "source": "公开资料归纳 + 团队脱敏改写"
+  }
+]

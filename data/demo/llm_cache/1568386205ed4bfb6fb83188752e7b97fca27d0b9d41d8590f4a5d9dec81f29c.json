@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"账户交易风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"经分析，发现账户wx_****chain37与tg_****chain39存在异常关联，疑似用于执行账户交易操作。群公告显示前者负责发布入群口令，后者负责后续登记，这种分工模式与常见的诈骗账户交易行为具有相似性，风险等级较高，需进一步核实。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 660,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 533,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 470,
+    "prompt_tokens": 598,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 1258
+  }
+}

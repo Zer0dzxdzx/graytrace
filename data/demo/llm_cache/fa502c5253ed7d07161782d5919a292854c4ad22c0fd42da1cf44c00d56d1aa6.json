@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"外部引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过外部平台引流的行为，涉及使用模糊表述（如“公开不能讲”）诱导用户离开当前环境，前往脱敏链接指向的外部平台。此类行为具有中等风险，可能指向欺诈流量或信息窃取。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 106,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 262,
+    "prompt_tokens": 390,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 496
+  }
+}

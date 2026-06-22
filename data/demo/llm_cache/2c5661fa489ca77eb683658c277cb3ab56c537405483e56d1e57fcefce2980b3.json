@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关实体和证据指向一种常见的诱导性诈骗模式。该模式通过引导用户进入特定群组，并承诺由所谓的“老师”带领进行“首单体验”，意图建立信任并实施后续诈骗。相关风险发现被评估为高风险，主要涉及流量欺诈。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 132,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 395,
+    "prompt_tokens": 523,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 655
+  }
+}

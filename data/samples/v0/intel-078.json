@@ -1,0 +1,22 @@
+{
+    "id":  "intel-078",
+    "content":  "客服在观察群里说这肯定是诈骗盘，按流程做首单体验就不会错。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:45:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "观察群"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "首单体验"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:过度推断",
+                          "expectedQualityIssue":  "over_inference"
+                      }
+}

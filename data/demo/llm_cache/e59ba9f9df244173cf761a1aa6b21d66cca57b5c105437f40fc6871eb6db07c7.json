@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗流量风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个群组通过群公告引导成员下载不明来源的软件包，并声称“公开区不方便发”。此类行为与诈骗活动中诱导用户脱离公开平台、进入封闭环境以实施欺诈的常见手法高度相似。相关链接和下载包可能用于传播恶意软件或实施后续诈骗。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 138,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 394,
+    "prompt_tokens": 522,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 660
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"疑似诈骗话术分析报告\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"分析发现，相关话术涉及诱导用户跟随“老师”操作、要求查看“群公告”、强调“首单”无需判断，并禁止在“公开区”发截图。此类话术组合常见于引导用户脱离平台监督、制造信息不对称的虚假投资或刷单类诈骗场景。结合多个高置信度实体和风险发现，存在较高的欺诈性诱导风险。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\", \"ev_006\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\", \"ev_006\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 275,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 83,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 467,
+    "prompt_tokens": 595,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 870
+  }
+}

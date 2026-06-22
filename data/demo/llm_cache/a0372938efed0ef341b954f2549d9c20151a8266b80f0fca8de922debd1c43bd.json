@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似虚假投资诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该场景中，实体涉及专用App、群文件及群组，证据显示引导用户下载专用App查看实时收益数据，并提及群文件内有脱敏说明。此类操作模式与虚假投资类诈骗常见手法存在相似性，需警惕诱导下载非正规应用、通过群文件传播信息等行为可能带来的欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 303,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 167,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 447,
+    "prompt_tokens": 447,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 750
+  }
+}

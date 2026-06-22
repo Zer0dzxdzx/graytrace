@@ -1,0 +1,19 @@
+{
+  "id": "real-platform-governance-007",
+  "content": "平台公告中提到，部分群组用群公告提示备用接待号，形成跨平台引流链路。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-24T12:15:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理公告脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "group", "value": "群组" },
+      { "type": "slang", "value": "备用接待号" },
+      { "type": "platform", "value": "跨平台" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "真实脱敏:同账号链路"
+  }
+}

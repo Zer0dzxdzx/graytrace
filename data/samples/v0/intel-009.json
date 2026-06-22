@@ -1,0 +1,25 @@
+{
+  "id": "intel-009",
+  "content": "首单只要 199，就能体验内部策略，觉得合适再进群继续跟。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-21T09:40:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "amount",
+        "value": "199"
+      },
+      {
+        "type": "group",
+        "value": "群"
+      },
+      {
+        "type": "slang",
+        "value": "内部策略"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "小额体验转化"
+  }
+}

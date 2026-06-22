@@ -1,0 +1,25 @@
+{
+  "id": "intel-023",
+  "content": "先开通资格不用急着操作，专员账号会一对一带你体验一下流程。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T15:10:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "开通资格"
+      },
+      {
+        "type": "slang",
+        "value": "专员账号"
+      },
+      {
+        "type": "slang",
+        "value": "体验一下流程"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "专员身份推动体验流程"
+  }
+}

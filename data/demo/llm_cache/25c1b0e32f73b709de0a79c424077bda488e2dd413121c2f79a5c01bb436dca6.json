@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诱导性投资或刷单风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关交流内容中出现了“老师带”、“群公告”、“首单”、“首单体验”等词汇，这些词汇组合在一起，可能指向一种常见的诱导性投资或刷单诈骗模式。该模式通常以“老师”指导、“首单”体验为诱饵，通过群组发布指令，引导用户进行初始操作，其行为模式与已知的欺诈引流手法存在相似性。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 170,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 455,
+    "prompt_tokens": 583,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 753
+  }
+}

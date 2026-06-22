@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"可疑工具交易风险分析\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"发现多个实体关联高置信度风险发现：存在通过群公告传播下载包链接的行为，涉及术语‘公开区不方便发’，暗示隐蔽交易。相关证据表明该群组可能涉及工具交易活动，风险等级较高。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 276,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 128,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 394,
+    "prompt_tokens": 522,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 798
+  }
+}

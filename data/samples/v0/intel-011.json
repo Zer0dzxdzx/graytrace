@@ -1,0 +1,21 @@
+{
+  "id": "intel-011",
+  "content": "加微信 138****1234 看内部资料，老师专人带。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-23T09:00:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "contact",
+        "value": "138****1234"
+      },
+      {
+        "type": "slang",
+        "value": "老师"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "手机号引流"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "```json\n{\"entities\":[{\"type\":\"contact\",\"valueMasked\":\"wx_****teach31\",\"confidence\":0.95}],\"riskFinding\":{\"riskType\":\"fraud_traffic\",\"riskLevel\":\"high\",\"confidence\":0.95}}\n```"
+  },
+  "usage": {
+    "completion_tokens": 162,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 108,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 63,
+    "prompt_tokens": 319,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 256
+    },
+    "total_tokens": 481
+  }
+}

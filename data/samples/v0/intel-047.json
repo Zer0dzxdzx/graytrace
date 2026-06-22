@@ -1,0 +1,16 @@
+{
+  "id": "intel-047",
+  "content": "如果 safe-pay.example/path/e47 打不开，就等群里发同域名备用路径。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:20:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "safe-pay.example/path/e47" },
+      { "type": "group", "value": "群里" },
+      { "type": "slang", "value": "备用路径" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

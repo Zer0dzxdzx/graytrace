@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过“内部学习群”、“公开区不方便发”等话术，引导用户添加备用微信号的行为。此类话术常被用于规避平台监管，将用户引流至不受控的私域环境，后续可能实施诈骗、诱导投资或传播虚假信息。相关实体和证据指向一个高风险的引流活动。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 150,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 463,
+    "prompt_tokens": 591,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 741
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "intel-045",
+  "content": "不要直接点公开链接，复制 https://safe-pay.example/path/c45 到浏览器再进。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:10:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "https://safe-pay.example/path/c45" },
+      { "type": "slang", "value": "公开链接" },
+      { "type": "platform", "value": "浏览器" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

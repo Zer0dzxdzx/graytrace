@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑链接风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"用户被引导通过复制链接而非直接点击公开链接的方式进行访问，这种操作模式可能意在规避安全检测或追踪，结合风险发现类型为欺诈流量，提示该链接可能存在诱导访问或传播恶意内容的风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 266,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 172,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 164,
+    "prompt_tokens": 292,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 558
+  }
+}

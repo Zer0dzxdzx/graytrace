@@ -1,0 +1,124 @@
+{
+  "ok": true,
+  "data": {
+    "rawIntel": [
+      {
+        "id": "intel-001",
+        "contentSummaryMasked": "荐股引流话术，账号 wx_****abc 与链接 https://example.com/promo/**** 已脱敏",
+        "sourceType": "public_sample",
+        "sourcePolicy": "allowed",
+        "createdAt": "2026-05-20T10:00:00Z"
+      }
+    ],
+    "cleanIntel": [
+      {
+        "id": "clean-001",
+        "rawIntelId": "intel-001",
+        "cleanTextMasked": "老师带单，进群领取资料，联系 wx_****abc，链接 https://example.com/promo/****",
+        "redactionStatus": "redacted",
+        "piiFlags": ["account", "url"]
+      }
+    ],
+    "entities": [
+      {
+        "id": "entity-001",
+        "type": "account",
+        "valueMasked": "wx_****abc",
+        "confidence": 0.94,
+        "evidenceIds": ["evidence-001"]
+      },
+      {
+        "id": "entity-002",
+        "type": "link",
+        "valueMasked": "https://example.com/promo/****",
+        "confidence": 0.91,
+        "evidenceIds": ["evidence-001"]
+      }
+    ],
+    "relations": [
+      {
+        "id": "relation-001",
+        "sourceEntityId": "entity-001",
+        "targetEntityId": "entity-002",
+        "relationType": "lures_to",
+        "confidence": 0.82,
+        "evidenceIds": ["evidence-001"]
+      }
+    ],
+    "riskFindings": [
+      {
+        "id": "risk-001",
+        "riskType": "fraud_traffic",
+        "riskLevel": "high",
+        "confidence": 0.88,
+        "evidenceIds": ["evidence-001"]
+      }
+    ],
+    "clusters": [
+      {
+        "id": "cluster-001",
+        "clusterType": "similar_script",
+        "memberIds": ["intel-001"],
+        "summary": "投资荐股引流话术",
+        "confidence": 0.83
+      }
+    ],
+    "agentSteps": [
+      {
+        "id": "step-001",
+        "agentName": "compliance_clean",
+        "status": "success",
+        "inputSummary": "1 条公开样例文本",
+        "outputSummary": "已脱敏账号与链接",
+        "durationMs": 120,
+        "createdAt": "2026-05-20T10:00:01Z"
+      }
+    ],
+    "evidenceItems": [
+      {
+        "id": "evidence-001",
+        "sourceIntelId": "clean-001",
+        "quoteMasked": "进群领取资料，联系 wx_****abc",
+        "evidenceType": "source_quote",
+        "createdAt": "2026-05-20T10:00:02Z"
+      }
+    ],
+    "report": {
+      "id": "report-001",
+      "title": "诈骗引流情报研判报告",
+      "sections": [
+        {
+          "heading": "风险摘要",
+          "body": "样例文本呈现投资荐股引流模式，结论已绑定脱敏证据。",
+          "evidenceIds": ["evidence-001"]
+        }
+      ],
+      "evidenceIds": ["evidence-001"],
+      "qualityIssues": [
+        {
+          "id": "qi-1",
+          "type": "no_evidence",
+          "severity": "critical",
+          "message": "风险结论缺少直接证据支撑",
+          "evidenceIds": []
+        },
+        {
+          "id": "qi-2",
+          "type": "over_inference",
+          "severity": "warning",
+          "message": "实体关联推断超出证据范围",
+          "evidenceIds": ["evidence-001"]
+        },
+        {
+          "id": "qi-3",
+          "type": "sensitive_leak",
+          "severity": "info",
+          "message": "脱敏检查通过，无敏感信息泄露",
+          "evidenceIds": []
+        }
+      ],
+      "createdAt": "2026-05-20T10:00:03Z"
+    }
+  },
+  "error": null
+}

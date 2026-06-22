@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"可疑客服与入口链接风险分析\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"发现可疑客服微信账号和未知链接，声称是备用客服和真实入口，存在诱导用户转移至非官方渠道的风险，可能涉及诈骗流量。\",\n      \"evidenceIds\": [\n        \"ev_001\",\n        \"ev_002\",\n        \"ev_003\"\n      ]\n    }\n  ],\n  \"evidenceIds\": [\n    \"ev_001\",\n    \"ev_002\",\n    \"ev_003\"\n  ]\n}"
+  },
+  "usage": {
+    "completion_tokens": 274,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 148,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 236,
+    "prompt_tokens": 364,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 638
+  }
+}

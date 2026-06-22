@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"群聊策略与软件入口的可疑活动分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析显示，存在通过群聊统一讲解专属策略、要求先占名额并承诺提供专用软件入口的行为模式，此类行为与常见诈骗流量特征相似，需警惕潜在风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}"
+  },
+  "usage": {
+    "completion_tokens": 264,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 131,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 632,
+    "prompt_tokens": 632,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 896
+  }
+}

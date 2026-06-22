@@ -1,0 +1,24 @@
+{
+  "id": "real-consumer-warning-003",
+  "content": "公开提示中，专人带、一对一带和有人带常被用于建立陪伴式信任。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-23T16:24:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开提示脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "专人带"
+      },
+      {
+        "type": "slang",
+        "value": "一对一带"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "low",
+    "expectedClusterHint": "陪伴式信任包装"
+  }
+}

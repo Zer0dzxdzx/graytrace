@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过公开渠道诱导用户添加特定微信号（wx_****teach31）并进入群组的可疑行为。相关话术包含“老师带”、“首单体验”、“公开区不方便细讲”等典型诈骗引流特征，暗示可能以指导操作为名，将用户转移至私域或群组内实施后续欺诈。该行为具有较高的诈骗引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\",\"ev_008\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\",\"ev_008\"]}"
+  },
+  "usage": {
+    "completion_tokens": 178,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 600,
+    "prompt_tokens": 728,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 906
+  }
+}

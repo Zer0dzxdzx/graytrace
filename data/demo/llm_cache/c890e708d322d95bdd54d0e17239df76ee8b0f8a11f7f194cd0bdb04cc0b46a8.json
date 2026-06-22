@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"account\",\n      \"valueMasked\": \"wx_****chain37\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"account\",\n      \"valueMasked\": \"tg_****chain39\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"platform\",\n      \"valueMasked\": \"wx\",\n      \"confidence\": 0.8\n    },\n    {\n      \"type\": \"platform\",\n      \"valueMasked\": \"tg\",\n      \"confidence\": 0.8\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"other\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.7\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 166,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 46,
+    "prompt_tokens": 174,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 340
+  }
+}

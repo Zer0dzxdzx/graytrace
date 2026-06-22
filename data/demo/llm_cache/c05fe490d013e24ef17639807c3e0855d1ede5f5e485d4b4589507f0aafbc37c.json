@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑引流话术分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，实体中出现了“保证返”和“稳赚返”等承诺性话术，此类表述常被用于诱导用户参与虚拟投资或返利活动。结合反诈提醒中明确提示不要相信此类承诺以及不要加入陌生群组，该组合特征可能指向引流型诈骗风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 245,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 131,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 335,
+    "prompt_tokens": 335,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 580
+  }
+}

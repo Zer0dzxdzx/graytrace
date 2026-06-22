@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260607-004-tel",
+  "content": "tg_****chain39 是备用接待号，微信 wx_****chain37 满了就切这个。",
+  "sourceType": "authorized",
+  "createdAt": "2026-06-07T08:34:22+08:00",
+  "_collection": {
+    "sourcePlatform": "telegram_export",
+    "sourceUrlMasked": "telegram://<authorized-user-003>/group_<c4d5>/message_<3e22>",
+    "collectedAt": "2026-06-07T08:34:22+08:00",
+    "collectorMethod": "user_export",
+    "complianceRef": "用户授权导出 Telegram Desktop JSON 2026-06-07T08:33:18Z",
+    "licenseNote": "用户主动提交，已脱敏 wx_ / tg_ 中段"
+  }
+}

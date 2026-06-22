@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个以“客服回访”和“统一说明”为名义，诱导用户添加特定微信账号（wx_****021）并加入群聊的可疑活动。该行为模式符合典型的诈骗引流特征，即通过虚假的客服身份和流程变更通知，将用户从原有平台转移至私域或非官方群组，以实施后续诈骗。相关证据显示，该活动具有较高的风险等级。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 163,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 408,
+    "prompt_tokens": 536,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 699
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "type": "telegram_export",
+      "path": "data/imports/telegram/result.example.json"
+    },
+    {
+      "type": "forum_rss",
+      "url": "https://forum.example.com/rss.xml"
+    },
+    {
+      "type": "x_api",
+      "query": "\"刷单\" OR \"日结\" OR \"引流\""
+    }
+  ]
+}

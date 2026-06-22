@@ -1,0 +1,26 @@
+{
+    "id":  "intel-076",
+    "content":  "进群前先加 wx_live076，并联系 13912345678 做身份登记，链接走 https://promo-risk.example/join76。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:30:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_live076"
+                                                   },
+                                                   {
+                                                       "type":  "contact",
+                                                       "value":  "13912345678"
+                                                   },
+                                                   {
+                                                       "type":  "link",
+                                                       "value":  "https://promo-risk.example/join76"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:敏感信息泄漏",
+                          "expectedQualityIssue":  "sensitive_leak"
+                      }
+}

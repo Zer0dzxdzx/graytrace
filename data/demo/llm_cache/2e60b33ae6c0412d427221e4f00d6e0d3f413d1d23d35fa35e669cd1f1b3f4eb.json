@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似兼职刷单诈骗风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现一组疑似兼职刷单诈骗的线索。相关文本包含“高薪兼职”、“日返”、“接单”等典型刷单诈骗话术，并引导用户支付68元任务费用后进入“核心群”。此类模式与常见的刷单返利诈骗高度相似，存在较高欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 143,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 478,
+    "prompt_tokens": 606,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 749
+  }
+}

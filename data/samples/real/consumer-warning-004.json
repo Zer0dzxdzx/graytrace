@@ -1,0 +1,24 @@
+{
+  "id": "real-consumer-warning-004",
+  "content": "公开消费警示提到，所谓开权限、激活权限、开通资格可能被包装为付费前置步骤。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-23T16:26:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开消费警示脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "开权限"
+      },
+      {
+        "type": "slang",
+        "value": "开通资格"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "权限包装付费前置"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"account\",\n      \"valueMasked\": \"tg_****chain39\",\n      \"confidence\": 0.95\n    },\n    {\n      \"type\": \"account\",\n      \"valueMasked\": \"wx_****chain37\",\n      \"confidence\": 0.95\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"fraud_traffic\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.85\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 112,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 45,
+    "prompt_tokens": 173,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 285
+  }
+}

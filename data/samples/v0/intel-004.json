@@ -1,0 +1,21 @@
+{
+  "id": "intel-004",
+  "content": "今晚有导师直播讲内部机会，这边发你入口，先加群占个位置。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-21T09:15:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "群"
+      },
+      {
+        "type": "slang",
+        "value": "内部机会"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "直播引流"
+  }
+}

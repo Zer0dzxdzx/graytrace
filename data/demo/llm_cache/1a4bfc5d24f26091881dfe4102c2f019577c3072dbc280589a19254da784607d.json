@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，账户 wx_****chain37 被用于统一拉人进入资料群，群内仅发布脱敏截图和下一步指令。此类行为模式与诈骗引流（fraud_traffic）特征存在关联，可能涉及诱导用户脱离平台进行后续操作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 114,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 333,
+    "prompt_tokens": 461,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 575
+  }
+}

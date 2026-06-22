@@ -1,0 +1,16 @@
+{
+  "id": "intel-035",
+  "content": "首单体验不用你判断，老师带你跟着群公告走，公开区别发截图。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:20:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "首单体验" },
+      { "type": "slang", "value": "老师带" },
+      { "type": "slang", "value": "群公告" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在引流与诱导交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，实体 wx_****teach31 被用于引导用户脱离公开平台进行私下联系，并提及“首单”及“首单体验”等话术。此类行为常被用于规避平台监管，结合“老师会带”等表述，存在诱导用户进行首次交易或体验的引流风险，可能涉及欺诈性交易或非正规操作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 145,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 353,
+    "prompt_tokens": 481,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 626
+  }
+}

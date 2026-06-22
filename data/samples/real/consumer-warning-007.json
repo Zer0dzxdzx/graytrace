@@ -1,0 +1,19 @@
+{
+  "id": "real-consumer-warning-007",
+  "content": "公开风险提示中提到，短链页面以体验资格包装，要求用户转入外部联系方式继续沟通。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-24T12:05:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开消费风险提示脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "短链页面" },
+      { "type": "slang", "value": "体验资格" },
+      { "type": "contact", "value": "外部联系方式" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "真实脱敏:相似链接导流"
+  }
+}

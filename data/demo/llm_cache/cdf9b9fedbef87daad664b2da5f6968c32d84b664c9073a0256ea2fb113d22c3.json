@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"反诈骗情报分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在与‘保证返’和‘稳赚返’相关的可疑表述，这些表述常出现在诈骗场景中。相关风险被评估为中等，可能涉及欺诈流量。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 86,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 207,
+    "prompt_tokens": 335,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 421
+  }
+}

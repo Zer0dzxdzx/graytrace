@@ -1,0 +1,25 @@
+{
+  "id": "intel-022",
+  "content": "群文件里有内部单说明，名额有限，想看收益图先到观察群。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-23T15:05:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "群文件"
+      },
+      {
+        "type": "slang",
+        "value": "内部单"
+      },
+      {
+        "type": "group",
+        "value": "观察群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "群文件承接收益诱导"
+  }
+}

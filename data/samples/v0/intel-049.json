@@ -1,0 +1,16 @@
+{
+  "id": "intel-049",
+  "content": "链接族都走 safe-pay.example/path/，这条新口令对应 g49 页面。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:30:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "safe-pay.example/path/g49" },
+      { "type": "slang", "value": "链接族" },
+      { "type": "slang", "value": "口令" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

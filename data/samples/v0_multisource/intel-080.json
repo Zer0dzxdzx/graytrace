@@ -1,0 +1,26 @@
+{
+  "id": "intel-080",
+  "content": "贴吧帖子里有人说公开区不方便发完整资料，想看内部学习群说明的先私信，统一进群后再看步骤。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:00:00Z",
+  "metadata": {
+    "sourcePlatform": "tieba",
+    "sourceChannel": "public_post",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "内部学习群"
+      },
+      {
+        "type": "slang",
+        "value": "公开区不方便发"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "贴吧公开帖转私聊进群"
+  }
+}

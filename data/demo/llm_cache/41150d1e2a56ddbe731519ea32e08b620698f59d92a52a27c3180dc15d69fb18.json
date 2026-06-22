@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"疑似诱导性投资或刷单风险分析\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"分析发现多个高风险实体组合，包括低门槛金额、引导性术语以及承诺返利，这些迹象常与诱导性投资或刷单类欺诈行为相关联。相关线索指向一个被标记为“正式群”的封闭社群，可能用于后续转化。\",\n      \"evidenceIds\": [\n        \"ev_001\",\n        \"ev_002\",\n        \"ev_003\",\n        \"ev_004\",\n        \"ev_005\"\n      ]\n    }\n  ],\n  \"evidenceIds\": [\n    \"ev_001\",\n    \"ev_002\",\n    \"ev_003\",\n    \"ev_004\",\n    \"ev_005\",\n    \"ev_006\",\n    \"ev_007\"\n  ]\n}"
+  },
+  "usage": {
+    "completion_tokens": 244,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 57,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 539,
+    "prompt_tokens": 667,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 911
+  }
+}

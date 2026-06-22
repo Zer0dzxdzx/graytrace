@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑流量与备用入口分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在一个可疑链接，其关联的备用入口与已知页面流程高度相似，但路径不同。结合相关证据，该行为模式与欺诈流量特征存在中等程度关联，可能用于规避检测或诱导用户。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 97,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 160,
+    "prompt_tokens": 288,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 385
+  }
+}

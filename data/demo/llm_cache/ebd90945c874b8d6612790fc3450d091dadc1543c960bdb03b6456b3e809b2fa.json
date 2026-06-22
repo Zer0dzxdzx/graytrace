@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"反诈骗情报分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在疑似诈骗流量风险。不法分子通过专用App引导用户下载，并展示收益截图以诱导信任，同时提供可疑链接用于进一步操作，整体模式符合虚假投资或刷单类诈骗的常见特征。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 562,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 458,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 444,
+    "prompt_tokens": 444,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 1006
+  }
+}

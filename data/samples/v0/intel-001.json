@@ -1,0 +1,21 @@
+{
+  "id": "intel-001",
+  "content": "这边有个内部学习群，公开区不方便发内容，想了解的话加备用号 wx_****abc。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-21T09:00:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "account",
+        "value": "wx_****abc"
+      },
+      {
+        "type": "slang",
+        "value": "内部学习群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "私信引流到群"
+  }
+}

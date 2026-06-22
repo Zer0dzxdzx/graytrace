@@ -1,0 +1,22 @@
+{
+    "id":  "intel-079",
+    "content":  "助理反复强调这个项目绝对不会亏，正式群里的老师已经确认就是诈骗引流盘。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:50:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "正式群"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "老师"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:过度推断",
+                          "expectedQualityIssue":  "over_inference"
+                      }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似引流诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"监测到一条包含高可疑度引流行为的信息，涉及利用虚假老师身份诱导用户添加微信账号并进入群聊，同时附带可疑链接。该行为符合诈骗引流典型模式，存在诱导用户进入受控环境从而实施进一步诈骗的风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 327,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 206,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 530,
+    "prompt_tokens": 530,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 857
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "intel-028",
+  "content": "这条只是反诈提醒：不要相信保证返和稳赚返，不要加入陌生群。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-23T15:35:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "保证返"
+      },
+      {
+        "type": "group",
+        "value": "陌生群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "low",
+    "expectedClusterHint": "反诈提醒中的风险词"
+  }
+}

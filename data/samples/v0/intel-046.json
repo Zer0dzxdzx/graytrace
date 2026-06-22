@@ -1,0 +1,15 @@
+{
+  "id": "intel-046",
+  "content": "今天入口域名还是 safe-pay.example，只是换到 /path/d46，进去后看引导页。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:15:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "safe-pay.example/path/d46" },
+      { "type": "slang", "value": "引导页" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

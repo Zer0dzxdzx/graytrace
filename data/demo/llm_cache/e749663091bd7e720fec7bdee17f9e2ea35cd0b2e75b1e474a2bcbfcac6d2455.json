@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似引流诈骗风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，账号 wx_****abc 通过诱导用户添加备用号，并以‘公开区不方便发’、‘内部学习群’等话术引流，存在引导用户脱离公开平台进行私下联系的风险，可能指向诈骗或非法活动。相关实体包括该账号、备用号、内部学习群群组及联络人。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 233,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 82,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 463,
+    "prompt_tokens": 591,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 824
+  }
+}

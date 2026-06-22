@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诱导下载专用App及开设权限的引流风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关话术通过引导用户下载专用App查看实时收益，并以开设权限、进入正式群、专人带单为诱饵，形成一套典型的引流操作流程。此类模式常被用于诱导用户脱离正规平台，进入封闭环境，存在较高的欺诈引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}"
+  },
+  "usage": {
+    "completion_tokens": 154,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 521,
+    "prompt_tokens": 649,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 803
+  }
+}

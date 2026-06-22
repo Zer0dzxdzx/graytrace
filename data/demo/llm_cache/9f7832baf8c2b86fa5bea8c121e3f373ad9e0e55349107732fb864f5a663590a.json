@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"可疑交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，涉及账户6228****9012和名为“正式群”的群组存在高度疑似诈骗资金流转模式。证据显示，要求先向指定账户转账“资料费”，再由助理核验到账后提供群入口，此类操作流程与典型的流量欺诈手法吻合。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 325,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 215,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 77,
+    "prompt_tokens": 333,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 256
+    },
+    "total_tokens": 658
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"流量欺诈风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现一条来源引用，提及将同一套页面迁移到某处，并声称老师表示不需要重复注册。该行为可能涉及诱导用户重复注册或虚增流量，存在轻度至中度的欺诈流量风险。\",\"evidenceIds\":[\"ev_001\"]}],\"evidenceIds\":[\"ev_001\"]}"
+  },
+  "usage": {
+    "completion_tokens": 509,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 423,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 101,
+    "prompt_tokens": 229,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 738
+  }
+}

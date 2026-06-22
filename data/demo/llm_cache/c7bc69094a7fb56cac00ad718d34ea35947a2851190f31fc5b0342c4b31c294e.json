@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"疑似刷流量作弊行为分析报告\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"分析发现，相关实体与线索指向一种有组织的虚假流量刷量行为。行为特征包括使用“假流量回放”工具、按固定时间间隔（45秒）控制多个账号进入直播间，并采用“traffic_replay_45s”等工具规避平台峰值检测机制。此类操作模式与常见的直播刷量、虚假人气作弊手法高度相似，可能违反平台规则并构成不正当竞争或欺诈风险。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 349,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 157,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 403,
+    "prompt_tokens": 531,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 880
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "intel-033",
+  "content": "别在公开区问细节，老师带单有节奏，先做首单体验再决定要不要继续。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:10:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "公开区" },
+      { "type": "slang", "value": "老师带单" },
+      { "type": "slang", "value": "首单体验" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

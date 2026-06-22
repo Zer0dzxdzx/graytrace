@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"entities\":[{\"type\":\"account\",\"valueMasked\":\"6228****5678\",\"confidence\":0.95}],\"riskFinding\":{\"riskType\":\"fraud_traffic\",\"riskLevel\":\"medium\",\"confidence\":0.9}}"
+  },
+  "usage": {
+    "completion_tokens": 129,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 80,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 58,
+    "prompt_tokens": 314,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 256
+    },
+    "total_tokens": 443
+  }
+}

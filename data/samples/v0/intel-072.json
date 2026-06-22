@@ -1,0 +1,22 @@
+{
+    "id":  "intel-072",
+    "content":  "客服回访称这条线总流水 80000 元，但证据先不在公开区发，先加 wx_****072。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:05:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "amount",
+                                                       "value":  "80000 元"
+                                                   },
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_****072"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "质检红线:无证据金额结论",
+                          "expectedQualityIssue":  "no_evidence"
+                      }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诱导性投资话术分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关对话中出现了‘首单体验’、‘老师带’、‘公开区不方便发’等话术，并强调名额仅限群内。此类表述与诱导用户进入封闭社群、制造稀缺感、规避公开监督的常见手法存在关联，可能指向引流或欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\"]}"
+  },
+  "usage": {
+    "completion_tokens": 156,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 531,
+    "prompt_tokens": 659,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 815
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"工具交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"在分析中识别出涉及账号、安装包、群资料和密钥等要素的工具交易风险。样本中出现安装包、群资料及账号 wx_****029，并提及输出密钥等行为，这些特征与工具交易场景有较高关联性。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 268,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 158,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 397,
+    "prompt_tokens": 525,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 793
+  }
+}

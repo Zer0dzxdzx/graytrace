@@ -1,0 +1,22 @@
+{
+    "id":  "intel-073",
+    "content":  "观察群里有人说涉案资金 56000 元已经追回，具体凭证等进群后再同步。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:10:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "amount",
+                                                       "value":  "56000 元"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "观察群"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "质检红线:无证据金额结论",
+                          "expectedQualityIssue":  "no_evidence"
+                      }
+}

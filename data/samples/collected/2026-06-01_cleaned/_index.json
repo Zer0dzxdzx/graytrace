@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "itemCount": 10,
+  "skippedCount": 1,
+  "sourceDate": "2026-06-01",
+  "agentVersion": "compliance_clean@v0",
+  "generatedAt": "2026-06-01T13:25:42.684410Z",
+  "skippedItems": [
+    {
+      "id": "intel-collected-20260601-3ff9cdf3",
+      "file": "threathunter-001.json",
+      "reason": "fallback_metadata_only"
+    }
+  ],
+  "items": [
+    {
+      "id": "cert-001-cleaned",
+      "rawIntelId": "intel-collected-20260601-b2727d49",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "cert-002-cleaned",
+      "rawIntelId": "intel-collected-20260601-4e5943ca",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "cert-003-cleaned",
+      "rawIntelId": "intel-collected-20260601-da4996ce",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "cert-004-cleaned",
+      "rawIntelId": "intel-collected-20260601-03d830e3",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "cert-005-cleaned",
+      "rawIntelId": "intel-collected-20260601-9e423edd",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "urlhaus-001-cleaned",
+      "rawIntelId": "intel-collected-20260601-514e4a63",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "urlhaus-002-cleaned",
+      "rawIntelId": "intel-collected-20260601-79a06ee1",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "urlhaus-003-cleaned",
+      "rawIntelId": "intel-collected-20260601-7ad256a9",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "urlhaus-004-cleaned",
+      "rawIntelId": "intel-collected-20260601-e3bb30d4",
+      "redactionStatus": "not_required"
+    },
+    {
+      "id": "urlhaus-005-cleaned",
+      "rawIntelId": "intel-collected-20260601-cf56fa20",
+      "redactionStatus": "not_required"
+    }
+  ]
+}

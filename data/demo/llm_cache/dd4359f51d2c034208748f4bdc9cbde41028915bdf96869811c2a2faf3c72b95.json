@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流话术分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关实体与话术具备诱导性特征，如使用“名额有限”、“内部单”等词汇，并引导用户进入“观察群”查看“群文件”中的收益图。此类话术组合在诈骗引流场景中较为常见，可能意在制造紧迫感和虚假稀缺性，诱导用户进一步操作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 292,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 157,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 326,
+    "prompt_tokens": 454,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 746
+  }
+}

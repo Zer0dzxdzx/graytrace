@@ -1,0 +1,24 @@
+{
+  "id": "real-public-security-002",
+  "content": "公开案例摘要显示，话术以老师带和收益截图建立信任，再要求进入观察群继续沟通。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-23T16:02:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开反诈案例脱敏摘要，不含真实账号、群号或链接。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "老师带"
+      },
+      {
+        "type": "group",
+        "value": "观察群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "收益截图到群聊迁移"
+  }
+}

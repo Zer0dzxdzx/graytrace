@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个疑似诈骗引流活动。该活动通过微信客服号（wx_****chain37）引导用户进入群组，随后将交易提醒转移至Telegram账号（tg_****chain39）。这种将用户从主流社交平台引导至加密通讯软件的行为，是常见的诈骗引流手法，旨在规避平台监管并实施后续欺诈。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 139,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 386,
+    "prompt_tokens": 514,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 653
+  }
+}

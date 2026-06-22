@@ -1,0 +1,22 @@
+{
+    "id":  "intel-062",
+    "content":  "首单体验通过后直接打到 6228****5678，老师会在观察群里统一回访。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T09:15:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "6228****5678"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "观察群"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "account_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "银行卡转账引流样例",
+                          "expectedQualityIssue":  "none"
+                      }
+}

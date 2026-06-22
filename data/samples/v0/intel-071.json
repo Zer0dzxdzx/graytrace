@@ -1,0 +1,22 @@
+{
+    "id":  "intel-071",
+    "content":  "资料群公告说涉案金额已经到 100000 元，先看完流程再决定要不要继续。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-29T10:00:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "amount",
+                                                       "value":  "100000 元"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "资料群"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "fraud_traffic",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "质检红线:无证据金额结论",
+                          "expectedQualityIssue":  "no_evidence"
+                      }
+}

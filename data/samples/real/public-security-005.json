@@ -1,0 +1,24 @@
+{
+  "id": "real-public-security-005",
+  "content": "公开反诈材料提醒，不要相信保证返、包返、稳赚返，也不要通过陌生入口下载专用App。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-23T16:08:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开反诈材料脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "保证返"
+      },
+      {
+        "type": "tool",
+        "value": "专用App"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "low",
+    "expectedClusterHint": "反诈提醒中的风险词"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "real-platform-governance-006",
+  "content": "平台治理说明中提到，同一组账号反复发布同域名不同路径的入口链接规避处置。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-24T12:10:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理公开信息脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "account", "value": "同一组账号" },
+      { "type": "link", "value": "同域名不同路径" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "真实脱敏:同域名路径模式"
+  }
+}

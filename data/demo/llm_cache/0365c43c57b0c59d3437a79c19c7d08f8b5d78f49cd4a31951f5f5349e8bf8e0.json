@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过群组进行统一讲解、以先占名额为诱导、并承诺提供专用软件入口的行为模式。此类话术与常见的诈骗引流手法存在较高相似度，可能意在吸引用户参与并引导至特定软件，具有较高的欺诈引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 134,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 441,
+    "prompt_tokens": 569,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 703
+  }
+}

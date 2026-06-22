@@ -1,0 +1,30 @@
+{
+  "id": "intel-027",
+  "content": "老师直播课只讲好机会，想跟单的先联系 tg_****027，资料晚点发。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-23T15:30:00Z",
+  "metadata": {
+    "sourcePlatform": "telegram",
+    "sourceChannel": "public_or_group_sample",
+    "sourceNote": "既有 v0 样例文本含明显 Telegram 平台信号；metadata 仅用于答辩覆盖统计"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "account",
+        "value": "tg_****027"
+      },
+      {
+        "type": "slang",
+        "value": "直播课"
+      },
+      {
+        "type": "slang",
+        "value": "跟单"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "直播课转私信跟单"
+  }
+}

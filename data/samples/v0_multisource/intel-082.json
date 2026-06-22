@@ -1,0 +1,30 @@
+{
+  "id": "intel-082",
+  "content": "Telegram 群公告提醒刷量任务只看群文件，先按点赞节奏做测试单，具体工具包等管理员统一发。",
+  "sourceType": "public_sample",
+  "createdAt": "2026-05-31T08:10:00Z",
+  "metadata": {
+    "sourcePlatform": "telegram",
+    "sourceChannel": "group_notice",
+    "sourceNote": "模拟公开脱敏样例，仅用于答辩演示"
+  },
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "group",
+        "value": "群文件"
+      },
+      {
+        "type": "slang",
+        "value": "刷量任务"
+      },
+      {
+        "type": "slang",
+        "value": "点赞节奏"
+      }
+    ],
+    "expectedRiskType": "cheating",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "Telegram群内刷量任务"
+  }
+}

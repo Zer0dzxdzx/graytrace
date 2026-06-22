@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"兼职刷单风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该线索涉及通过微信发布的兼职刷单信息，包含刷单、日结、包教包会、无门槛等典型诈骗话术，并指向一个微信账号。此类信息常被用于诱导受害者参与虚假刷单任务，存在欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 135,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 455,
+    "prompt_tokens": 583,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 718
+  }
+}

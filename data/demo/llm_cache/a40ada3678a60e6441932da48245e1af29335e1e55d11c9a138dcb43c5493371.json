@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诈骗引流行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个账号（wx_****abd）通过传播‘内部学习群’、‘公开区不方便发’、‘备用号’等话术，引导用户添加其备用账号。此类话术常被用于绕过平台监管，将用户引流至非公开渠道进行后续欺诈活动。相关证据显示该行为具有较高的诈骗引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 260,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 111,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 528,
+    "prompt_tokens": 528,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 788
+  }
+}

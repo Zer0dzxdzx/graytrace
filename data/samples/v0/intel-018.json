@@ -1,0 +1,25 @@
+{
+  "id": "intel-018",
+  "content": "客服账号说资料要在外部平台统一讲解，联系 mail_****@example.com 领取。",
+  "sourceType": "desensitized",
+  "createdAt": "2026-05-23T14:20:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "客服账号"
+      },
+      {
+        "type": "platform",
+        "value": "外部平台"
+      },
+      {
+        "type": "contact",
+        "value": "mail_****@example.com"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "客服身份迁移平台"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "real-consumer-warning-005",
+  "content": "公开提醒指出，收益截图、盈利图、回款图不能作为真实收益依据，需结合导流动作判断。",
+  "sourceType": "desensitized",
+  "sourceCategory": "consumer_protection_notice",
+  "createdAt": "2026-05-23T16:28:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开提醒脱敏摘要。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "slang",
+        "value": "收益截图"
+      },
+      {
+        "type": "slang",
+        "value": "盈利图"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "low",
+    "expectedClusterHint": "收益截图风险提示"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现存在中等风险的可疑流量迹象。相关实体包括专用App、收益截图及链接，这些元素常被用于诱导用户下载非正规应用或点击不明链接，可能涉及虚假投资或刷单类诈骗。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 111,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 320,
+    "prompt_tokens": 448,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 559
+  }
+}

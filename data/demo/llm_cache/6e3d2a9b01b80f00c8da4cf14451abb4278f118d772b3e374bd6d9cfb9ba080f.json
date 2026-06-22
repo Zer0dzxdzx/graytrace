@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似诱导操作与虚假资格话术分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关对话中反复出现“专员账号”、“开通资格”、“一对一带你体验”等话术，结合“不用急着操作”的安抚性表述，可能构成诱导用户进行非正规流程操作的欺诈引流行为。此类话术常见于虚假投资、刷单或非法平台的前期接触阶段，旨在建立信任并引导用户脱离正规监管渠道。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 154,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 391,
+    "prompt_tokens": 519,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 673
+  }
+}

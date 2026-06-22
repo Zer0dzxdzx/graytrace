@@ -1,0 +1,25 @@
+{
+    "id":  "intel-037",
+    "content":  "资料群统一用 wx_****chain37 拉人，群里只发脱敏截图和下一步口令。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-24T10:00:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_****chain37"
+                                                   },
+                                                   {
+                                                       "type":  "group",
+                                                       "value":  "资料群"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "口令"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "account_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "同账号链族:wx_chain37跨情报复用"
+                      }
+}

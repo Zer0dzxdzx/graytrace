@@ -1,0 +1,30 @@
+{
+    "id":  "intel-042",
+    "content":  "如果 wx_****chain37 搜不到，就按公告找 tg_****chain39，别公开问。",
+    "sourceType":  "simulated",
+    "createdAt":  "2026-05-24T10:25:00Z",
+    "metadata":  {
+                     "sourcePlatform":  "telegram",
+                     "sourceChannel":  "public_or_group_sample",
+                     "sourceNote":  "既有 v0 样例文本含明显 Telegram 平台信号；metadata 仅用于答辩覆盖统计"
+                 },
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "wx_****chain37"
+                                                   },
+                                                   {
+                                                       "type":  "account",
+                                                       "value":  "tg_****chain39"
+                                                   },
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "公告"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "account_trade",
+                          "expectedRiskLevel":  "high",
+                          "expectedClusterHint":  "同账号链族:wx_chain37跨情报复用"
+                      }
+}

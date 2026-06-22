@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"高薪兼职日返任务疑似欺诈引流风险报告\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"发现以“高薪兼职”、“日返”为诱饵，要求先完成68元任务后可进入“核心群”的引流模式。该模式符合刷单类诈骗的典型特征，初步判断为欺诈引流行为，风险等级较高。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\", \"ev_004\", \"ev_005\", \"ev_006\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 342,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 179,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 606,
+    "prompt_tokens": 606,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 948
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似欺诈引流风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，账户 wx_****chain37 在群公告中仅发布入群口令，而 tg_****chain39 负责后续登记操作。这种分工模式常见于将外部用户从一种平台诱导至另一种平台进行下一步交互的引流行为，结合群公告和口令的语境，存在通过引流实施后续欺诈活动的可能性。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 244,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 108,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 335,
+    "prompt_tokens": 463,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 707
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"group\",\n      \"valueMasked\": \"群内\",\n      \"confidence\": 0.9\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"other\",\n    \"riskLevel\": \"low\",\n    \"confidence\": 0.7\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 148,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 75,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 129,
+    "prompt_tokens": 129,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 277
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"关于疑似引流诈骗活动的分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"线索显示存在通过微信账号wx_****chain37拉人入群的行为，群内仅发布脱敏截图和“下一步口令”，这种信息传递模式疑似用于筛选和引导潜在受害者，具有诈骗引流的中等风险特征。建议对相关账号和群组保持警惕，并进一步观察其后续动作。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\"]}"
+  },
+  "usage": {
+    "completion_tokens": 362,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 241,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 268,
+    "prompt_tokens": 396,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 758
+  }
+}

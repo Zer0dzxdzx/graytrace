@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似刷单返利诈骗风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现一组高度疑似刷单返利诈骗的线索。核心话术以低门槛体验（99元体验单）为诱饵，通过“老师带”、“保证返”等承诺吸引用户，并引导用户进入“正式群”以进行后续操作。此类模式符合典型的刷单诈骗引流特征，存在诱导用户持续投入资金的风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\",\"ev_008\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\",\"ev_007\",\"ev_008\"]}"
+  },
+  "usage": {
+    "completion_tokens": 174,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 607,
+    "prompt_tokens": 735,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 909
+  }
+}

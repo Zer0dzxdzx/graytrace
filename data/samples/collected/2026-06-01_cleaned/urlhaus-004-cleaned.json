@@ -1,0 +1,7 @@
+{
+  "id": "urlhaus-004-cleaned",
+  "rawIntelId": "intel-collected-20260601-e3bb30d4",
+  "cleanTextMasked": "采集到恶意 URL：****",
+  "redactionStatus": "not_required",
+  "piiFlags": []
+}

@@ -1,0 +1,16 @@
+{
+  "id": "intel-032",
+  "content": "首单体验名额只给群内，老师带你看流程，公开区不方便发收益图。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:05:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "首单体验" },
+      { "type": "slang", "value": "老师带" },
+      { "type": "group", "value": "群内" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

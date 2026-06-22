@@ -1,0 +1,47 @@
+{
+  "primary": "fraud_traffic",
+  "description": "首版只聚焦诈骗引流情报研判",
+  "subtypes": [
+    {
+      "id": "stock_scam",
+      "name": "荐股引流",
+      "notes": "以荐股、带单、内部消息为名义的引流话术"
+    },
+    {
+      "id": "investment_scam",
+      "name": "投资理财引流",
+      "notes": "以高收益、稳赚、导师指导等方式引流"
+    },
+    {
+      "id": "job_scam",
+      "name": "兼职刷单引流",
+      "notes": "以轻松兼职、日结收益等方式引流"
+    },
+    {
+      "id": "impersonation",
+      "name": "冒充客服导流",
+      "notes": "冒充客服、专员、官方身份转移用户"
+    },
+    {
+      "id": "platform_migration",
+      "name": "平台迁移导流",
+      "notes": "将用户从当前平台迁移到外部平台、群聊或App"
+    },
+    {
+      "id": "transaction_lure",
+      "name": "交易诱导",
+      "notes": "引导试投、开权限、付费、充值等行为"
+    }
+  ],
+  "levels": ["low", "medium", "high"],
+  "entityTypesAlignedWithContracts": [
+    "account",
+    "group",
+    "link",
+    "platform",
+    "tool",
+    "amount",
+    "slang",
+    "contact"
+  ]
+}

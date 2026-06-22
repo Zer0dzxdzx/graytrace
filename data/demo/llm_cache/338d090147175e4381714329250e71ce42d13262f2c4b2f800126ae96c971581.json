@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"疑似刷单诈骗诱导分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，相关实体与话术涉及典型的刷单诈骗诱导模式。话术中包含“先不用付费”、“群内说明”、“按流程做”、“首单体验”等关键词，这些词汇组合常见于诈骗团伙用于吸引受害者参与虚假刷单任务，通过小额返利建立信任后实施诈骗。相关风险被评估为中等风险，属于欺诈流量范畴。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 160,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 458,
+    "prompt_tokens": 586,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 746
+  }
+}

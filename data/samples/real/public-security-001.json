@@ -1,0 +1,24 @@
+{
+  "id": "real-public-security-001",
+  "content": "公开反诈提示中提到，有人以内部学习群为名要求添加 wx_****r01，随后引导查看群文件资料。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-23T16:00:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开反诈宣传内容脱敏改写，仅保留风险模式。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "account",
+        "value": "wx_****r01"
+      },
+      {
+        "type": "slang",
+        "value": "内部学习群"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "公开反诈提示中的私域引流"
+  }
+}

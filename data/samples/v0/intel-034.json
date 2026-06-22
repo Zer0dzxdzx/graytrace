@@ -1,0 +1,16 @@
+{
+  "id": "intel-034",
+  "content": "公开区不方便放完整话术，进群后老师带着跑一遍首单体验。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:15:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "slang", "value": "公开区不方便" },
+      { "type": "group", "value": "进群" },
+      { "type": "slang", "value": "首单体验" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

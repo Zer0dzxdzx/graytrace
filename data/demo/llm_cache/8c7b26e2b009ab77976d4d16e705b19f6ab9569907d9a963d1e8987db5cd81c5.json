@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"entities\": [\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"刷单\",\n      \"confidence\": 0.95\n    },\n    {\n      \"type\": \"contact\",\n      \"valueMasked\": \"****_2026\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"日结\",\n      \"confidence\": 0.9\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"包教包会\",\n      \"confidence\": 0.85\n    },\n    {\n      \"type\": \"slang\",\n      \"valueMasked\": \"无门槛\",\n      \"confidence\": 0.85\n    }\n  ],\n  \"riskFinding\": {\n    \"riskType\": \"fraud_traffic\",\n    \"riskLevel\": \"medium\",\n    \"confidence\": 0.85\n  }\n}"
+  },
+  "usage": {
+    "completion_tokens": 204,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 171,
+    "prompt_tokens": 171,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 375
+  }
+}

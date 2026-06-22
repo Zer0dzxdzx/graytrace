@@ -1,0 +1,14 @@
+{
+  "id": "intel-collected-20260601-3ff9cdf3",
+  "content": "威胁猎人公开研究报告源可用性记录：**** 公开声明 sitemap，当前网络对 sitemap 内容请求返回空响应。本条仅保留来源与合规元数据，不包含文章正文或可访问恶意入口。",
+  "sourceType": "desensitized",
+  "createdAt": "2026-06-01T07:50:11.267971Z",
+  "_collection": {
+    "sourcePlatform": "threathunter",
+    "sourceUrlMasked": "threathunter.cn/sitemap.xml/<3ff9cdf3cdd7>",
+    "collectedAt": "2026-06-01T07:50:11.267971Z",
+    "collectorMethod": "sitemap",
+    "complianceRef": "robots.txt fetch failed: Server disconnected without sending a response.",
+    "licenseNote": "仅记录公开 sitemap 元数据可达性；未抓取正文"
+  }
+}

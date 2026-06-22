@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"关于页面迁移与重复注册异常行为的分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"发现低可信度的欺诈流量风险，涉及同一套页面迁移至某平台且声称无需重复注册的异常行为。\",\"evidenceIds\":[\"ev_001\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\"]}"
+  },
+  "usage": {
+    "completion_tokens": 267,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 192,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 156,
+    "prompt_tokens": 284,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 551
+  }
+}

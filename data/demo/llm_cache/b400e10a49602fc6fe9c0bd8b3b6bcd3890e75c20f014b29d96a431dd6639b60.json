@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流活动分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在一个疑似诈骗引流活动。该活动涉及两个账号（wx_****chain37 和 tg_****chain39），其中 wx_****chain37 被用于发布入群口令，而 tg_****chain39 负责后续登记。相关群公告内容指向了这种分工模式，且多个证据均提及该流程。这种将引流与后续操作分离的行为模式，与常见的诈骗引流手法存在相似性，可能构成欺诈流量风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 170,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 472,
+    "prompt_tokens": 600,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 770
+  }
+}

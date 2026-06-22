@@ -1,0 +1,16 @@
+{
+  "id": "intel-044",
+  "content": "备用入口换成 https://safe-pay.example/path/b44，路径不同但页面流程一样。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T11:05:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "link", "value": "https://safe-pay.example/path/b44" },
+      { "type": "slang", "value": "备用入口" },
+      { "type": "slang", "value": "页面流程" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "相似链接族:safe-pay.example路径模式"
+  }
+}

@@ -1,0 +1,25 @@
+{
+    "id":  "intel-015",
+    "content":  "公开区不方便发，群公告里有下载包说明，链接已脱敏 https://example.com/****。",
+    "sourceType":  "public_sample",
+    "createdAt":  "2026-05-23T14:05:00Z",
+    "_goldenLabels":  {
+                          "expectedEntities":  [
+                                                   {
+                                                       "type":  "slang",
+                                                       "value":  "公开区不方便发"
+                                                   },
+                                                   {
+                                                       "type":  "tool",
+                                                       "value":  "下载包"
+                                                   },
+                                                   {
+                                                       "type":  "link",
+                                                       "value":  "https://example.com/****"
+                                                   }
+                                               ],
+                          "expectedRiskType":  "tool_trade",
+                          "expectedRiskLevel":  "medium",
+                          "expectedClusterHint":  "群公告导向外部资源"
+                      }
+}

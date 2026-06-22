@@ -1,0 +1,16 @@
+{
+  "id": "intel-036",
+  "content": "公开区不方便讲太细，加 wx_****teach31 后发首单体验说明，老师会带。",
+  "sourceType": "simulated",
+  "createdAt": "2026-05-24T09:25:00Z",
+  "_goldenLabels": {
+    "expectedEntities": [
+      { "type": "account", "value": "wx_****teach31" },
+      { "type": "slang", "value": "首单体验" },
+      { "type": "slang", "value": "老师会带" }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "相似话术族:老师带首单体验"
+  }
+}

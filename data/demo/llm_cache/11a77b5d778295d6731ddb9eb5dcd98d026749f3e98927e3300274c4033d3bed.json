@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在欺诈引流行为分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现，存在通过微信和Telegram平台进行用户引流的行为。相关账户（wx_****chain37、tg_****chain39）被引导作为联系渠道，且被要求避免公开询问，这种操作模式与常见的欺诈引流手法存在相似性，可能涉及诱导用户脱离公开监督环境进行私下沟通，从而增加欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 129,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 323,
+    "prompt_tokens": 451,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 580
+  }
+}

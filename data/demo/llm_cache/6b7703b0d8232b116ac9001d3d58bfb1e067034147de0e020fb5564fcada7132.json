@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"疑似诱导投资诈骗风险分析报告\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现，相关交流内容中出现了“老师带”、“首单”、“老师带单”、“首单体验”等典型诱导性话术，结合风险发现中识别出的“fraud_traffic”类型，提示可能存在以“老师带单”为名义、以“首单体验”为诱饵的诈骗引流或虚假投资风险。此类话术常被用于诱导用户脱离公开渠道、进入私域进行后续欺诈操作。\",\n\"evidenceIds\": [\n\"ev_001\",\n\"ev_002\",\n\"ev_003\",\n\"ev_004\"\n]\n}\n],\n\"evidenceIds\": [\n\"ev_001\",\n\"ev_002\",\n\"ev_003\",\n\"ev_004\"\n]\n}"
+  },
+  "usage": {
+    "completion_tokens": 178,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 346,
+    "prompt_tokens": 474,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 652
+  }
+}

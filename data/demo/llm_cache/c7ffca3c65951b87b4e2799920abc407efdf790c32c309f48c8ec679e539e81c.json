@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"群聊投资诈骗风险分析\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"该群聊中出现“保证100%稳赚”及“老师带单回本”等话术，此类表述符合诈骗引流常见手法，具有高风险特征。建议警惕相关诱导行为，避免投入资金。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 210,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 94,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 192,
+    "prompt_tokens": 320,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 530
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"代充优惠异常交易风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"该案例涉及通过微信平台发布的代充6折优惠信息，关联账户wx_chargecheap_alpha。该类超低折扣代充服务常与洗钱、账号盗用或欺诈交易相关联，可能诱导用户支付后无法获得服务，或导致个人账号安全风险。建议对类似代充优惠保持警惕，避免非官方渠道交易。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\"]}"
+  },
+  "usage": {
+    "completion_tokens": 240,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 89,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 410,
+    "prompt_tokens": 538,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 778
+  }
+}

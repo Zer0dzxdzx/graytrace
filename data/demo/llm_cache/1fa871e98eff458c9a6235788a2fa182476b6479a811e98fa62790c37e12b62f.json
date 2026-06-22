@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n  \"title\": \"外部平台转移与步骤诱导风险\",\n  \"sections\": [\n    {\n      \"heading\": \"风险摘要\",\n      \"body\": \"对话中出现引导用户切换至外部平台并承诺提供完整步骤的表述，此类行为通常与诱导脱离官方监管环境有关。结合风险发现中识别到的欺诈流量可能性，当前交互存在中等风险，建议加强后续监测。\",\n      \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n    }\n  ],\n  \"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 251,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 131,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 325,
+    "prompt_tokens": 325,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    },
+    "total_tokens": 576
+  }
+}

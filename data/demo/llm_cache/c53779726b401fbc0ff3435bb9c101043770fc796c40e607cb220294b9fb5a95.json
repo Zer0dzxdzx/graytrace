@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\n\"title\": \"可疑账户关联与引流风险分析报告\",\n\"sections\": [\n{\n\"heading\": \"风险摘要\",\n\"body\": \"分析发现多个账户之间存在关联，且被描述为“备用接待号”，并提及在某个账户“满了”时切换使用。这种表述模式常见于诈骗团伙的引流或轮换操作，以规避平台监管和用户举报。相关账户可能被用于实施欺诈活动，建议进一步监控和调查。\",\n\"evidenceIds\": [\"ev_001\", \"ev_002\"]\n}\n],\n\"evidenceIds\": [\"ev_001\", \"ev_002\", \"ev_003\"]\n}"
+  },
+  "usage": {
+    "completion_tokens": 132,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 275,
+    "prompt_tokens": 403,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 535
+  }
+}

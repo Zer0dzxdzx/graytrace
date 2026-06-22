@@ -1,0 +1,24 @@
+{
+  "id": "real-platform-governance-003",
+  "content": "公开治理案例中，风险账号以下载包和安装包为诱饵，要求用户转到外部平台继续。",
+  "sourceType": "desensitized",
+  "sourceCategory": "platform_governance_report",
+  "createdAt": "2026-05-23T16:14:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "平台治理公开案例脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "tool",
+        "value": "下载包"
+      },
+      {
+        "type": "platform",
+        "value": "外部平台"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "high",
+    "expectedClusterHint": "工具下载导流"
+  }
+}

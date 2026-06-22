@@ -1,0 +1,24 @@
+{
+  "id": "real-public-security-004",
+  "content": "公开通报样式文本中出现公开区不方便发、换个平台聊、完整步骤等迁移话术。",
+  "sourceType": "desensitized",
+  "sourceCategory": "public_security_notice",
+  "createdAt": "2026-05-23T16:06:00Z",
+  "redactionStatus": "redacted",
+  "sourceNote": "公开通报话术脱敏改写。",
+  "_goldenLabels": {
+    "expectedEntities": [
+      {
+        "type": "platform",
+        "value": "外部平台"
+      },
+      {
+        "type": "slang",
+        "value": "完整步骤"
+      }
+    ],
+    "expectedRiskType": "fraud_traffic",
+    "expectedRiskLevel": "medium",
+    "expectedClusterHint": "平台迁移规避审查"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"潜在诈骗引流风险分析报告\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"分析发现一条包含诱导添加微信、声称可查看内部资料并由专人带单的信息。该信息中出现的'专人带'、'老师专人带'等表述，在过往案例中常被用于吸引用户参与虚假投资或交易活动。结合相关证据，该信息存在中等程度的诈骗引流风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\"]}"
+  },
+  "usage": {
+    "completion_tokens": 130,
+    "completion_tokens_details": null,
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 301,
+    "prompt_tokens": 429,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 128
+    },
+    "total_tokens": 559
+  }
+}

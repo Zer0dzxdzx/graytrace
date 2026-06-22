@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "model": "deepseek-v4-flash"
+  },
+  "result": {
+    "text": "{\"title\":\"Telegram平台涉诈引流风险分析\",\"sections\":[{\"heading\":\"风险摘要\",\"body\":\"根据对话记录，发现Telegram账号tg_****014以限时名额、导师直播讲机会等话术，诱导用户添加好友并进入观察群，此类模式与诈骗引流行为高度相关，需警惕后续潜在欺诈风险。\",\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}],\"evidenceIds\":[\"ev_001\",\"ev_002\",\"ev_003\",\"ev_004\",\"ev_005\",\"ev_006\"]}"
+  },
+  "usage": {
+    "completion_tokens": 448,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 314,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_cache_hit_tokens": 512,
+    "prompt_cache_miss_tokens": 85,
+    "prompt_tokens": 597,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 512
+    },
+    "total_tokens": 1045
+  }
+}
