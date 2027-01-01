@@ -2,7 +2,7 @@
 
 # 🕵️ GrayTrace
 
-### 黑灰产情报研判 Agent 工作台
+### 黑灰产情报研判工作台
 
 把嘈杂、满是黑话的黑灰产情报，<br/>变成 **可脱敏 · 可追溯 · 可复核 · 可导出** 的结构化研判。
 
@@ -13,13 +13,13 @@
 ![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square)
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![AntV G6](https://img.shields.io/badge/AntV_G6-5-1890FF?style=flat-square)
+![Ant Design](https://img.shields.io/badge/Ant_Design-5-1677FF?style=flat-square&logo=antdesign&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-3da639?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-885-success?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-1832-success?style=flat-square)
 
 **[🌐 在线 Demo](http://prompt2insight-129-226-157-248.sslip.io)**　·　**[📖 设计文档](PROJECT_CASE_STUDY.md)**
 
-<sub>在线 Demo 走内置脱敏样本，主链路缓存秒回 · 无需联网 · 无需 API Key</sub>
+<sub>Demo 使用内置样本，默认离线运行，不需要 API Key</sub>
 
 <br/>
 
@@ -33,12 +33,12 @@
 
 |   |   |
 |---|---|
-| 🧩 **4-Agent 流水线** | 合规清洗 → 分类抽取 → 聚类绑定 → 研判质检，LangGraph 编排，越往后越收敛 |
-| 🛡️ **安全优先** | 情报文本当不可信输入：脱敏后再处理，不拼进 prompt、不执行其中指令、不访问其中链接 |
-| 🔗 **证据可追溯** | 每个结论强绑定原文证据；关系图谱节点双向跳转到对应研判报告 |
-| ⚡ **非 LLM 优先** | 规则 + 词库 + embedding 前置；缓存命中 **5–32ms** vs 真实 LLM **~5.6s**，主链路 0 token / 0 联网 |
-| ♻️ **词库自进化** | 候选区 human-in-the-loop + simhash 去重，更新可解释 / 可回滚 / 可审计 |
-| ✅ **工程质量** | 后端 562 + 前端 323 测试，12 条端到端验收用例 |
+| 🧩 **四步流水线** | 合规清洗 → 分类抽取 → 关系绑定 → 研判质检，用 LangGraph 编排；其中两步会用到大模型 |
+| 🛡️ **安全优先** | 情报文本当不可信输入：先脱敏，再进 prompt；模型没有任何工具，回复不合固定格式就作废；不访问文本里的链接 |
+| 🔗 **证据可追溯** | 引用由代码从原文截取，模型只能填证据编号；报告里的引文、数字、账号会再和证据核对一遍，对不上的标出来 |
+| ⚡ **规则先行，默认离线** | 规则和词库先判断，风险类型只由规则定；模型用来补充实体、调高等级和撰写报告。离线又没有缓存时，报告改由规则撰写并注明 |
+| ♻️ **词库人工审核** | 疑似新黑话先进候选区；和已有词几乎一样的自动归并，其余由人决定收录、合并或驳回 |
+| ✅ **工程质量** | 后端 1279 + 前端 553 个自动化测试，其中 19 组是验收用例 |
 
 ---
 
@@ -49,7 +49,7 @@
    │
    ▼
 ┌──────────────────┐  ① 合规清洗 Compliance     不调大模型 · 纯规则
-│  手机号/微信/链接脱敏 → 去重 → 规范化                          │
+│  手机号/微信/链接脱敏 → 完全一样的只留一条，相近的只计数        │
 └──────────────────┘
    │
    ▼
@@ -58,20 +58,20 @@
 └──────────────────┘
    │
    ▼
-┌──────────────────┐  ③ 聚类绑定 Cluster&Link    跨情报关联
-│  实体连成关系网络，每条关系挂原文证据 → 证据链                 │
+┌──────────────────┐  ③ 关系绑定 Link             不调大模型 · 纯规则
+│  同一条材料里的实体连成关系，每条关系都挂原文证据              │
 └──────────────────┘
    │
    ▼
 ┌──────────────────┐  ④ 研判质检 Report&QA       结构化 + 质检兜底
-│  生成报告，标记 无证据论断 / 敏感泄漏 / 过度推断               │
+│  生成报告，标记 无证据 / 与证据不符 / 敏感泄漏 / 绝对化表述     │
 └──────────────────┘
    │
    ▼
 可复核 · 可导出的研判报告（Markdown / PDF）
 ```
 
-> **设计哲学**：确定性规则前置 · 大模型只在高价值环节收口 · 越往后越收敛 · 每个结论必须绑定证据。
+> **设计原则**：规则先行 · 大模型只做补充和撰写 · 每个结论必须绑定证据 · 拿不准的交给人。
 
 ---
 
@@ -81,8 +81,8 @@
 |---|---|
 | **编排** | LangGraph |
 | **后端** | Python 3.11 · FastAPI · Pydantic v2（uv） |
-| **前端** | TypeScript · React · Vite · Ant Design 5 · AntV G6 5（pnpm） |
-| **契约** | `contracts/` 单一来源：Pydantic 模型 → 生成 TS 类型，前后端不漂移 |
+| **前端** | TypeScript · React · Vite · Ant Design 5 · 手写 SVG 关系图谱（pnpm） |
+| **契约** | 核心实体模型集中在 `contracts/`（Pydantic），前端用对应的 TS 类型 |
 
 ---
 
@@ -98,7 +98,9 @@
 
 ## 🚀 快速开始
 
-仓库内置脱敏样本与缓存响应，**clone 即可离线跑通，无需 API Key**。
+仓库内置样本和分类环节缓存的模型回复，**clone 后可以离线跑通，不需要 API Key**。离线时报告由规则撰写，报告开头会注明；联网并配好 API Key 以后，报告由大模型撰写。
+
+截图识别需要另装 tesseract 和中文语言包 chi_sim，不装不影响其他功能。
 
 **① 后端**
 
@@ -127,32 +129,43 @@ uv run uvicorn backend.main:app --port 8088
 **② 前端**
 
 ```bash
-cd frontend && pnpm install
-VITE_BACKEND_PORT=8088 pnpm dev
+cd frontend
+pnpm install
+pnpm dev
 ```
 
-打开 Vite 提示的地址 → `/import` 点「载入示例并进入分析流程」，即可看到完整链路。
+打开 Vite 提示的地址 → `/import` 点「跑一遍样例」，即可看到完整链路。
 
-**③ 真实 LLM（可选）**　复制 `.env.example` 为 `.env` 填入 API Key，设 `LLM_ALLOW_NETWORK=true`，即可对新文本走实时分析。
+**③ 真实 LLM（可选）**　复制 `.env.example` 为 `.env`，填入 API Key，再用下面的命令重新启动后端，新文本就会调用大模型。联网开关要写在命令里，只写进 `.env` 不起作用。
+
+```bash
+LLM_ALLOW_NETWORK=true ./scripts/start-demo.sh
+```
+```powershell
+# Windows PowerShell
+$env:LLM_MODEL="deepseek-v4-flash"; $env:LLM_CACHE_DIR="data/demo/llm_cache"; $env:LLM_ALLOW_NETWORK="true"
+uv run uvicorn backend.main:app --port 8088
+```
 
 ---
 
 ## 🧪 测试
 
 ```bash
-uv run pytest                  # 后端 562 用例
-uv run pytest tests/acceptance # 端到端验收 12 用例
-cd frontend && pnpm test       # 前端 323 用例
+uv run pytest                  # 后端 1279 个用例，含验收
+uv run pytest tests/acceptance # 只跑 19 组验收用例
+cd frontend && pnpm test       # 前端 553 个用例
 ```
 
 ---
 
 ## 🔒 安全 & 数据
 
-- 情报文本**先脱敏再处理**，敏感字段（手机号 / 微信号 / 链接）一律遮蔽
-- 原始情报**不拼进 prompt**、**不执行其中指令**（防提示注入）、**不访问其中链接**（只字符串抽取）
-- 模型输出**不直接当 HTML 渲染**；每个结论绑定证据，质检层标记无证据 / 敏感泄漏 / 过度推断
-- 数据集 `data/samples/v0/`：65 条**脱敏**样本，覆盖 5 类风险（诈骗引流 / 工具贩卖 / 账号交易 / 兼职刷单 / 刷量作弊 + 其他）
+- 情报文本**先脱敏再处理**：手机号、微信号、QQ、邮箱、链接、银行卡号和身份证号按规则遮蔽。全角字母的账号、谐音「薇信」、汉字写的号码目前还会漏
+- 只有**脱敏后的文本**会进 prompt；模型没有工具可调用，回复必须符合固定格式，证据编号必须真实存在；**不访问文本里的链接**
+- 模型输出**不直接当 HTML 渲染**；每个结论绑定证据，质检层标记无证据、与证据不符、敏感泄漏和绝对化表述。「多年」「大量受害」这类词也会标出来；不含引文、数字、账号的其他说法（例如「头目在境外」）规则查不出来，要靠人工复核
+- 数据集 `data/samples/v0/`：65 条开发样本，57 条标注为模拟样本，其余 8 条标注为公开样例或脱敏样本，覆盖 5 类风险（诈骗引流 / 工具贩卖 / 账号交易 / 兼职刷单 / 刷量作弊）。规则就是对着这 65 条写的，所以在它们上面的成绩不代表真实准确率
+- 规则只认得见过的说法，换成没见过的话术多半认不出；**没有判出风险，不等于安全**
 
 ---
 
