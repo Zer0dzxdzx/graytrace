@@ -1,502 +1,260 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
-import { App, Card, Typography, Divider, Alert, Button, Empty, Tag, Tooltip, Space } from 'antd';
-import type { EvidenceItem, QualityIssue, ReportSection, Entity } from '../../../../contracts/generated/types';
+import { App, Typography } from 'antd';
+import type { QualityIssue } from '../../../../contracts/generated/types';
 import type { AnalysisRunResult } from '../../api/analyze';
+import type { ReviewDecision } from '../../api/cases';
+import EmptyState from '../../components/EmptyState';
+import { QcMark, TickIcon } from '../../components/Marks';
+import { scrollPace } from '../../components/Marks/motion';
+import NoResult from '../../components/NoResult';
+import PageHeader, { type Figure } from '../../components/PageHeader';
+import Section from '../../components/Section';
+import SourceStrip from '../../components/SourceStrip';
+import { quotesFor } from '../../components/SourceStrip/quotes';
+import { useWithTimes } from '../../components/SourceStrip/useWithTimes';
+import StepPager from '../../components/StepPager';
 import { useAnalysisStore } from '../../store/analysisStore';
-import { QUALITY_ISSUE_META } from '../../constants/colors';
-import { ENTITY_COLORS, ENTITY_TYPE_LABELS, RELATION_LABELS } from '../../components/RelationGraph/graphConfig';
+import { keepAmounts } from '../../utils/amounts';
+import { countEvidence, reportChapters, riskSentence, templateNote, type ReportChapter } from '../../utils/report';
+import { formatTime } from '../../utils/time';
+import { completeSnapshot } from '../Review/snapshot';
+import Chapter from './Chapter';
+import { buildDisposalPlan, groupByAction, priorityLabel, type DisposalPlanItem } from './disposalPlan';
+import type { Picked, PickOwner } from './picked';
+import { qualityIssueLabel } from './reportDisplay';
+import { applyDecisions, BEFORE_REVIEW_NOTE } from './reviewed';
+import SourceRefs from './SourceRefs';
 import { toMarkdown } from './toMarkdown';
 import { toPrintHtml } from './toPrintHtml';
-import {
-  buildDisposalPlan,
-  priorityLabel,
-  priorityTagColor,
-} from './disposalPlan';
-import { buildEvidenceMetrics, formatReportSectionHeading } from './reportDisplay';
+import './style.css';
 
-const { Text, Title } = Typography;
+const TITLE = '研判报告';
+const SUBTITLE = '每条结论都连到原文。没有依据、说得太满或漏了敏感信息的，质检会标出来。';
 
-const severityAlertType: Record<string, 'error' | 'warning' | 'info'> = {
-  critical: 'error',
-  warning: 'warning',
-  info: 'info',
+/** 质检问题多的时候先列前几条 */
+const ISSUE_LIMIT = 6;
+/** 处置项先列最要紧的几个 */
+const PLAN_LIMIT = 6;
+/** 导出以后，对勾在按钮上停多久 */
+const DONE_MS = 1800;
+
+const SEVERITIES: Record<string, { label: string; rank: number; tag: string }> = {
+  critical: { label: '严重', rank: 0, tag: 'wb-tag wb-tag--fill' },
+  warning: { label: '警告', rank: 1, tag: 'wb-tag' },
+  info: { label: '提示', rank: 2, tag: 'wb-tag' },
 };
 
-const HERO_FLOW_STEPS = ['输入情报', 'Agent 清洗', '证据绑定', '风险研判'];
-function IconAim() {
+const PRIORITY_TAGS: Record<DisposalPlanItem['priority'], string> = {
+  high: 'wb-tag wb-tag--fill',
+  medium: 'wb-tag',
+  low: 'wb-tag',
+};
+
+function shortId(id: string) {
+  return id.length > 14 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+}
+
+function scrollToSection(el: HTMLElement) {
+  el.scrollIntoView({ behavior: scrollPace(), block: 'center' });
+}
+
+function planOwner(item: DisposalPlanItem, data: AnalysisRunResult): PickOwner {
+  const entity = item.targetType === 'entity' ? data.entities.find((candidate) => candidate.id === item.targetId) : undefined;
+  return {
+    from: item.id,
+    evidenceIds: item.evidenceIds,
+    phrases: entity ? [entity.valueMasked] : undefined,
+    why: <><b>{item.targetLabel}。</b>{item.action}</>,
+  };
+}
+
+function QualityIssues({ issues, chapters }: { issues: QualityIssue[]; chapters: ReportChapter[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const sorted = [...issues].sort((a, b) => (SEVERITIES[a.severity]?.rank ?? 3) - (SEVERITIES[b.severity]?.rank ?? 3));
+  const canFold = sorted.length > ISSUE_LIMIT + 1;
+
+  function goTo(sectionId: string) {
+    const chapter = document.getElementById(sectionId);
+    if (!chapter) return;
+    scrollToSection(chapter);
+    chapter.querySelector('h3')?.focus({ preventScroll: true });
+  }
+
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" />
-      <circle cx="12" cy="12" r="6" />
-      <circle cx="12" cy="12" r="2" />
-    </svg>
+    <Section title="质检问题" note="以下问题需要在发布前复核确认。">
+      <ul className="report-issues report-issues--all">
+        {(canFold && !expanded ? sorted.slice(0, ISSUE_LIMIT) : sorted).map((issue) => {
+          const severity = SEVERITIES[issue.severity];
+          const chapter = chapters.find((item) => item.id === issue.sectionId);
+          return (
+            <li key={issue.id} data-severity={issue.severity}>
+              {issue.severity === 'info' ? <span /> : <QcMark passed={false} />}
+              <strong>{qualityIssueLabel(issue.type)}</strong>
+              <span className={severity?.tag ?? 'wb-tag'}>{severity?.label ?? issue.severity}</span>
+              <span>{issue.message}</span>
+              {chapter ? (
+                <button type="button" className="wb-link" onClick={() => goTo(chapter.id)}>{chapter.number ? `看${chapter.label}这一章` : `看${chapter.label}`}</button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {canFold ? (
+        <button type="button" className="wb-btn wb-btn--small report-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? `只看前 ${ISSUE_LIMIT} 条` : `显示全部 ${sorted.length} 条`}
+        </button>
+      ) : null}
+    </Section>
   );
 }
 
-function sectionIdOf(idx: number) {
-  return `section-${String(idx + 1).padStart(3, '0')}`;
+interface DisposalPlanProps {
+  plan: DisposalPlanItem[];
+  data: AnalysisRunResult;
+  picked: Picked | null;
+  onPick: (owner: PickOwner, source: string) => void;
 }
 
-function ReportPage() {
-  const { id } = useParams<{ id: string }>();
-  const lastResult = useAnalysisStore((s) => s.lastResult);
+/** 一个动作一行，要处理的对象排在右边。 */
+function DisposalPlan({ plan, data, picked, onPick }: DisposalPlanProps) {
+  const [expanded, setExpanded] = useState(false);
+  const canFold = plan.length > PLAN_LIMIT + 1;
+  const folded = canFold && !expanded;
+
+  return (
+    <Section
+      title="对抗方案清单"
+      note={`${folded ? `按风险和置信度列出前 ${PLAN_LIMIT} 项，共 ${plan.length} 项。` : `共 ${plan.length} 项，按风险和置信度排。`}每个对象都标着出自哪条材料。`}
+    >
+      <table className="wb-table report-plan">
+        <thead>
+          <tr>
+            <th scope="col">处置动作</th>
+            <th scope="col">对象和出处</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groupByAction(folded ? plan.slice(0, PLAN_LIMIT) : plan).map((group) => (
+            <tr key={group[0].id}>
+              <th scope="row">
+                <span className="report-plan__name">
+                  <strong>{group[0].action}</strong>
+                  <span className={PRIORITY_TAGS[group[0].priority]}>{priorityLabel(group[0].priority)}</span>
+                </span>
+                <p className="wb-note">{group[0].reason}</p>
+              </th>
+              <td>
+                <ul className="report-plan__targets">
+                  {group.map((item) => {
+                    const owner = planOwner(item, data);
+                    return (
+                      <li key={item.id} className={picked?.from === item.id ? 'is-picked' : undefined}>
+                        <b>{item.targetLabel}</b>
+                        <SourceRefs owner={owner} quotes={quotesFor(data, owner.evidenceIds, owner.phrases)} picked={picked} onPick={onPick} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {canFold ? (
+        <button type="button" className="wb-btn wb-btn--small report-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? `只看前 ${PLAN_LIMIT} 项` : `显示全部 ${plan.length} 项`}
+        </button>
+      ) : null}
+    </Section>
+  );
+}
+
+interface ReportViewProps {
+  result: AnalysisRunResult;
+  report: NonNullable<AnalysisRunResult['report']>;
+  reviewDecisions: ReviewDecision[];
+  /** 看板上显示的是不是同一份分析 */
+  onDashboard: boolean;
+  prev: { to: string; label: string };
+}
+
+function ReportView({ result, report, reviewDecisions, onDashboard, prev }: ReportViewProps) {
   const { message } = App.useApp();
-  const location = useLocation() as ReturnType<typeof useLocation> & {
-    state?: { analysisSnapshot?: unknown; reviewDecisions?: unknown };
-  };
-  const navigate = useNavigate();
-  const routeState = location.state && typeof location.state === 'object'
-    ? location.state
-    : {};
-  const stateSnapshot = routeState.analysisSnapshot as AnalysisRunResult | undefined;
-  const data = stateSnapshot ?? lastResult ?? null;
-  const reviewDecisions = Array.isArray(routeState.reviewDecisions)
-    ? routeState.reviewDecisions
+  const { hash } = useLocation();
+  const data = useWithTimes(result);
+  const chapters = useMemo(() => reportChapters(data, report.sections), [data, report]);
+  const { kept, rejectedRisks, verdictOf } = useMemo(() => applyDecisions(data, reviewDecisions), [data, reviewDecisions]);
+
+  const plan = useMemo(() => buildDisposalPlan(kept), [kept]);
+  const [picked, setPicked] = useState<Picked | null>(() => {
+    // 一进来就能看到最要紧那条的原文。没有风险结论时不替用户选
+    const first = plan[0];
+    if (first.targetType === 'sample') return null;
+    const owner = planOwner(first, data);
+    return { ...owner, source: quotesFor(data, owner.evidenceIds, owner.phrases)[0]?.key };
+  });
+  const [open, setOpen] = useState(false);
+
+  /** 导出过几次。每按一次，对勾重新画一遍，过一会儿自己消失 */
+  const [exported, setExported] = useState(0);
+  const doneTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
+
+  function pick(owner: PickOwner, source?: string) {
+    setPicked({ ...owner, source });
+    setOpen(true);
+  }
+
+  // 从别的页面跳过来：#section-003 直接到那一章；#entity-xxx 到写它那条材料的章节（整批的总述什么都引用，排在后面），并显示它的原文
+  useEffect(() => {
+    let sectionId = hash.startsWith('#section-') ? hash.slice(1) : '';
+    if (hash.startsWith('#entity-')) {
+      const entity = data.entities.find((candidate) => candidate.id === hash.slice('#entity-'.length));
+      if (!entity) return;
+      const evidenceIds = new Set(entity.evidenceIds);
+      const citing = chapters.filter(({ section }) => section.evidenceIds?.some((id) => evidenceIds.has(id)));
+      if (citing.length === 0) return;
+      sectionId = (citing.find((chapter) => chapter.number) ?? citing[0]).id;
+      setPicked({ from: hash, evidenceIds: entity.evidenceIds, phrases: [entity.valueMasked], why: <b>{keepAmounts(entity.valueMasked)}</b> });
+      setOpen(true);
+    }
+    const chapter = sectionId && document.getElementById(sectionId);
+    if (chapter) scrollToSection(chapter);
+  }, [hash, data, chapters]);
+
+  const quotes = picked
+    ? quotesFor(data, picked.evidenceIds, picked.phrases).filter((quote) => !picked.source || quote.key === picked.source)
     : [];
-  const reportEvidenceKey = data?.report?.id ?? id ?? 'report';
-  const [expandedEvidenceSections, setExpandedEvidenceSections] = useState<Set<string>>(() => new Set());
 
-  const toggleEvidenceSection = (sectionKey: string) => {
-    setExpandedEvidenceSections((current) => {
-      const next = new Set(current);
-      if (next.has(sectionKey)) next.delete(sectionKey);
-      else next.add(sectionKey);
-      return next;
-    });
+  const issues = report.qualityIssues ?? [];
+  const criticalCount = issues.filter((issue) => issue.severity === 'critical').length;
+  const highRiskCount = kept.riskFindings.filter((finding) => finding.riskLevel === 'high').length;
+  const rejectedCount = reviewDecisions.filter((item) => item.decision === 'rejected').length;
+  const counts = countEvidence(report, data.evidenceItems);
+  const templated = templateNote(report);
+
+  const figures: Figure[] = [
+    { value: report.sections.length, label: '个章节' },
+    { value: kept.riskFindings.length, label: '条风险结论' },
+  ];
+  if (highRiskCount > 0) figures.push({ value: highRiskCount, label: '条高危', tone: 'red' });
+  if (rejectedRisks > 0) figures.push({ value: rejectedRisks, label: '条已驳回' });
+  figures.push({ value: issues.length, label: '个质检问题' });
+
+  const exportInput = {
+    report,
+    cleanIntels: data.cleanIntels,
+    entities: data.entities,
+    clusters: undefined,
+    evidenceItems: data.evidenceItems,
+    riskFindings: data.riskFindings,
+    relations: data.relations,
+    reviewDecisions,
   };
-
-  useEffect(() => {
-    setExpandedEvidenceSections(new Set());
-  }, [reportEvidenceKey]);
-
-  // Hash anchor scroll: #entity-{entityId} → find matching section → scroll to it
-  useEffect(() => {
-    const hash = location.hash;
-    if (!hash?.startsWith('#entity-')) return;
-
-    const entityId = hash.slice('#entity-'.length);
-    if (!entityId || !data?.entities) return;
-
-    const entity = data.entities.find((e) => e.id === entityId);
-    if (!entity?.evidenceIds?.length) return;
-
-    const report = data.report;
-    if (!report?.sections) return;
-
-    const entityEvidenceSet = new Set(entity.evidenceIds);
-    const sectionIndex = report.sections.findIndex((section) =>
-      section.evidenceIds?.some((evId) => entityEvidenceSet.has(evId)),
-    );
-
-    if (sectionIndex === -1) return;
-
-    const el = document.getElementById(sectionIdOf(sectionIndex));
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [location.hash, data]);
-
-  /* ---- empty / error states ---- */
-
-  if (!data) {
-    return (
-      <div className="import-stage">
-        <section
-          className="import-hero"
-          style={{
-            background:
-              'radial-gradient(circle at 14% 18%, rgba(124,58,237,0.18), transparent 30%),' +
-              'radial-gradient(circle at 84% 24%, rgba(139,92,246,0.16), transparent 28%),' +
-              'linear-gradient(135deg, rgba(255,255,255,0.94), rgba(245,243,255,0.84))',
-            border: '1px solid rgba(124,58,237,0.1)',
-          }}
-        >
-          <div className="import-hero__content">
-            <Tag
-              className="import-hero__eyebrow"
-              style={{
-                border: '1px solid rgba(124,58,237,0.18)',
-                background: 'rgba(124,58,237,0.08)',
-                color: '#6d28d9',
-              }}
-            >
-              第四步 · 风险研判
-            </Tag>
-            <Title level={1} className="import-hero__title">
-              研判报告与对抗方案
-            </Title>
-            <p className="import-hero__subtitle">
-              结构化研判报告，所有结论绑定证据，质检层标记无证据/敏感泄漏
-            </p>
-            <div className="import-hero__flow" aria-label="情报分析链路">
-              {HERO_FLOW_STEPS.map((step) => (
-                <span
-                  key={step}
-                  style={
-                    step === '风险研判'
-                      ? {
-                          background: 'rgba(124,58,237,0.14)',
-                          border: '1px solid rgba(124,58,237,0.34)',
-                          color: '#6d28d9',
-                          boxShadow: '0 10px 28px rgba(124,58,237,0.18)',
-                        }
-                      : undefined
-                  }
-                >
-                  {step}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="import-hero__panel" aria-hidden="true">
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 22,
-                right: 56,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#7c3aed',
-              }}
-            />
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 78,
-                right: 132,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#8b5cf6',
-              }}
-            />
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>报告章节</span>
-            </div>
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>质检问题</span>
-            </div>
-          </div>
-        </section>
-
-        <Card className="import-ingest-card p2i-premium-card">
-          <Alert
-            type="info"
-            message="当前浏览器没有报告缓存"
-            description={
-              <span>
-                {id ? <>当前地址指向 Report ID: <Text code>{id}</Text>，但本地状态中没有可核对的报告。</> : '本地状态中没有可核对的报告。'}
-                {' '}请重新导入情报生成报告。
-                {' '}<Link to="/import">前往导入页</Link>
-              </span>
-            }
-            showIcon
-          />
-          <div style={{ marginTop: 16 }}>
-            <Link to="/import">
-              <Button type="primary">导入 JSON 数据</Button>
-            </Link>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!data.report) {
-    return (
-      <div className="import-stage">
-        <section
-          className="import-hero"
-          style={{
-            background:
-              'radial-gradient(circle at 14% 18%, rgba(124,58,237,0.18), transparent 30%),' +
-              'radial-gradient(circle at 84% 24%, rgba(139,92,246,0.16), transparent 28%),' +
-              'linear-gradient(135deg, rgba(255,255,255,0.94), rgba(245,243,255,0.84))',
-            border: '1px solid rgba(124,58,237,0.1)',
-          }}
-        >
-          <div className="import-hero__content">
-            <Tag
-              className="import-hero__eyebrow"
-              style={{
-                border: '1px solid rgba(124,58,237,0.18)',
-                background: 'rgba(124,58,237,0.08)',
-                color: '#6d28d9',
-              }}
-            >
-              第四步 · 风险研判
-            </Tag>
-            <Title level={1} className="import-hero__title">
-              研判报告与对抗方案
-            </Title>
-            <p className="import-hero__subtitle">
-              结构化研判报告，所有结论绑定证据，质检层标记无证据/敏感泄漏
-            </p>
-            <div className="import-hero__flow" aria-label="情报分析链路">
-              {HERO_FLOW_STEPS.map((step) => (
-                <span
-                  key={step}
-                  style={
-                    step === '风险研判'
-                      ? {
-                          background: 'rgba(124,58,237,0.14)',
-                          border: '1px solid rgba(124,58,237,0.34)',
-                          color: '#6d28d9',
-                          boxShadow: '0 10px 28px rgba(124,58,237,0.18)',
-                        }
-                      : undefined
-                  }
-                >
-                  {step}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="import-hero__panel" aria-hidden="true">
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 22,
-                right: 56,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#7c3aed',
-              }}
-            />
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 78,
-                right: 132,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#8b5cf6',
-              }}
-            />
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>报告章节</span>
-            </div>
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>质检问题</span>
-            </div>
-          </div>
-        </section>
-
-        <Card className="import-ingest-card p2i-premium-card">
-          <Empty description="未找到分析报告">
-            <Link to="/dashboard">
-              <Button type="primary">返回看板</Button>
-            </Link>
-          </Empty>
-        </Card>
-      </div>
-    );
-  }
-
-  const report = data.report;
-  const reportDisplayId = report.id || id || '';
-
-  if (id && report.id && id !== report.id) {
-    return (
-      <div className="import-stage">
-        <section
-          className="import-hero"
-          style={{
-            background:
-              'radial-gradient(circle at 14% 18%, rgba(124,58,237,0.18), transparent 30%),' +
-              'radial-gradient(circle at 84% 24%, rgba(139,92,246,0.16), transparent 28%),' +
-              'linear-gradient(135deg, rgba(255,255,255,0.94), rgba(245,243,255,0.84))',
-            border: '1px solid rgba(124,58,237,0.1)',
-          }}
-        >
-          <div className="import-hero__content">
-            <Tag
-              className="import-hero__eyebrow"
-              style={{
-                border: '1px solid rgba(124,58,237,0.18)',
-                background: 'rgba(124,58,237,0.08)',
-                color: '#6d28d9',
-              }}
-            >
-              第四步 · 风险研判
-            </Tag>
-            <Title level={1} className="import-hero__title">
-              研判报告与对抗方案
-            </Title>
-            <p className="import-hero__subtitle">
-              结构化研判报告，所有结论绑定证据，质检层标记无证据/敏感泄漏
-            </p>
-            <div className="import-hero__flow" aria-label="情报分析链路">
-              {HERO_FLOW_STEPS.map((step) => (
-                <span
-                  key={step}
-                  style={
-                    step === '风险研判'
-                      ? {
-                          background: 'rgba(124,58,237,0.14)',
-                          border: '1px solid rgba(124,58,237,0.34)',
-                          color: '#6d28d9',
-                          boxShadow: '0 10px 28px rgba(124,58,237,0.18)',
-                        }
-                      : undefined
-                  }
-                >
-                  {step}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="import-hero__panel" aria-hidden="true">
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 22,
-                right: 56,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#7c3aed',
-              }}
-            />
-            <span
-              className="import-hero__orb"
-              style={{
-                position: 'absolute',
-                top: 78,
-                right: 132,
-                width: 130,
-                height: 130,
-                borderRadius: '50%',
-                filter: 'blur(18px)',
-                opacity: 0.65,
-                background: '#8b5cf6',
-              }}
-            />
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>报告章节</span>
-            </div>
-            <div className="import-hero__metric">
-              <strong>-</strong>
-              <span>质检问题</span>
-            </div>
-          </div>
-        </section>
-
-        <Card className="import-ingest-card p2i-premium-card">
-          <Empty description="未找到 ID 对应的分析报告">
-            <Link to="/dashboard">
-              <Button type="primary">返回看板</Button>
-            </Link>
-          </Empty>
-        </Card>
-      </div>
-    );
-  }
-
-  /* ---- happy path ---- */
-
-  const analysisData = data;
-  const evidenceMap = new Map<string, EvidenceItem>();
-  for (const item of analysisData.evidenceItems ?? []) {
-    evidenceMap.set(item.id, item);
-  }
-
-  const issuesBySection = new Map<string, QualityIssue[]>();
-  for (const issue of report.qualityIssues ?? []) {
-    if (!issue.sectionId) continue;
-    const arr = issuesBySection.get(issue.sectionId) ?? [];
-    arr.push(issue);
-    issuesBySection.set(issue.sectionId, arr);
-  }
-
-  const cleanIntelByRawId = new Map<string, string>();
-  for (const ci of analysisData.cleanIntels ?? []) {
-    cleanIntelByRawId.set(ci.rawIntelId, ci.id);
-  }
-
-  const entitiesByEvidenceId = new Map<string, Entity[]>();
-  const entityById = new Map<string, Entity>();
-  for (const entity of analysisData.entities ?? []) {
-    entityById.set(entity.id, entity);
-    for (const evId of entity.evidenceIds) {
-      const arr = entitiesByEvidenceId.get(evId) ?? [];
-      arr.push(entity);
-      entitiesByEvidenceId.set(evId, arr);
-    }
-  }
-
-  const totalIssues = report.qualityIssues?.length ?? 0;
-  const criticalIssues = (report.qualityIssues ?? []).filter((i) => i.severity === 'critical').length;
-
-  const sectionEvidenceChains = report.sections.map((section) => {
-    const eIds = section.evidenceIds ?? [];
-    const resolvedIds = eIds.filter((evId) => evidenceMap.has(evId));
-
-    const entities: Entity[] = [];
-    const seen = new Set<string>();
-    for (const evId of resolvedIds) {
-      const ev = evidenceMap.get(evId);
-      if (!ev) continue;
-      seen.add(ev.sourceIntelId);
-      const ciId = cleanIntelByRawId.get(ev.sourceIntelId);
-      if (ciId) seen.add(ciId);
-      const linked = entitiesByEvidenceId.get(evId) ?? [];
-      for (const ent of linked) {
-        if (!seen.has(ent.id)) {
-          seen.add(ent.id);
-          entities.push(ent);
-        }
-      }
-    }
-
-    const entityIds = new Set(entities.map((e) => e.id));
-    const relations = (analysisData.relations ?? []).filter(
-      (r) => entityIds.has(r.sourceEntityId) && entityIds.has(r.targetEntityId),
-    );
-
-    return { resolvedEvidenceIds: resolvedIds, sectionEntities: entities, sectionRelations: relations };
-  });
-
-  const sectionCount = report.sections.length;
-  const evidenceMetrics = buildEvidenceMetrics(report, analysisData.evidenceItems ?? []);
-  const disposalPlan = buildDisposalPlan({
-    entities: analysisData.entities ?? [],
-    evidenceItems: analysisData.evidenceItems ?? [],
-    riskFindings: analysisData.riskFindings ?? [],
-  });
 
   function handleExportMarkdown() {
-    const md = toMarkdown({
-      report,
-      entities: analysisData.entities,
-      clusters: undefined,
-      evidenceItems: analysisData.evidenceItems ?? [],
-      riskFindings: analysisData.riskFindings ?? [],
-      reviewDecisions,
-    });
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const blob = new Blob([toMarkdown(exportInput)], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -506,25 +264,18 @@ function ReportPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    message.success('Markdown 报告已导出');
+    setExported((count) => count + 1);
+    clearTimeout(doneTimer.current);
+    doneTimer.current = setTimeout(() => setExported(0), DONE_MS);
   }
 
   function handleExportPDF() {
-    const html = toPrintHtml({
-      report,
-      entities: analysisData.entities,
-      clusters: undefined,
-      evidenceItems: analysisData.evidenceItems ?? [],
-      riskFindings: analysisData.riskFindings ?? [],
-      reviewDecisions,
-    });
-
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
     document.body.appendChild(iframe);
 
     const doc = iframe.contentDocument ?? iframe.contentWindow!.document;
-    doc.write(html);
+    doc.write(toPrintHtml(exportInput));
     doc.close();
 
     iframe.contentWindow!.addEventListener('afterprint', () => {
@@ -532,614 +283,156 @@ function ReportPage() {
     });
     iframe.contentWindow!.focus();
 
+    // 隐藏的 iframe 不排版，字体不会自己加载，要先取好再打印。取不到就用系统字体
+    const fontReady = doc.fonts?.load('400 12pt Overpass').catch(() => undefined);
     // print() 会阻塞到打印对话框关闭，必须先弹反馈再 print，否则点击像没反应。
     // defer 一拍让 toast 先绘制，再唤起阻塞式打印窗口。
     message.success('正在打开打印窗口，请选择"另存为 PDF"完成导出');
-    setTimeout(() => {
+    setTimeout(async () => {
+      await fontReady;
       iframe.contentWindow!.print();
     }, 60);
   }
 
   return (
-    <div className="import-stage">
-      {/* ===== Hero ===== */}
-      <section
-        className="import-hero"
-        style={{
-          background:
-            'radial-gradient(circle at 14% 18%, rgba(124,58,237,0.18), transparent 30%),' +
-            'radial-gradient(circle at 84% 24%, rgba(139,92,246,0.16), transparent 28%),' +
-            'linear-gradient(135deg, rgba(255,255,255,0.94), rgba(245,243,255,0.84))',
-          border: '1px solid rgba(124,58,237,0.1)',
-        }}
-      >
-        <div className="import-hero__content">
-          <Tag
-            className="import-hero__eyebrow"
-            style={{
-              border: '1px solid rgba(124,58,237,0.18)',
-              background: 'rgba(124,58,237,0.08)',
-              color: '#6d28d9',
-            }}
-          >
-            第四步 · 风险研判
-          </Tag>
-          <Title level={1} className="import-hero__title">
-            研判报告与对抗方案
-          </Title>
-          <p className="import-hero__subtitle">
-            结构化研判报告，所有结论绑定证据，质检层标记无证据/敏感泄漏
-          </p>
-          <div className="import-hero__flow" aria-label="情报分析链路">
-            {HERO_FLOW_STEPS.map((step) => (
-              <span
-                key={step}
-                style={
-                  step === '风险研判'
-                    ? {
-                        background: 'rgba(124,58,237,0.14)',
-                        border: '1px solid rgba(124,58,237,0.34)',
-                        color: '#6d28d9',
-                        boxShadow: '0 10px 28px rgba(124,58,237,0.18)',
-                      }
-                    : undefined
-                }
-              >
-                {step}
-              </span>
-            ))}
-          </div>
-        </div>
+    <>
+      <PageHeader
+        title={TITLE}
+        subtitle={SUBTITLE}
+        figures={figures}
+        extra={
+          <>
+            <button type="button" className="wb-btn report-export" onClick={handleExportPDF}>打印 / 导出 PDF</button>
+            {/* 看得见的回答是按钮上的对勾，这一句给读屏软件 */}
+            <span className="visually-hidden" aria-live="polite">{exported > 0 ? <span key={exported}>Markdown 报告已导出</span> : null}</span>
+            <button type="button" className="wb-btn wb-btn--fill" onClick={handleExportMarkdown}>
+              <span className="wb-btn__done">导出 Markdown{exported > 0 ? <TickIcon key={exported} /> : null}</span>
+            </button>
+          </>
+        }
+      />
 
-        <div className="import-hero__panel" aria-hidden="true">
-          <span
-            className="import-hero__orb"
-            style={{
-              position: 'absolute',
-              top: 22,
-              right: 56,
-              width: 130,
-              height: 130,
-              borderRadius: '50%',
-              filter: 'blur(18px)',
-              opacity: 0.65,
-              background: '#7c3aed',
-            }}
-          />
-          <span
-            className="import-hero__orb"
-            style={{
-              position: 'absolute',
-              top: 78,
-              right: 132,
-              width: 130,
-              height: 130,
-              borderRadius: '50%',
-              filter: 'blur(18px)',
-              opacity: 0.65,
-              background: '#8b5cf6',
-            }}
-          />
-          <div className="import-hero__metric">
-            <strong>{sectionCount}</strong>
-            <span>报告章节</span>
-          </div>
-          <div className="import-hero__metric">
-            <strong>{totalIssues}</strong>
-            <span>质检问题</span>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== Card 01: 报告概要 ===== */}
-      <Card className="import-ingest-card p2i-premium-card">
-        <div className="import-panel-heading">
-          <span style={{ background: 'rgba(124,58,237,0.1)', color: '#6d28d9' }}>01</span>
-          <div style={{ flex: 1 }}>
-            <Title level={4} style={{ margin: 0 }}>报告概要</Title>
-            <Text type="secondary">Report ID、创建时间与研判标题。</Text>
-          </div>
-          <Space className="report-export-toolbar">
-            <Button onClick={handleExportMarkdown} icon={<span>↓</span>} aria-label="导出 Markdown">
-              导出 Markdown
-            </Button>
-            <Button onClick={handleExportPDF} icon={<span>📄</span>} aria-label="导出 PDF">
-              打印 / 导出 PDF
-            </Button>
-          </Space>
-        </div>
-        <div style={{
-          padding: 20,
-          borderRadius: 18,
-          background: 'linear-gradient(135deg, rgba(255,255,255,0.92), rgba(245,243,255,0.78))',
-          border: '1px solid rgba(124,58,237,0.08)',
-        }}>
-          <Title level={4} style={{ margin: 0, textAlign: 'center' }}>{report.title}</Title>
-          <Divider style={{ margin: '14px 0' }} />
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: criticalIssues > 0 ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)',
-            gap: 16,
-          }}>
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 12,
-              background: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(15,23,42,0.06)',
-            }}>
-              <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Report ID</Text>
-              <Tooltip title={reportDisplayId}>
-                <Text
-                  code
-                  copyable={{ text: reportDisplayId }}
-                  style={{ fontSize: 12, cursor: 'pointer' }}
-                >
-                  {reportDisplayId.slice(0, 8)}…{reportDisplayId.slice(-4)}
-                </Text>
-              </Tooltip>
-            </div>
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 12,
-              background: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(15,23,42,0.06)',
-            }}>
-              <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>创建时间</Text>
-              <Text strong style={{ fontSize: 13 }}>
-                {report.createdAt ? new Date(report.createdAt).toLocaleString('zh-CN') : '未知'}
-              </Text>
-            </div>
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 12,
-              background: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(15,23,42,0.06)',
-            }}>
-              <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>唯一证据数</Text>
-              <Text strong style={{ fontSize: 13 }}>{evidenceMetrics.uniqueEvidenceCount} 条</Text>
-            </div>
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 12,
-              background: 'rgba(255,255,255,0.7)',
-              border: '1px solid rgba(15,23,42,0.06)',
-            }}>
-              <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>证据引用次数</Text>
-              <Text strong style={{ fontSize: 13 }}>{evidenceMetrics.evidenceReferenceCount} 次</Text>
-            </div>
-            {criticalIssues > 0 && (
-              <div style={{
-                padding: '10px 14px',
-                borderRadius: 12,
-                background: 'rgba(254,226,226,0.5)',
-                border: '1px solid rgba(220,38,38,0.15)',
-              }}>
-                <Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>严重质检问题</Text>
-                <Text strong style={{ fontSize: 13, color: '#dc2626' }}>{criticalIssues} 条</Text>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
-
-      {/* ===== Card 02: 对抗方案清单 ===== */}
-      <Card className="import-ingest-card p2i-premium-card">
-        <div className="import-panel-heading">
-          <span style={{ background: 'rgba(124,58,237,0.1)', color: '#6d28d9' }}>02</span>
+      <Section title={report.title} className="report-overview">
+        <p className="report-gist">{riskSentence(kept, rejectedRisks)}</p>
+        {templated ? <p className="report-template">{templated}</p> : null}
+        <dl className="report-facts">
           <div>
-            <Title level={4} style={{ margin: 0 }}>对抗方案清单</Title>
-            <Text type="secondary">每条处置动作绑定证据，方便运营复核和答辩说明。</Text>
+            <dt>报告编号</dt>
+            <dd>
+              <Typography.Text copyable={{ text: report.id, icon: ['复制', <Fragment key="done">已复制<TickIcon /></Fragment>], tooltips: false }}>
+                <span title={report.id}>{shortId(report.id)}</span>
+              </Typography.Text>
+            </dd>
           </div>
-        </div>
-        <div style={{ display: 'grid', gap: 10 }}>
-          {disposalPlan.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(150px, 0.8fr) minmax(180px, 1fr) minmax(220px, 1.4fr)',
-                gap: 12,
-                alignItems: 'start',
-                padding: '12px 14px',
-                borderRadius: 14,
-                background: 'linear-gradient(135deg, rgba(255,255,255,0.92), rgba(245,243,255,0.7))',
-                border: '1px solid rgba(124,58,237,0.1)',
-              }}
-            >
-              <div>
-                <Tag color={priorityTagColor(item.priority)} style={{ marginBottom: 6 }}>
-                  {priorityLabel(item.priority)}
-                </Tag>
-                <div>
-                  <Text strong>{item.action}</Text>
-                </div>
-              </div>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12 }}>对象</Text>
-                <br />
-                <Text>{item.targetLabel}</Text>
-              </div>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12 }}>原因</Text>
-                <br />
-                <Text>{item.reason}</Text>
-                {item.evidenceIds.length > 0 && (
-                  <div style={{ marginTop: 8 }}>
-                    <Space size={[4, 4]} wrap>
-                      {item.evidenceIds.map((evId) => (
-                        <Tag key={evId} color="purple" style={{ margin: 0 }}>
-                          证据 {evId}
-                        </Tag>
-                      ))}
-                    </Space>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {/* ===== Section Cards (03 → 03+N-1) ===== */}
-      {report.sections.map((section: ReportSection, idx: number) => {
-        const sectionDomId = sectionIdOf(idx);
-        const cardNum = String(idx + 3).padStart(2, '0');
-        const sectionIssues = issuesBySection.get(sectionDomId) ?? [];
-        const hasCritical = sectionIssues.some((i) => i.severity === 'critical');
-        const hasIssues = sectionIssues.length > 0;
-        const noEvidenceIssues = sectionIssues.filter((i) => i.type === 'no_evidence');
-        const evidenceIds = section.evidenceIds ?? [];
-        const chain = sectionEvidenceChains[idx];
-        const resolvedEvidenceIds = chain.resolvedEvidenceIds;
-        const missingEvidenceCount = evidenceIds.length - resolvedEvidenceIds.length;
-        const evidenceSectionKey = `${reportEvidenceKey}:${sectionDomId}`;
-        const evidenceDetailsExpanded = expandedEvidenceSections.has(evidenceSectionKey);
-
-        return (
-          <Card
-            key={idx}
-            id={sectionDomId}
-            className="import-ingest-card p2i-premium-card"
-            style={{
-              background: hasCritical ? '#fff1f0' : hasIssues ? '#fffbe6' : undefined,
-              border: hasCritical ? '1px solid #ffa39e' : undefined,
-            }}
-          >
-            <div className="import-panel-heading">
-              <span style={{
-                background: hasCritical ? 'rgba(220,38,38,0.12)' : 'rgba(124,58,237,0.1)',
-                color: hasCritical ? '#dc2626' : '#6d28d9',
-              }}>
-                {cardNum}
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <Title
-                    level={5}
-                    aria-label={`报告章节标题：${formatReportSectionHeading(section, idx)}`}
-                    style={{ margin: 0 }}
-                  >
-                    {formatReportSectionHeading(section, idx)}
-                  </Title>
-                  <Tag color="blue" style={{ margin: 0 }}>
-                    证据 {resolvedEvidenceIds.length} 条
-                  </Tag>
-                  {missingEvidenceCount > 0 && (
-                    <Tag color="warning" style={{ margin: 0 }}>缺失证据 {missingEvidenceCount} 条</Tag>
-                  )}
-                  {sectionIssues.map((issue) => {
-                    const meta = QUALITY_ISSUE_META[issue.type];
-                    return (
-                      <Tooltip key={issue.id} title={issue.message}>
-                        <Tag color={meta?.color ?? 'default'} style={{ margin: 0, cursor: 'help' }}>
-                          {meta?.icon ?? '⚠'} {meta?.label ?? issue.type}
-                        </Tag>
-                      </Tooltip>
-                    );
-                  })}
-                  {evidenceIds.length > 0 && (
-                    <Button
-                      type="link"
-                      size="small"
-                      icon={<IconAim />}
-                      onClick={() => navigate(`/dashboard#${sectionDomId}`)}
-                      style={{ marginLeft: 'auto' }}
-                    >
-                      在图谱中查看
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {noEvidenceIssues.length > 0 ? (
-              <div>
-                <Alert
-                  type="warning"
-                  message="章节级问题提示"
-                  description="本章节存在无证据支撑的论断，以下内容可能缺乏相应证据链支持"
-                  showIcon
-                  style={{ marginBottom: 8 }}
-                />
-                <Text>{section.body}</Text>
-              </div>
-            ) : (
-              <Text>{section.body}</Text>
-            )}
-
-            {evidenceIds.length > 0 && (
-              <div className="report-evidence-summary">
-                <div>
-                  <Text strong>证据详情</Text>
-                  <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
-                    {resolvedEvidenceIds.length} 条可核验证据，默认折叠长摘录与链路细节。
-                  </Text>
-                </div>
-                <Button
-                  size="small"
-                  onClick={() => toggleEvidenceSection(evidenceSectionKey)}
-                  aria-expanded={evidenceDetailsExpanded}
-                >
-                  {evidenceDetailsExpanded ? '收起证据详情' : '展开证据详情'}
-                </Button>
-              </div>
-            )}
-
-            {evidenceIds.length > 0 && evidenceDetailsExpanded && (
-              <div style={{ marginTop: 12 }}>
-                {/* Pipeline bar: slim process flow */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 0,
-                    padding: '6px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(15,23,42,0.02)',
-                    border: '1px solid rgba(15,23,42,0.06)',
-                  }}
-                >
-                  <Text style={{ fontSize: 10, color: '#94a3b8', marginRight: 10, flexShrink: 0, fontWeight: 600 }}>
-                    证据链路
-                  </Text>
-                  <span style={{
-                    fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 20,
-                    color: '#3b82f6', background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)',
-                  }}>
-                    原始情报
-                  </span>
-                  <span style={{ color: '#cbd5e1', fontSize: 10, margin: '0 4px' }}>→</span>
-                  <span style={{
-                    fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 20,
-                    color: '#10b981', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)',
-                  }}>
-                    合规清洗
-                  </span>
-                  <span style={{ color: '#cbd5e1', fontSize: 10, margin: '0 4px' }}>→</span>
-                  <span style={{
-                    fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 20,
-                    color: '#f59e0b', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)',
-                  }}>
-                    {chain.sectionEntities.length} 个实体
-                  </span>
-                  <span style={{ color: '#cbd5e1', fontSize: 10, margin: '0 4px' }}>→</span>
-                  <span style={{
-                    fontSize: 10, fontWeight: 600, padding: '1px 8px', borderRadius: 20,
-                    color: '#7c3aed', background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.2)',
-                  }}>
-                    研判结论
-                  </span>
-                </div>
-
-                {/* Entity relation cards */}
-                {chain.sectionEntities.length > 0 && (
-                  <div style={{
-                    marginTop: 10,
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: 'rgba(249,250,251,0.6)',
-                    border: '1px solid rgba(15,23,42,0.05)',
-                  }}>
-                    <Text style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, display: 'block', marginBottom: 8 }}>
-                      实体关系
-                    </Text>
-
-                    {/* Entity chips row */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: chain.sectionRelations.length > 0 ? 10 : 0 }}>
-                      {chain.sectionEntities.map((ent) => (
-                        <span
-                          key={ent.id}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: 5,
-                            fontSize: 11, fontWeight: 600,
-                            padding: '3px 10px', borderRadius: 14,
-                            color: ENTITY_COLORS[ent.type],
-                            background: `${ENTITY_COLORS[ent.type]}14`,
-                            border: `1px solid ${ENTITY_COLORS[ent.type]}30`,
-                          }}
-                        >
-                          <span style={{
-                            display: 'inline-block', width: 7, height: 7, borderRadius: '50%',
-                            background: ENTITY_COLORS[ent.type],
-                          }} />
-                          {ENTITY_TYPE_LABELS[ent.type]}: {ent.valueMasked}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Relation arrows between entities */}
-                    {chain.sectionRelations.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {chain.sectionRelations.map((rel) => {
-                          const src = entityById.get(rel.sourceEntityId);
-                          const tgt = entityById.get(rel.targetEntityId);
-                          if (!src || !tgt) return null;
-                          return (
-                            <div
-                              key={rel.id}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: 8,
-                                fontSize: 12, padding: '5px 0',
-                              }}
-                            >
-                              <span style={{
-                                fontWeight: 600, color: ENTITY_COLORS[src.type],
-                                maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                              }}>
-                                {src.valueMasked}
-                              </span>
-                              <Tag style={{
-                                fontSize: 10, margin: 0, padding: '0 6px',
-                                lineHeight: '18px', borderRadius: 6,
-                                color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0',
-                              }}>
-                                {ENTITY_TYPE_LABELS[src.type]}
-                              </Tag>
-
-                              <span style={{
-                                display: 'inline-flex', alignItems: 'center', gap: 3,
-                                color: '#64748b', fontWeight: 600, fontSize: 11,
-                              }}>
-                                ─<span style={{
-                                  padding: '1px 6px', borderRadius: 8,
-                                  background: '#fef3c7', color: '#92400e',
-                                  border: '1px solid #fcd34d',
-                                }}>
-                                  {RELATION_LABELS[rel.relationType]}
-                                </span>→
-                              </span>
-
-                              <Tag style={{
-                                fontSize: 10, margin: 0, padding: '0 6px',
-                                lineHeight: '18px', borderRadius: 6,
-                                color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0',
-                              }}>
-                                {ENTITY_TYPE_LABELS[tgt.type]}
-                              </Tag>
-                              <span style={{
-                                fontWeight: 600, color: ENTITY_COLORS[tgt.type],
-                                maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                              }}>
-                                {tgt.valueMasked}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* No relations fallback */}
-                    {chain.sectionRelations.length === 0 && chain.sectionEntities.length > 1 && (
-                      <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 4 }}>
-                        以上实体由共享证据关联，未检测到直接关系边。
-                      </Text>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {resolvedEvidenceIds.length > 0 && evidenceDetailsExpanded && (
-              <div style={{ marginTop: 12 }}>
-                {resolvedEvidenceIds.map((evId) => {
-                  const evidence = evidenceMap.get(evId) as EvidenceItem;
-                  return (
-                    <Alert
-                      key={evidence.id}
-                      type="info"
-                      style={{ marginBottom: 8 }}
-                      message={
-                        <div>
-                          <Text style={{ fontSize: 13 }}>...{evidence.quoteMasked}...</Text>
-                          <br />
-                          <Text type="secondary" style={{ fontSize: 12 }}>
-                            类型: {evidence.evidenceType} | 来源: {evidence.sourceIntelId}
-                          </Text>
-                        </div>
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </Card>
-        );
-      })}
-
-      {/* ===== Quality Issues Card ===== */}
-      {report.qualityIssues && report.qualityIssues.length > 0 && (
-        <Card className="import-ingest-card p2i-premium-card">
-          <div className="import-panel-heading">
-            <span style={{ background: 'rgba(220,38,38,0.12)', color: '#dc2626' }}>!</span>
+          <div>
+            <dt>创建时间</dt>
+            <dd>{report.createdAt ? formatTime(report.createdAt) : '未知'}</dd>
+          </div>
+          <div className="report-facts__wide">
+            <dt>证据数量</dt>
+            <dd>{`留下\u00a0${counts.kept}\u00a0条，报告引用\u00a0${counts.cited}\u00a0条，写进各章\u00a0${counts.inChapters}\u00a0条`}</dd>
+          </div>
+          {criticalCount > 0 ? (
             <div>
-              <Title level={4} style={{ margin: 0, color: '#cf1322' }}>质检问题</Title>
-              <Text type="secondary">以下问题需要在发布前复核确认。</Text>
+              <dt>严重质检问题</dt>
+              <dd>{`${criticalCount} 条`}</dd>
             </div>
-          </div>
-          {report.qualityIssues.map((issue: QualityIssue) => (
-            <Alert
-              key={issue.id}
-              type={severityAlertType[issue.severity] ?? 'info'}
-              message={
-                <span>
-                  <Text strong>[{issue.type}]</Text> {issue.message}
-                </span>
-              }
-              style={{ marginBottom: 8 }}
-              showIcon
-            />
-          ))}
-        </Card>
-      )}
+          ) : null}
+          {reviewDecisions.length > 0 ? (
+            <div>
+              <dt>人工复核记录</dt>
+              <dd>{`${reviewDecisions.length} 条${rejectedCount > 0 ? `，其中驳回 ${rejectedCount} 条` : ''}，随报告一起导出`}</dd>
+            </div>
+          ) : null}
+        </dl>
+        {issues.length === 0 && report.sections.length > 0 ? (
+          <p className="report-passed">
+            <QcMark passed />
+            <span><strong>质检没有发现问题。</strong>每一章都查过：引文、数字和账号对得上原文，没有说死的话，也没有漏掉的敏感信息。</span>
+          </p>
+        ) : null}
+      </Section>
 
-      {/* ===== Action Bar ===== */}
-      <div
-        className="import-actions import-actions--primary"
-        aria-label="报告页操作"
-        style={{
-          background:
-            'linear-gradient(135deg, rgba(245,243,255,0.92), rgba(255,255,255,0.88)),' +
-            'radial-gradient(circle at 0% 0%, rgba(124,58,237,0.16), transparent 34%)',
-          border: '1px solid rgba(124,58,237,0.16)',
-        }}
-      >
-        <div
-          className="import-actions__buttons"
-          style={{
-            gridTemplateColumns: 'minmax(132px, 1fr) minmax(172px, 1fr)',
-          }}
-        >
-          <Link
-            to="/dashboard"
-            className="import-completion-rail__button"
-            style={{
-              background: '#6d28d9',
-              boxShadow: '0 14px 30px rgba(124,58,237,0.28)',
-              textAlign: 'center',
-            }}
-          >
-            返回分析看板
-          </Link>
-          <Link
-            to="/import"
-            className="import-actions__secondary-link"
-            style={{
-              border: '1px solid rgba(124,58,237,0.22)',
-              color: '#6d28d9',
-              fontWeight: 800,
-            }}
-          >
-            导入新情报
-          </Link>
-        </div>
-        <div className="import-actions__copy">
-          <span style={{ color: '#6d28d9' }}>完成</span>
-          <strong>分析链路终点</strong>
-          <p>情报分析全链路已完成，可返回看板或导入新数据。</p>
-        </div>
+      {issues.length > 0 ? <QualityIssues issues={issues} chapters={chapters} /> : null}
+
+      <DisposalPlan plan={plan} data={data} picked={picked} onPick={pick} />
+
+      {data.evidenceItems.length > 0 ? (
+        <SourceStrip
+          quotes={quotes}
+          why={picked?.why}
+          open={open}
+          onClose={() => setOpen(false)}
+          empty={picked ? '选中的内容没有可核对的原文。' : '点任意一个「材料」，这里显示它的原文。'}
+        />
+      ) : null}
+
+      <Section title="报告章节" note={rejectedRisks > 0 ? BEFORE_REVIEW_NOTE : undefined}>
+        {report.sections.length === 0 ? <p className="wb-note">这份报告没有章节。</p> : null}
+        {chapters.map((chapter) => (
+          <Chapter
+            key={chapter.id}
+            chapter={chapter}
+            verdict={chapter.finding && verdictOf('risk', chapter.finding.id)}
+            issues={issues.filter((issue) => issue.sectionId === chapter.id)}
+            data={data}
+            picked={picked}
+            onPick={pick}
+            onDashboard={onDashboard}
+          />
+        ))}
+      </Section>
+
+      <StepPager prev={prev}>
+        <Link className="wb-btn" to="/import">导入新情报</Link>
+      </StepPager>
+    </>
+  );
+}
+
+function ReportPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const lastResult = useAnalysisStore((s) => s.lastResult);
+  // 从案件复核过来时，案件的快照和复核记录放在路由状态里，优先于浏览器里的最近一次分析
+  const state = useLocation().state as { analysisSnapshot?: AnalysisRunResult; reviewDecisions?: unknown; caseId?: string } | null;
+  const result = state?.analysisSnapshot ?? lastResult ?? null;
+  const reviewDecisions = Array.isArray(state?.reviewDecisions) ? (state.reviewDecisions as ReviewDecision[]) : [];
+
+  const data = useMemo(() => result && completeSnapshot(result), [result]);
+  const report = data?.report;
+
+  if (data && report && (!id || !report.id || id === report.id)) {
+    return (
+      <ReportView
+        key={report.id}
+        result={data}
+        report={report}
+        reviewDecisions={reviewDecisions}
+        onDashboard={lastResult?.report?.id === report.id}
+        prev={state?.caseId ? { to: `/review/${state.caseId}`, label: '案件复核' } : { to: '/dashboard', label: '分析看板' }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title={TITLE} subtitle={SUBTITLE} />
+      <div className="report-empty">
+        {data ? (
+          <EmptyState
+            title={report ? '未找到 ID 对应的分析报告' : '未找到分析报告'}
+            actions={<Link className="wb-btn wb-btn--fill" to="/dashboard">返回看板</Link>}
+          />
+        ) : (
+          <NoResult title="当前浏览器没有报告缓存" onDone={(demo) => navigate(demo.report ? `/report/${demo.report.id}` : '/dashboard')}>
+            {id ? <>当前地址指向的报告编号是 <code className="wb-code">{id}</code>，但本地状态中没有可核对的报告。</> : '本地状态中没有可核对的报告。'}
+            可以先跑一遍内置样例看看报告的样子，也可以重新导入情报。
+          </NoResult>
+        )}
       </div>
-    </div>
+      <StepPager prev={{ to: '/dashboard', label: '分析看板' }} />
+    </>
   );
 }
 

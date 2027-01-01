@@ -196,41 +196,75 @@ describe('CollectorsPage', () => {
   it('renders three authorized channels with category tags', async () => {
     renderPage();
 
-    expect(await screen.findByText('IM 授权导出 · Telegram Desktop')).toBeInTheDocument();
-    expect(screen.getByText('社交平台 · X Recent Search API')).toBeInTheDocument();
-    expect(screen.getByText('论坛 · 标准 RSS 订阅')).toBeInTheDocument();
-    expect(screen.getByText('URLhaus 恶意 URL 公开订阅')).toBeInTheDocument();
-    expect(screen.getByText('CERT 漏洞通告订阅')).toBeInTheDocument();
-    expect(screen.getByText('ThreatHunter 公开研究 sitemap')).toBeInTheDocument();
-    expect(screen.getByText('im')).toBeInTheDocument();
-    expect(screen.getByText('social')).toBeInTheDocument();
-    expect(screen.getByText('forum')).toBeInTheDocument();
-    expect(screen.getAllByText('osint')).toHaveLength(3);
+    const authorized = within(await screen.findByRole('table', { name: '授权采集通道' }));
+    expect(authorized.getByText('IM 授权导出，Telegram Desktop')).toBeInTheDocument();
+    expect(authorized.getByText('社交平台，X Recent Search API')).toBeInTheDocument();
+    expect(authorized.getByText('论坛，标准 RSS 订阅')).toBeInTheDocument();
+    expect(authorized.getByText('IM')).toBeInTheDocument();
+    expect(authorized.getByText('社交')).toBeInTheDocument();
+    expect(authorized.getByText('论坛')).toBeInTheDocument();
+    expect(authorized.getByText('backend.collectors.telegram_export')).toBeInTheDocument();
+    expect(authorized.getByText('data/imports/telegram/<授权导出文件>.json')).toBeInTheDocument();
+
+    const publicOsint = within(screen.getByRole('table', { name: '公开 OSINT 兜底通道' }));
+    expect(publicOsint.getByText('URLhaus 恶意 URL 公开订阅')).toBeInTheDocument();
+    expect(publicOsint.getByText('CERT 漏洞通告订阅')).toBeInTheDocument();
+    expect(publicOsint.getByText('ThreatHunter 公开研究 sitemap')).toBeInTheDocument();
+    expect(publicOsint.getAllByText('OSINT')).toHaveLength(3);
   });
 
   it('renders quantified KPI row (sources, authorized, items, ready pct)', async () => {
     renderPage();
 
-    const kpiRow = await screen.findByLabelText('采集中心关键指标');
-    expect(kpiRow).toHaveTextContent('合规情报源');
-    expect(kpiRow).toHaveTextContent('6');
-    expect(kpiRow).toHaveTextContent('授权采集通道');
-    expect(kpiRow).toHaveTextContent('3');
-    expect(kpiRow).toHaveTextContent('原始情报条目');
-    expect(kpiRow).toHaveTextContent('12');
-    expect(kpiRow).toHaveTextContent('情报源就绪');
-    expect(kpiRow).toHaveTextContent('100%');
+    await screen.findByRole('table', { name: '授权采集通道' });
+    const header = screen.getByRole('heading', { level: 1, name: '采集中心' }).closest('header')!;
+    expect(within(header).getAllByRole('listitem').map((el) => el.textContent)).toEqual([
+      '6个合规情报源',
+      '3条授权采集通道',
+      '12条原始情报',
+      '75%情报源就绪',
+    ]);
+    expect(header).toHaveTextContent('3 类授权通道，3 类公开来源');
+  });
+
+  it('shows no invented numbers and offers a reload when the backend is down', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({}, { status: 502 })));
+    renderPage();
+
+    expect(await screen.findByText('请求失败: 502')).toBeInTheDocument();
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    expect(header).not.toHaveTextContent(/\d/);
+
+    vi.stubGlobal('fetch', mockFetch());
+    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    expect(await screen.findByRole('table', { name: '授权采集通道' })).toBeInTheDocument();
+    expect(screen.queryByText('请求失败: 502')).not.toBeInTheDocument();
+  });
+
+  it('stays usable when nothing has been collected yet', async () => {
+    const base = mockFetch();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (
+      String(input).endsWith('/api/collectors/runs') ? Response.json({ ok: true, data: { runs: [] } }) : base(input, init)
+    )));
+    renderPage();
+
+    expect(await screen.findByText('暂无采集批次')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '分析最近一批' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '跑一遍样例' }));
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/dashboard'));
+    expect(useAnalysisStore.getState().lastInput).toHaveLength(6);
   });
 
   it('renders official-source coverage matrix with compliance boundaries', async () => {
     renderPage();
 
-    expect(await screen.findByText('官方来源覆盖矩阵')).toBeInTheDocument();
-    expect(screen.getByText('IM / Telegram')).toBeInTheDocument();
+    await screen.findByRole('table', { name: '授权采集通道' });
+    const coverage = within(screen.getByRole('table', { name: '官方来源覆盖矩阵' }));
+    expect(coverage.getByText('IM / Telegram')).toBeInTheDocument();
     expect(screen.getByText('Telegram 授权导出')).toBeInTheDocument();
     expect(screen.getByText('X / Twitter')).toBeInTheDocument();
     expect(screen.getByText('X 官方 API')).toBeInTheDocument();
-    expect(screen.getByText('论坛')).toBeInTheDocument();
+    expect(coverage.getByText('论坛')).toBeInTheDocument();
     expect(screen.getByText('RSS + robots 预检')).toBeInTheDocument();
     expect(screen.getByText('公众号')).toBeInTheDocument();
     expect(screen.getByText('ThreatHunter 公开资料替代')).toBeInTheDocument();
@@ -246,46 +280,93 @@ describe('CollectorsPage', () => {
     renderPage();
 
     const card = await screen.findByLabelText('最近批次快捷载入');
-    expect(card).toHaveTextContent('2026-06-01');
+    expect(await within(card).findByText('2026-06-01')).toBeInTheDocument();
     expect(card).toHaveTextContent('11 条');
-    expect(card).toHaveTextContent('1 fallback');
-    // Both Demo and batch-analysis buttons are inside the quickload card
-    expect(screen.getByRole('button', { name: /Demo 可分析样本/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /一键载入到分析/ })).toBeInTheDocument();
+    expect(card).toHaveTextContent('1 条备用样本');
+    expect(card).toHaveTextContent('OSINT，元数据');
+    // Both the sample and the batch-analysis buttons are inside the quickload card
+    expect(within(card).getByRole('button', { name: '跑一遍样例' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: '分析最近一批' })).toBeInTheDocument();
   });
 
   it('renders 2026-06-01 batch with 11 items', async () => {
     renderPage();
 
-    // Date appears twice: once in quickload CTA, once in Collapse label.
-    const dateOccurrences = await screen.findAllByText(/2026-06-01/);
-    expect(dateOccurrences.length).toBeGreaterThanOrEqual(2);
-    // "11 条" appears in both quickload card and collapse label tags
-    expect(screen.getAllByText('11 条').length).toBeGreaterThanOrEqual(1);
+    const row = await screen.findByRole('button', { name: /2026-06-01/ });
+    expect(row).toHaveTextContent('11 条，1 条备用样本');
+    expect(row).toHaveTextContent('threathunter 用了备用样本');
+    expect(row).not.toHaveTextContent('ok_fallback');
+    fireEvent.click(row);
+    expect(await screen.findByText(/threathunter: ok_fallback/)).toBeInTheDocument();
+    expect(row).toHaveTextContent('用时 10.8 s');
   });
 
   it('expanding a batch shows item table', async () => {
     renderPage();
 
-    // The Collapse panel's date label is the 2nd occurrence
-    // (1st is the quickload card title at top).
-    const dateLabels = await screen.findAllByText(/2026-06-01/);
-    expect(dateLabels.length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(dateLabels[dateLabels.length - 1]);
+    const row = await screen.findByRole('button', { name: /2026-06-01/ });
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(row);
 
+    const items = within(await screen.findByRole('table', { name: '2026-06-01 批次的 1 条情报' }));
+    expect(items.getByText('intel-collected-20260601-3ff9cdf3')).toBeInTheDocument();
+    expect(items.getByText('threathunter')).toBeInTheDocument();
+    expect(items.getByText('threathunter.cn/sitemap.xml/<3ff9cdf3cdd7>')).toBeInTheDocument();
+    expect(items.getByText('robots.txt fetch failed')).toBeInTheDocument();
+    expect(items.getByText('仅记录公开 sitemap 元数据可达性；未抓取正文')).toBeInTheDocument();
+    expect(row).toHaveAttribute('aria-expanded', 'true');
+
+    // 一次只展开一批，再点一下收起
+    fireEvent.click(screen.getByRole('button', { name: /2026-05-31/ }));
+    expect(await screen.findByText('intel-collected-20260531-old')).toBeInTheDocument();
+    expect(row).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: /2026-05-31/ }));
+    expect(screen.queryByText('intel-collected-20260531-old')).not.toBeInTheDocument();
+  });
+
+  it('reports a batch that fails to open and retries it in place', async () => {
+    const base = mockFetch();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (
+      String(input).endsWith('/runs/2026-06-01') ? Response.json({}, { status: 500 }) : base(input, init)
+    )));
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: /2026-06-01/ }));
+    expect(await screen.findByText('请求失败: 500')).toBeInTheDocument();
+
+    vi.stubGlobal('fetch', base);
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(await screen.findByText('intel-collected-20260601-3ff9cdf3')).toBeInTheDocument();
-    expect(screen.getAllByText('threathunter').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('robots.txt fetch failed')).toBeInTheDocument();
+  });
+
+  it('analyzes the opened batch, not the latest one', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /2026-05-31/ }));
+    await screen.findByText('intel-collected-20260531-old');
+    fireEvent.click(screen.getByRole('button', { name: '分析这一批' }));
+
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/dashboard'));
+    expect(useAnalysisStore.getState().lastInput?.[0].content).toBe('旧批次样本，不应被顶部最近批次按钮载入。');
+  });
+
+  it('keeps the visitor on the page with the reason when the analysis fails', async () => {
+    const base = mockFetch();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (
+      init?.method === 'POST' ? Response.json({}, { status: 500 }) : base(input, init)
+    )));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: '分析最近一批' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('分析请求失败（500）');
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/collectors');
+    expect(screen.getByRole('button', { name: '分析最近一批' })).toBeEnabled();
   });
 
   it('load to analysis button calls analyze run and navigates', async () => {
     const fetchMock = vi.mocked(fetch);
     renderPage();
 
-    // Click the "一键载入到分析" button (batch analysis, not Demo).
-    await screen.findByLabelText('最近批次快捷载入');
-    const loadButton = screen.getByRole('button', { name: /一键载入到分析/ });
-    fireEvent.click(loadButton);
+    fireEvent.click(await screen.findByRole('button', { name: '分析最近一批' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -312,12 +393,11 @@ describe('CollectorsPage', () => {
     const fetchMock = vi.mocked(fetch);
     renderPage();
 
-    const olderDateLabels = await screen.findAllByText(/2026-05-31/);
-    fireEvent.click(olderDateLabels[olderDateLabels.length - 1]);
+    fireEvent.click(await screen.findByRole('button', { name: /2026-05-31/ }));
     expect(await screen.findByText('intel-collected-20260531-old')).toBeInTheDocument();
 
     const quickloadCard = await screen.findByLabelText('最近批次快捷载入');
-    const quickloadButton = within(quickloadCard).getByRole('button', { name: /一键载入到分析/ });
+    const quickloadButton = within(quickloadCard).getByRole('button', { name: '分析最近一批' });
     fireEvent.click(quickloadButton);
 
     await waitFor(() => {

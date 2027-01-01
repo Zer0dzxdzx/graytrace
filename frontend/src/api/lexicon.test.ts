@@ -50,11 +50,11 @@ describe('lexicon api', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: false,
       status: 422,
-      json: () => Promise.resolve({ detail: 'candidate already covered by main lexicon' }),
+      json: () => Promise.resolve({ detail: '这个词主词库里已经有了' }),
     } as Response);
 
     await expect(acceptLexiconCandidate('资料群')).rejects.toThrow(
-      'candidate already covered by main lexicon',
+      '这个词主词库里已经有了',
     );
   });
 

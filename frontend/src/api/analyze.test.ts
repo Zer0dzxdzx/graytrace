@@ -111,6 +111,18 @@ describe('runAnalysis', () => {
     ).rejects.toThrow('分析请求失败（500）');
   });
 
+  it('shows the reason the backend gives in detail', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: false,
+      status: 413,
+      json: () => Promise.resolve({ detail: '第 1 条材料超过 5000 字，请拆成几条再分析' }),
+    } as Response);
+
+    await expect(
+      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+    ).rejects.toThrow('第 1 条材料超过 5000 字，请拆成几条再分析');
+  });
+
   it('throws on business error (!env.ok)', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: true,

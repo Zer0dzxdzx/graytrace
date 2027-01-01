@@ -1,34 +1,26 @@
-import type { EvidenceItem, Report, ReportSection } from '../../../../contracts/generated/types';
+import type { EvidenceItem, EvidenceType, QualityIssueType } from '../../../../contracts/generated/types';
+import type { AnalysisRunResult } from '../../api/analyze';
+import { sourceNumber } from '../../components/SourceStrip/quotes';
+import { QUALITY_ISSUE_META } from '../../constants/colors';
 
-export interface EvidenceMetrics {
-  uniqueEvidenceCount: number;
-  evidenceReferenceCount: number;
+const EVIDENCE_TYPE_LABELS: Record<EvidenceType, string> = {
+  source_quote: '原文摘录',
+  derived: '派生证据',
+};
+
+/** 遇到前端还不认识的类型，原样写出类型名。 */
+export function evidenceTypeLabel(type: string): string {
+  return EVIDENCE_TYPE_LABELS[type as EvidenceType] ?? type;
 }
 
-export function buildEvidenceMetrics(report: Pick<Report, 'sections' | 'evidenceIds'>, evidenceItems: EvidenceItem[]): EvidenceMetrics {
-  const availableEvidenceIds = new Set(evidenceItems.map((item) => item.id));
-  const reportEvidenceIds = new Set<string>();
-  for (const evidenceId of report.evidenceIds ?? []) {
-    reportEvidenceIds.add(evidenceId);
-  }
-  for (const section of report.sections) {
-    for (const evidenceId of section.evidenceIds ?? []) {
-      reportEvidenceIds.add(evidenceId);
-    }
-  }
-  return {
-    uniqueEvidenceCount: Array.from(reportEvidenceIds).filter((id) => availableEvidenceIds.has(id)).length,
-    evidenceReferenceCount: report.sections.reduce(
-      (sum, section) => sum + (section.evidenceIds?.length ?? 0),
-      0,
-    ),
-  };
+/** 摘录是从材料里截出来的一段，只在真的截断的那一头写省略号。 */
+export function excerptEdges(result: Pick<AnalysisRunResult, 'cleanIntels'>, item: EvidenceItem): [before: string, after: string] {
+  const number = sourceNumber(result, item.sourceIntelId);
+  if (!number) return ['', ''];
+  const whole = result.cleanIntels[number - 1].cleanTextMasked;
+  return [whole.startsWith(item.quoteMasked) ? '' : '…', whole.endsWith(item.quoteMasked) ? '' : '…'];
 }
 
-export function formatReportSectionHeading(section: ReportSection, index: number): string {
-  if (/^章节\s*\d{1,3}\s*·\s*/.test(section.heading)) {
-    return section.heading;
-  }
-  const ordinal = String(index + 1).padStart(2, '0');
-  return `章节 ${ordinal} · ${section.heading}`;
+export function qualityIssueLabel(type: string): string {
+  return QUALITY_ISSUE_META[type as QualityIssueType]?.label ?? type;
 }

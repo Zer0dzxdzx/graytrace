@@ -1,124 +1,77 @@
-import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import type { Graph } from '@antv/g6';
-import type { Entity, Relation, EvidenceItem } from '../../../../contracts/generated/types';
-import GraphToolbar from './GraphToolbar';
+import { useEffect, useMemo, useState } from 'react';
+import Fold from '../Fold';
+import Section from '../Section';
+import { useGraphStore } from '../../store/graphStore';
 import GraphCanvas from './GraphCanvas';
 import GraphLegend from './GraphLegend';
-import NodeDetailDrawer from './NodeDetailDrawer';
-import { useGraphInteractions } from './useGraphInteractions';
-import { useGraphStore } from '../../store/graphStore';
+import GraphToolbar, { GraphFilter } from './GraphToolbar';
+import { isFiltering, selectSources, type MapModel } from './model';
+import type { PickKind, PickView } from './usePick';
+import './style.css';
 
 interface RelationGraphProps {
-  entities: Entity[];
-  relations: Relation[];
-  evidenceItems: EvidenceItem[];
-  reportId?: string;
+  model: MapModel;
+  view: PickView | null;
+  onPick: (kind: PickKind, id: string) => void;
+  onClear: () => void;
 }
 
-export default function RelationGraph({
-  entities = [],
-  relations = [],
-  evidenceItems = [],
-  reportId,
-}: RelationGraphProps) {
-  const [graph, setGraph] = useState<Graph | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
-
+/** 关系图谱：查找、筛选、线路图和图例。选中的内容由页面上的原文条显示。 */
+function RelationGraph({ model, view, onPick, onClear }: RelationGraphProps) {
+  const query = useGraphStore((s) => s.searchQuery);
+  const types = useGraphStore((s) => s.typeFilter);
+  const relationTypes = useGraphStore((s) => s.relationFilter);
   const timeRange = useGraphStore((s) => s.timeRange);
+  const clearFilters = useGraphStore((s) => s.clearFilters);
+  const [showLoose, setShowLoose] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
-  const evidenceMap = useMemo(() => {
-    const map = new Map<string, EvidenceItem>();
-    for (const item of evidenceItems) {
-      map.set(item.id, item);
-    }
-    return map;
-  }, [evidenceItems]);
+  const filter = useMemo(() => ({ query, types, relationTypes, timeRange, showLoose }), [query, types, relationTypes, timeRange, showLoose]);
+  const sources = useMemo(() => selectSources(model, filter), [model, filter]);
+  const filtering = isFiltering(filter);
+  const looseCount = [...model.entities.values()].filter((facts) => facts.relations.length === 0).length;
+  const relationCount = sources.reduce((sum, source) => sum + source.relations.length, 0);
 
-  // Compute entity IDs filtered by time range
-  const timeFilteredEntityIds = useMemo(() => {
-    if (!timeRange) return null;
-    const [start, end] = timeRange;
-    const startTime = new Date(start).getTime();
-    const endTime = new Date(end).getTime();
-    const evidenceInRange = new Set<string>();
-    for (const ev of evidenceItems) {
-      const ts = new Date(ev.createdAt).getTime();
-      if (!isNaN(ts) && ts >= startTime && ts <= endTime) {
-        evidenceInRange.add(ev.id);
-      }
-    }
-    if (evidenceInRange.size === 0) return new Set<string>();
-    const ids = new Set<string>();
-    for (const entity of entities) {
-      if (entity.evidenceIds.some((eid) => evidenceInRange.has(eid))) {
-        ids.add(entity.id);
-      }
-    }
-    return ids;
-  }, [timeRange, evidenceItems, entities]);
-
-  const handleGraphReady = useCallback((g: Graph) => {
-    setGraph(g);
-  }, []);
-
-  const handleNodeClick = useCallback((entity: Entity) => {
-    setSelectedEntity(entity);
-    setDrawerOpen(true);
-  }, []);
-
-  const handleCloseDrawer = useCallback(() => {
-    setDrawerOpen(false);
-  }, []);
-
-  // Keyboard shortcuts (Ctrl+F/Escape/zoom) — GraphToolbar handles Ctrl+F focus internally
-  useGraphInteractions(graph);
-
-  // Sync drawer with store-driven selection (e.g. toolbar search → selectEntity)
-  const storeSelectedId = useGraphStore((s) => s.selectedEntityId);
-  const prevStoreIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (
-      storeSelectedId &&
-      storeSelectedId !== prevStoreIdRef.current &&
-      storeSelectedId !== selectedEntity?.id
-    ) {
-      const entity = entities.find((e) => e.id === storeSelectedId);
-      if (entity) {
-        setSelectedEntity(entity);
-        setDrawerOpen(true);
-      }
-    }
-    prevStoreIdRef.current = storeSelectedId;
-  }, [storeSelectedId, entities, selectedEntity?.id]);
+  // 筛选只在这一页有效，离开就清掉
+  useEffect(() => clearFilters, [clearFilters]);
 
   return (
-    <>
-      <GraphToolbar
-        entities={entities}
-        nodeCount={entities.length}
-        edgeCount={relations.length}
-      />
-      <div style={{ position: 'relative', width: '100%' }}>
-        <div style={{ position: 'absolute', top: 16, left: 12, zIndex: 10 }}>
-          <GraphLegend />
-        </div>
-        <GraphCanvas
-          entities={entities}
-          relations={relations}
-          timeFilteredEntityIds={timeFilteredEntityIds}
-          onNodeClick={handleNodeClick}
-          onGraphReady={handleGraphReady}
-        />
+    <Section
+      title="关系图谱"
+      className="graph"
+      extra={model.entities.size > 0 ? (
+        <GraphToolbar model={model} onPick={(id) => onPick('entity', id)} filterOpen={filterOpen} onToggleFilter={() => setFilterOpen(!filterOpen)} />
+      ) : null}
+    >
+      <div
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          clearFilters();
+          onClear();
+        }}
+      >
+        <Fold open={filterOpen}><GraphFilter model={model} /></Fold>
+        {filtering ? (
+          <p className="graph-status" role="status">
+            {sources.length > 0 ? `筛出 ${sources.length} 条材料，${relationCount} 条关系。` : '没有符合条件的实体或关系。'}
+            <button type="button" className="wb-link" onClick={clearFilters}>清除筛选</button>
+          </p>
+        ) : null}
+
+        {sources.length > 0 ? <GraphCanvas model={model} sources={sources} view={view} onPick={onPick} legend={<GraphLegend model={model} showLoose={showLoose} />} /> : null}
+        {sources.length === 0 && !filtering ? <p className="wb-note">暂无实体数据</p> : null}
+
+        {looseCount > 0 ? (
+          <p className="graph-loose">
+            {`${looseCount} 个实体没有连出关系${showLoose ? '，已画在各自的材料旁边。' : '，没有画在图上。'}`}
+            <button type="button" className="wb-link" aria-pressed={showLoose} onClick={() => setShowLoose(!showLoose)}>
+              {showLoose ? '不画它们' : '也画出来'}
+            </button>
+          </p>
+        ) : null}
       </div>
-      <NodeDetailDrawer
-        entity={selectedEntity}
-        evidenceMap={evidenceMap}
-        reportId={reportId}
-        open={drawerOpen}
-        onClose={handleCloseDrawer}
-      />
-    </>
+    </Section>
   );
 }
+
+export default RelationGraph;

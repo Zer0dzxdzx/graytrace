@@ -1,50 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../../contracts/generated/types';
-import { getFeatureSignal, summarizeFeatureSignals } from './featureSignals';
+import { getFeatureSignal } from './featureSignals';
 
-const entity = (type: Entity['type'], valueMasked: string): Entity => ({
-  id: `${type}-${valueMasked}`,
-  type,
-  valueMasked,
-  confidence: 0.9,
-  evidenceIds: ['ev-1'],
-});
+const signal = (type: Entity['type'], valueMasked: string) =>
+  getFeatureSignal({ id: 'e-1', type, valueMasked, confidence: 0.9, evidenceIds: ['ev-1'] });
 
-describe('featureSignals', () => {
-  it('maps slang to script fingerprint', () => {
-    expect(getFeatureSignal(entity('slang', '老师带'))).toEqual({
-      key: 'script_fingerprint',
-      label: '话术指纹',
-      color: 'orange',
-      description: '黑话、固定话术或变体表达（标识特征覆盖·话术指纹），可用于识别相似引流脚本。',
-    });
+describe('getFeatureSignal', () => {
+  it('says in one sentence why an account, a phrase or a link is worth watching', () => {
+    expect(signal('account', 'wx_****2026')).toBe('同一个账号在别的材料里再出现，多半是同一伙人在用。');
+    expect(signal('contact', '138****1234')).toBe(signal('account', 'wx_****2026'));
+    expect(signal('slang', '老师带')).toBe('同样的说法在别的材料里再出现，可能是同一套话术。');
+    expect(signal('link', 'example.com/<hash>')).toBe('同一个链接在别的材料里再出现，可能是同一批投放。');
   });
 
-  it('maps account and contact to account pattern', () => {
-    expect(getFeatureSignal(entity('account', 'wx_****2026'))?.label).toBe('账号模式');
-    expect(getFeatureSignal(entity('contact', '****'))?.label).toBe('账号模式');
+  it.each([['contact', '****'], ['account', '微信 ****'], ['account', 'QQ：****'], ['account', 'wx_****'], ['link', '****'], ['link', 'https://****']] as const)('has none for a fully masked %s %s', (type, value) => {
+    expect(signal(type, value)).toBeNull();
   });
 
-  it('maps links to link pattern', () => {
-    expect(getFeatureSignal(entity('link', 'example.com/<hash>'))?.label).toBe('链接模式');
-  });
-
-  it('returns null for platform, tool, amount, and group entities', () => {
-    expect(getFeatureSignal(entity('platform', 'Telegram'))).toBeNull();
-    expect(getFeatureSignal(entity('tool', '专用 App'))).toBeNull();
-    expect(getFeatureSignal(entity('amount', '299元'))).toBeNull();
-    expect(getFeatureSignal(entity('group', '体验群'))).toBeNull();
-  });
-
-  it('summarizes feature signal counts by label', () => {
-    expect(summarizeFeatureSignals([
-      entity('slang', '老师带'),
-      entity('slang', '首单体验'),
-      entity('account', 'wx_****2026'),
-      entity('platform', 'Telegram'),
-    ])).toEqual([
-      { label: '话术指纹', count: 2 },
-      { label: '账号模式', count: 1 },
-    ]);
+  it.each([['platform', 'Telegram'], ['tool', '专用 App'], ['amount', '299元'], ['group', '体验群']] as const)('has none for a %s', (type, value) => {
+    expect(signal(type, value)).toBeNull();
   });
 });

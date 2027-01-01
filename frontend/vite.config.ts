@@ -3,9 +3,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { manualChunksForModule } from './src/config/manualChunks';
 
-// Backend proxy 端口可通过 VITE_BACKEND_PORT 覆盖（demo 后端默认 8088，
-// 见 scripts/start-demo.sh；常规开发默认 8000）。
-const backendPort = process.env.VITE_BACKEND_PORT ?? '8000';
+// 后端端口，默认和 scripts/start-demo.sh 一样是 8088。后端换了端口，就用 VITE_BACKEND_PORT 指过去。
+const backendPort = process.env.VITE_BACKEND_PORT ?? '8088';
 
 export default defineConfig({
   plugins: [react()],

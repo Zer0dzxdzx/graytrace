@@ -1,267 +1,148 @@
-import { useEffect, useState } from 'react';
-import { Layout, Typography } from 'antd';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { homeUrl } from '../../utils/homeLink';
 import { useAnalysisStore } from '../../store/analysisStore';
-import graytraceIconUrl from '../../assets/graytrace-icon.svg';
+import { BrandMark } from '../../components/Marks';
 
-const { Header, Content } = Layout;
-
-function isActive(pathname: string, routeKey: string): boolean {
-  return pathname.startsWith(routeKey);
+interface NavItem {
+  key: string;
+  label: string;
+  description: string;
 }
 
-const navItems = [
+/** 主流程的五步，有先后，画成一条线。复核和采集不在这条线上，单独放。 */
+const FLOW_ITEMS: NavItem[] = [
   { key: '/import', label: '情报导入', description: '导入原始情报' },
-  { key: '/clean', label: 'Agent 清洗', description: '脱敏去噪' },
-  { key: '/link', label: '证据绑定', description: '关联聚类' },
+  { key: '/clean', label: '合规清洗', description: '脱敏去重' },
+  { key: '/link', label: '关系绑定', description: '把实体连成关系' },
   { key: '/dashboard', label: '分析看板', description: '风险实体总览' },
   { key: '/report', label: '研判报告', description: '证据链可信背书' },
+];
+
+const EXTRA_ITEMS: NavItem[] = [
   { key: '/review', label: '案件复核', description: '人工确认与复核留痕' },
   { key: '/collectors', label: '采集中心', description: '合规情报源 · 授权采集' },
 ];
 
-const navSections = [
-  { title: '工作区', itemKeys: ['/import', '/clean', '/link', '/dashboard', '/report', '/review', '/collectors'] },
-];
-
-/* ── Inline SVG icons (lucide-style, 18px, stroke-width 1.8) ── */
-
-function IconAntenna() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 12a3 3 0 100-6 3 3 0 000 6z" />
-      <path d="M12 12v9" />
-      <path d="M8 21h8" />
-      <path d="M5 9a7 7 0 0114 0" />
-      <path d="M2 9a10 10 0 0120 0" />
-    </svg>
-  );
-}
-
-function IconUpload() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" />
-      <line x1="12" y1="3" x2="12" y2="15" />
-    </svg>
-  );
-}
-
-function IconChart() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 20V10" />
-      <path d="M18 20V4" />
-      <path d="M6 20v-4" />
-    </svg>
-  );
-}
-
-function IconFile() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="16" y1="13" x2="8" y2="13" />
-      <line x1="16" y1="17" x2="8" y2="17" />
-    </svg>
-  );
-}
-
-function IconShield() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <polyline points="9 12 11 14 15 10" />
-    </svg>
-  );
-}
-
-function IconLink() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" />
-    </svg>
-  );
-}
-
-const navIconMap: Record<string, React.ReactNode> = {
-  '/collectors': <IconAntenna />,
-  '/import': <IconUpload />,
-  '/clean': <IconShield />,
-  '/link': <IconLink />,
-  '/dashboard': <IconChart />,
-  '/review': <IconShield />,
-  '/report': <IconFile />,
-};
-
-const ROUTE_COLORS: Record<string, { accent: string; bg: string }> = {
-  '/import':     { accent: '#2563eb', bg: '#eff6ff' },
-  '/clean':      { accent: '#0891b2', bg: '#ecfeff' },
-  '/link':       { accent: '#ea580c', bg: '#fff7ed' },
-  '/dashboard':  { accent: '#e11d48', bg: '#fff1f2' },
-  '/report':     { accent: '#7c3aed', bg: '#f5f3ff' },
-  '/review':     { accent: '#16a34a', bg: '#f0fdf4' },
-  '/collectors': { accent: '#2563eb', bg: '#eff6ff' },
-};
-
 function AppLayout() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [now, setNow] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
+  const { pathname } = useLocation();
+  const hasResult = useAnalysisStore((s) => Boolean(s.lastResult));
   const lastReportId = useAnalysisStore((s) => s.lastResult?.report?.id);
+  const analyzedCount = useAnalysisStore((s) => (s.lastResult ? s.lastInput?.length ?? 0 : 0));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const main = useRef<HTMLElement>(null);
 
-  const activeRouteKey = navItems.find((item) => isActive(location.pathname, item.key))?.key;
-  const activeColor = activeRouteKey ? ROUTE_COLORS[activeRouteKey] : null;
+  const current = FLOW_ITEMS.findIndex((item) => pathname.startsWith(item.key));
+  /** 白线画到第几步：最后一个有结果的那一步 */
+  const filled = lastReportId ? FLOW_ITEMS.length - 1 : hasResult ? FLOW_ITEMS.length - 2 : 0;
 
-  const timeStr =
-    now.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }) +
-    ' ' +
-    now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  // 手机上点开、收起菜单时，横线直接换成竖线，不从一种排法滑到另一种
+  const lastMenu = useRef(menuOpen);
+  const menuToggled = lastMenu.current !== menuOpen;
+  useEffect(() => {
+    lastMenu.current = menuOpen;
+  });
+  const isDisabled = (item: NavItem) => item.key === '/report' && !lastReportId && !pathname.startsWith('/report');
 
-  function handleNavClick(key: string) {
-    if (key === '/report' && lastReportId) {
-      navigate(`/report/${lastReportId}`);
-    } else if (key !== '/report') {
-      navigate(key);
-    }
+  function stepClass(item: NavItem, index: number) {
+    const offset = index - current;
+    // 白线表示这一步已经有结果可看，还没有的画成灰线。在哪一页都是同一个意思
+    const ahead = item.key === '/report' ? !lastReportId : !hasResult;
+    const place = current < 0 ? '' : { [-1]: ' app-route__step--prev', 0: ' app-route__step--current', 1: ' app-route__step--next' }[offset] ?? '';
+    return `app-route__step${place}${ahead ? ' app-route__step--ahead' : ''}`;
+  }
+
+  function renderTab(item: NavItem) {
+    const active = pathname.startsWith(item.key);
+    const disabled = isDisabled(item);
+    return (
+      <button
+        type="button"
+        className={`app-header__tab${active ? ' app-header__tab--active' : ''}`}
+        onClick={() => {
+          setMenuOpen(false);
+          if (item.key !== '/report') navigate(item.key);
+          else if (lastReportId) navigate(`/report/${lastReportId}`);
+        }}
+        disabled={disabled}
+        aria-label={item.label}
+        aria-current={active ? 'page' : undefined}
+        title={disabled ? '先运行一次分析，才有报告' : item.description}
+      >
+        <span className="app-header__tab-label">{item.label}</span>
+      </button>
+    );
+  }
+
+  function closeMenuOnEscape(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || !menuOpen) return;
+    setMenuOpen(false);
+    menuButton.current?.focus();
   }
 
   return (
-    <Layout className="app-shell">
-      <Header className="app-header">
-        <div className="app-header__brand">
-          <span className="sidebar-logo-icon app-header__logo">
-            <img
-              className="graytrace-mark"
-              src={graytraceIconUrl}
-              alt="GrayTrace 图标"
-            />
-          </span>
-          <span className="app-header__brand-copy">
-            <strong>GrayTrace</strong>
-            <span>黑灰产情报 Agent</span>
-          </span>
-        </div>
-
-        <nav className="app-header__tabs" aria-label="核心工作流">
-          {navSections.map((section, si) => (
-            <span key={section.title} style={{ display: 'contents' }}>
-              {si > 0 && <span className="app-header__tabs-separator" aria-hidden="true" />}
-              {section.itemKeys.map((itemKey) => {
-                const item = navItems.find((n) => n.key === itemKey);
-                if (!item) return null;
-
-                const active = isActive(location.pathname, item.key);
-                const disabled = item.key === '/report' && !lastReportId && !active;
-
-                const accentStyle = active && activeColor
-                  ? { color: activeColor.accent, borderBottomColor: activeColor.accent, background: activeColor.bg }
-                  : undefined;
-
-                return (
-                  <button
-                    type="button"
-                    key={item.key}
-                    className={`app-header__tab${active ? ' app-header__tab--active' : ''}`}
-                    style={accentStyle}
-                    onClick={() => handleNavClick(item.key)}
-                    disabled={disabled}
-                    aria-label={item.label}
-                    aria-current={active ? 'page' : undefined}
-                    title={item.description}
-                  >
-                    <span className="app-header__tab-icon">{navIconMap[item.key]}</span>
-                    <span className="app-header__tab-label">{item.label}</span>
-                  </button>
-                );
-              })}
+    <div className="app-shell">
+      {/* 不改地址：地址一变，从案件打开的报告就会丢掉它带来的那份数据 */}
+      <a
+        className="app-skip"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        跳到正文
+      </a>
+      <header className="app-header" onKeyDown={closeMenuOnEscape}>
+        <div className="app-header__in">
+          <Link className="app-header__brand" to={homeUrl()}>
+            <BrandMark />
+            <span>
+              <strong>GrayTrace</strong>
+              <span className="app-header__brand-note">黑灰产情报研判</span>
             </span>
-          ))}
-        </nav>
+          </Link>
 
-        <div className="app-header__tools">
-          <div className="app-header__status">
-            <span className="app-header__status-dot" />
-            <span className="app-header__status-label">系统就绪</span>
-          </div>
-          <div className="app-header__time">
-            <span>北京时间</span>
-            <Typography.Text className="app-header__clock">{timeStr}</Typography.Text>
-          </div>
+          <span className="app-header__status">{analyzedCount > 0 ? `已分析 ${analyzedCount} 条` : '系统就绪'}</span>
+
+          <button
+            ref={menuButton}
+            type="button"
+            className="app-header__menu"
+            aria-expanded={menuOpen}
+            aria-controls="app-nav"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            菜单
+          </button>
+
+          {/* 手机上平时只露出上一步、当前、下一步；点开菜单后同一份导航竖着排全 */}
+          <nav id="app-nav" className={`app-nav ${menuOpen ? 'app-nav--open' : 'app-nav--shut'}`} aria-label="核心工作流">
+            <ol
+              className={`app-route${current < 0 ? ' app-route--off' : ''}${menuToggled ? ' app-route--jump' : ''}`}
+              style={{ '--at': current, '--filled': filled } as CSSProperties}
+            >
+              {FLOW_ITEMS.map((item, index) => (
+                <li key={item.key} className={stepClass(item, index)} style={{ '--index': index } as CSSProperties}>{renderTab(item)}</li>
+              ))}
+              {/* 当前步骤的标记，换步骤时沿着线滑过去 */}
+              {current >= 0 ? <li className="app-route__here" aria-hidden="true" /> : null}
+            </ol>
+            <ul className="app-side">
+              {EXTRA_ITEMS.map((item) => <li key={item.key}>{renderTab(item)}</li>)}
+            </ul>
+          </nav>
         </div>
-      </Header>
+      </header>
 
-      <Layout className="app-shell__body">
-        <Content className="p2i-premium-surface">
-          <div className="workspace-panel">
-            <Outlet />
-          </div>
-        </Content>
-      </Layout>
-    </Layout>
+      <main ref={main} id="main" className="app-main" tabIndex={-1}>
+        <Suspense fallback={<p className="wb-loading" role="status">正在加载…</p>}>
+          <Outlet />
+        </Suspense>
+      </main>
+    </div>
   );
 }
 

@@ -1,0 +1,114 @@
+/* 首页和工作台共用的动效。只讲一件事：线从原文铺到结论。
+   所有内容平时就是画完的样子，动画只在播放期间盖在上面，没放、放完或打断都不缺东西。 */
+
+/* 三条缓动。components/Marks/motion.ts 里有同名同值的一份，给用脚本放的动画，改的时候两处一起改 */
+:root {
+  /* 到站：起步快，慢慢停。自己画出来的线、滑进来的东西 */
+  --arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 让位：慢起慢停。整块内容推开、收起、滑走 */
+  --shift: cubic-bezier(0.4, 0, 0.2, 1);
+  /* 刹车：匀减速。匀速铺的线走到最后一段，和最后合上的圈 */
+  --brake: cubic-bezier(0.333, 0.667, 0.667, 1);
+
+  /* 只是换颜色时用多久 */
+  --tint: 0.18s;
+}
+
+/* 一笔画到头。路径上写 pathLength="1"，虚线写 stroke-dasharray: 1 2 */
+@keyframes motion-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* 圆圈从左边进线的地方往两边合拢。圆上写 pathLength="1"，底下另外垫一个灰圈，就是线还没到的站 */
+@keyframes motion-close {
+  from {
+    stroke-dasharray: 0 0.5 0 0.5;
+  }
+
+  to {
+    stroke-dasharray: 0 0 1 0;
+  }
+}
+
+/* 虚线靠裁切从左往右露出来，虚线的格子不动。露到离右边还剩 --rest 的地方 */
+@keyframes motion-reach {
+  from {
+    clip-path: inset(-12px var(--from, 100%) -12px 0);
+  }
+
+  to {
+    clip-path: inset(-12px var(--rest) -12px 0);
+  }
+}
+
+@keyframes motion-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 请求还没回来时，按钮下沿有一段线反复跑过去，宽 40%。减少动态效果时是一整条，不动 */
+:is(.gt-btn, .wb-btn)[aria-busy='true'] {
+  position: relative;
+  overflow: hidden;
+}
+
+:is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  height: 4px;
+  background: currentcolor;
+  animation: motion-wait 0.9s linear 0.12s infinite backwards;
+}
+
+@keyframes motion-wait {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* 减少动态效果：位置和形状直接到位，只留颜色和透明度的变化。
+   用脚本放的动画由 components/Marks/motion.ts 里的 canMove() 管，是同一条规则 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-property: color, background-color, border-color, fill, stroke, opacity !important;
+  }
+
+  .wb-arrow {
+    transform: none !important;
+  }
+
+  :is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+    width: 100%;
+    animation: none !important;
+  }
+}
+
+/* 打印出来的都是画完的样子 */
+@media print {
+  :is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+    width: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

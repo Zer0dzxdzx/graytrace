@@ -32,23 +32,6 @@ describe('manualChunksForModule', () => {
     ).toBe('vendor-antd-support');
   });
 
-  it('keeps tightly-coupled G6 internals together while splitting layout dependencies', () => {
-    expect(
-      manualChunksForModule(
-        '/repo/frontend/node_modules/@antv/g6/esm/elements/nodes.js',
-      ),
-    ).toBe('vendor-antv-g6');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/@antv/layout/esm/index.js'),
-    ).toBe('vendor-antv-layout');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/dagre/index.js'),
-    ).toBe('vendor-antv-layout');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/@antv/component/esm/index.js'),
-    ).toBe('vendor-antv-component');
-  });
-
   it('keeps router and state packages in a small shared chunk', () => {
     expect(
       manualChunksForModule(

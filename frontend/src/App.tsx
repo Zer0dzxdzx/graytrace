@@ -1,74 +1,38 @@
-import { App as AntdApp, ConfigProvider } from 'antd';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
-import AppLayout from './layouts/AppLayout';
+import { Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import LoadErrorBoundary from './components/LoadErrorBoundary';
 import WelcomePage from './pages/Welcome';
-import CollectorsPage from './pages/Collectors';
-import ImportPage from './pages/Import';
-import DashboardPage from './pages/Dashboard';
-import ReviewPage from './pages/Review';
-import ReportPage from './pages/Report';
-import CleanAgentPage from './pages/CleanAgent';
-import LinkAgentPage from './pages/LinkAgent';
+import { Workbench } from './pages/lazy';
 
+/** 换页回到顶部；带 #锚点 打开时滚到那一节。 */
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }
 
-const appTheme = {
-  token: {
-    colorPrimary: '#2563eb',
-    colorInfo: '#2563eb',
-    colorSuccess: '#16a34a',
-    colorWarning: '#f97316',
-    colorError: '#dc2626',
-    colorTextBase: '#0f172a',
-    colorBgLayout: '#f6f8fc',
-    borderRadius: 12,
-    wireframe: false,
-  },
-  components: {
-    Card: {
-      borderRadiusLG: 20,
-    },
-    Button: {
-      borderRadius: 10,
-      controlHeight: 38,
-    },
-    Table: {
-      headerBg: '#f8fafc',
-      headerColor: '#334155',
-    },
-  },
-};
+// Suspense 必须放在路由里面：放在外层时，路由切换属于 transition，React 会一直停在旧页面而不显示加载提示。
+const workbench = (
+  <LoadErrorBoundary>
+    <Suspense fallback={<p className="gt-boot" role="status">正在打开工作台…</p>}>
+      <Workbench />
+    </Suspense>
+  </LoadErrorBoundary>
+);
 
 function App() {
   return (
-    <ConfigProvider theme={appTheme}>
-      <AntdApp>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            <Route path="/" element={<WelcomePage />} />
-            <Route element={<AppLayout />}>
-              <Route path="/collectors" element={<CollectorsPage />} />
-              <Route path="/import" element={<ImportPage />} />
-              <Route path="/clean" element={<CleanAgentPage />} />
-              <Route path="/link" element={<LinkAgentPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/review" element={<ReviewPage />} />
-              <Route path="/review/:caseId" element={<ReviewPage />} />
-              <Route path="/report/:id" element={<ReportPage />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </AntdApp>
-    </ConfigProvider>
+    <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/" element={<WelcomePage />} />
+        <Route path="/*" element={workbench} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

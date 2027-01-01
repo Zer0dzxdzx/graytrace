@@ -6,7 +6,6 @@ interface GraphState {
   selectedEntityId: string | null;
   typeFilter: EntityType[];
   relationFilter: RelationType[];
-  clusterEnabled: boolean;
   timeRange: [string, string] | null;
   pinnedEntityIds: string[];
 
@@ -15,10 +14,8 @@ interface GraphState {
   toggleTypeFilter: (t: EntityType) => void;
   toggleRelationFilter: (r: RelationType) => void;
   clearFilters: () => void;
-  toggleCluster: () => void;
   resetGraphStore: () => void;
   setTimeRange: (range: [string, string] | null) => void;
-  togglePin: (entityId: string) => void;
   setPinnedEntityIds: (ids: string[]) => void;
 }
 
@@ -27,7 +24,6 @@ const initialState = {
   selectedEntityId: null as string | null,
   typeFilter: [] as EntityType[],
   relationFilter: [] as RelationType[],
-  clusterEnabled: true,
   timeRange: null as [string, string] | null,
   pinnedEntityIds: [] as string[],
 };
@@ -61,18 +57,9 @@ export const useGraphStore = create<GraphState>((set) => ({
       timeRange: null,
     }),
 
-  toggleCluster: () => set((s) => ({ clusterEnabled: !s.clusterEnabled })),
-
   resetGraphStore: () => set(initialState),
 
   setTimeRange: (range) => set({ timeRange: range }),
-
-  togglePin: (entityId) =>
-    set((s) => ({
-      pinnedEntityIds: s.pinnedEntityIds.includes(entityId)
-        ? s.pinnedEntityIds.filter((id) => id !== entityId)
-        : [...s.pinnedEntityIds, entityId],
-    })),
 
   setPinnedEntityIds: (ids) => set({ pinnedEntityIds: ids }),
 }));

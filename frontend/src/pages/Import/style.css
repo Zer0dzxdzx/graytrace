@@ -1,0 +1,240 @@
+/* 下面没有「下一步」时，列表不能顶着页底 */
+@media (min-width: 1241px) {
+  .import-page--last > .wb-page__main {
+    padding-bottom: 72px;
+  }
+}
+
+/* 文件入口：整块灰底都能点，也能把文件拖进来 */
+.import-files {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.import-file {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 72px;
+  padding: 10px 20px;
+  background: var(--zone);
+  cursor: pointer;
+  transition: background-color var(--tint);
+}
+
+.import-file > * {
+  pointer-events: none;
+}
+
+/* 用 Tab 走到这里时，别停在贴底按钮的后面 */
+.import-file input {
+  scroll-margin-block: 140px;
+}
+
+.import-file svg {
+  flex: none;
+}
+
+.import-file strong {
+  font-size: 16px;
+}
+
+.import-file small {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.import-file:hover {
+  background: var(--zone-hover);
+}
+
+.import-file.import-file--over {
+  outline: 3px dashed var(--blue);
+  outline-offset: -3px;
+  background: var(--blue-tint);
+}
+
+.import-file:has(:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.import-file.import-file--off {
+  background: var(--zone);
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+/* 主按钮：平时在输入框下面，屏幕放不下时贴在窗口底边，一直看得到 */
+.import-run {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 12px 0;
+  background: var(--paper);
+}
+
+/* 这一页只有一件事要做，按钮比别处大一号 */
+.import-run > .wb-btn {
+  min-height: 52px;
+  padding-inline: 24px;
+}
+
+.import-alert {
+  margin-top: 12px;
+}
+
+.import-run + .wb-section {
+  margin-top: 28px;
+}
+
+/* 一批情报。左边 118px 放序号和串起整批的线，位置和 Agent 清洗页的对照表一样 */
+.import-batch {
+  --rail: 118px;
+}
+
+.import-batch__head,
+.import-batch li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 32px;
+  align-items: baseline;
+  margin-left: var(--rail);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.import-batch .import-batch__head {
+  padding: 0 0 7px;
+  border-bottom: 4px solid var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.import-batch li::before,
+.import-batch li:not(:last-child)::after,
+.import-batch__more li::after {
+  content: '';
+  position: absolute;
+}
+
+.import-batch li::before {
+  z-index: 1;
+  top: 12px;
+  left: calc(var(--rail) * -1);
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.import-batch li:not(:last-child)::after,
+.import-batch__more li::after {
+  top: 23px;
+  bottom: -25px;
+  left: calc(var(--rail) * -1 + 6px);
+  width: 10px;
+  background: var(--pale);
+}
+
+.import-batch b {
+  position: absolute;
+  top: 11px;
+  left: calc(var(--rail) * -1 + 34px);
+  white-space: nowrap;
+}
+
+.import-batch p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.import-batch .import-batch__clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.import-batch .import-batch__problem {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.import-batch > .wb-btn {
+  margin: 14px 0 0 var(--rail);
+}
+
+.import-ocr-notes {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.import-help {
+  margin-top: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.import-help h3 {
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+.import-help li {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.import-help .wb-code {
+  display: block;
+  margin: 8px 0;
+  background: var(--paper);
+}
+
+@media (max-width: 860px) {
+  .import-files {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .import-run {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+
+  .import-run > .wb-btn {
+    flex: 1;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .import-batch {
+    --rail: 34px;
+  }
+
+  .import-batch .import-batch__head {
+    display: none;
+  }
+
+  .import-batch li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .import-batch b {
+    position: static;
+  }
+}

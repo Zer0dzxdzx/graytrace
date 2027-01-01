@@ -19,6 +19,13 @@ describe('RiskTypeDistribution', () => {
     expect(screen.getByText('1')).toBeInTheDocument();
   });
 
+  it('lists the most frequent first and keeps types the front end does not know', () => {
+    const unknown = { ...riskFindings[2], riskType: 'new_risk' as RiskFinding['riskType'] };
+    render(<RiskTypeDistribution riskFindings={[unknown, ...riskFindings]} />);
+
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['诈骗引流2', 'new_risk1', '工具贩卖1']);
+  });
+
   it('renders empty state when no findings exist', () => {
     render(<RiskTypeDistribution riskFindings={[]} />);
 

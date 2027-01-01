@@ -1,0 +1,1931 @@
+/* 工作台：线路图的样子。这里只放所有页面共用的部件，单页独有的样式放在各页目录里，用自己的前缀。
+   字号固定几档：13 说明、14 小字、15/16 正文、18 小标题、22 分区标题和关键数字、38 页标题。
+   断点只有两个：1240 以下右侧灰区移到正文下面，860 以下是手机版。 */
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.6 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 重置规则的优先级都是 0，不会压过 Ant Design 和各页自己的样式 */
+:where(.app-shell) *,
+:where(.app-shell) *::before,
+:where(.app-shell) *::after {
+  box-sizing: border-box;
+}
+
+:where(.app-shell) :where(h1, h2, h3, h4, p, ul, ol, dl, dt, dd, figure, pre) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.app-shell) :where(ul, ol) {
+  list-style: none;
+}
+
+:where(.app-shell) :where(b, strong) {
+  font-weight: 800;
+}
+
+:where(.app-shell) :where(em, i) {
+  font-style: normal;
+}
+
+:where(.app-shell) :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.app-shell ::selection,
+.ant-drawer ::selection {
+  background: var(--blue);
+  color: #fff;
+}
+
+.app-shell :focus-visible,
+.ant-drawer :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 顶栏：五步线路 ---------- */
+
+.app-skip {
+  position: absolute;
+  top: -100px;
+  left: var(--gutter);
+  z-index: 20;
+  padding: 10px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.app-skip:focus {
+  top: 10px;
+}
+
+.app-header {
+  background: var(--ink);
+  color: #fff;
+}
+
+.app-header :focus-visible {
+  outline-color: var(--pale);
+}
+
+.app-header__in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: var(--page);
+  height: 100px;
+  margin: auto;
+  padding: 0 var(--gutter);
+}
+
+.app-header__brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.app-header__brand strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.app-header__brand-note,
+.app-header__status {
+  color: var(--on-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.app-header__brand-note {
+  display: block;
+}
+
+.wb-brand-mark {
+  display: block;
+  flex: none;
+  width: 29px;
+  height: 40px;
+}
+
+.app-header__menu {
+  display: none;
+}
+
+.app-nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* 五步均分，线从第一站中间画到最后一站中间，所以两头各空 10%。
+   灰线是底，白线盖在上面：白色表示这一步已经有结果可看。换尺寸只改这几个变量 */
+.app-route {
+  --station: 22px;
+  --station-line: 5px;
+  --station-top: 9px;
+  --rail: 10px;
+  --rail-top: 15px;
+  --fill-ms: 300ms;
+  position: relative;
+  display: flex;
+  flex: 1;
+  max-width: 800px;
+  background: linear-gradient(var(--ahead) 0 0) 50% var(--rail-top) / 80% var(--rail) no-repeat;
+}
+
+.app-route::before {
+  content: '';
+  position: absolute;
+  top: var(--rail-top);
+  left: 10%;
+  width: 80%;
+  height: var(--rail);
+  background: #fff;
+  transform: scaleX(calc(var(--filled) / 4));
+  transform-origin: 0 0;
+  transition: transform var(--fill-ms) linear;
+}
+
+.app-route__step {
+  position: relative;
+  flex: 1;
+  padding-top: 42px;
+  text-align: center;
+}
+
+/* 当前步骤的标记：黑白反过来，外面多一圈白。它比站大一圈，停下时正好盖住 */
+.app-route__here {
+  position: absolute;
+  z-index: 1;
+  top: var(--station-top);
+  left: 0;
+  width: 20%;
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.3s var(--arrive);
+  pointer-events: none;
+}
+
+.app-route__here::before {
+  content: '';
+  display: block;
+  width: var(--station);
+  height: var(--station);
+  margin: 0 auto;
+  border: var(--station-line) solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px #fff;
+}
+
+.app-route--jump,
+.app-route--jump::before,
+.app-route--jump *,
+.app-route--jump *::before {
+  transition: none !important;
+}
+
+.app-header__tab {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 26px;
+  transition: color var(--tint);
+}
+
+/* 整格都能点 */
+.app-header__tab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* 站名的黑白是立刻翻的，慢慢变的话中间有一瞬底和字一样灰，看不见字 */
+.app-header__tab-label {
+  display: block;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+
+/* 站。白线画到哪一站，哪一站才变白 */
+.app-route .app-header__tab::before {
+  content: '';
+  position: absolute;
+  top: var(--station-top);
+  left: calc(50% - var(--station) / 2);
+  width: var(--station);
+  height: var(--station);
+  border: var(--station-line) solid #fff;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: border-color 0.1s calc(var(--index) * var(--fill-ms) / 4);
+  z-index: 1;
+}
+
+/* 结果没了，白线从右往左收回去，站也按这个顺序变灰 */
+.app-route__step--ahead .app-header__tab::before {
+  border-color: var(--ahead-ring);
+  transition-delay: calc((4 - var(--index)) * var(--fill-ms) / 4);
+}
+
+.app-route__step--ahead .app-header__tab {
+  color: var(--on-ink);
+}
+
+.app-header__tab:hover:not(:disabled) .app-header__tab-label {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+.app-header__tab--active .app-header__tab-label {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 900;
+}
+
+.app-header__tab:disabled {
+  color: var(--on-ink-off);
+  cursor: not-allowed;
+}
+
+.app-side {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin: 0 -11px 24px 0;
+}
+
+.app-side li {
+  position: relative;
+}
+
+.app-header__status {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 25px;
+}
+
+@media (max-width: 1240px) {
+  .app-header__tab {
+    font-size: 14px;
+  }
+
+  .app-header__tab-label {
+    padding: 0 7px;
+  }
+
+  .app-side {
+    gap: 2px;
+    margin-right: -7px;
+  }
+
+  .app-header__in,
+  .app-nav {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-header__in {
+    flex-wrap: wrap;
+    gap: 0 14px;
+    height: auto;
+    min-height: 60px;
+    padding-top: 8px;
+  }
+
+  .app-header__brand {
+    margin-right: auto;
+  }
+
+  .app-header__brand strong {
+    font-size: 20px;
+  }
+
+  .app-header__brand-note {
+    display: none;
+  }
+
+  .wb-brand-mark {
+    width: 23px;
+    height: 32px;
+  }
+
+  .app-header__status {
+    position: static;
+  }
+
+  .app-header__menu {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    padding: 0 16px;
+    border: 2px solid #fff;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .app-header__menu[aria-expanded='true'] {
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .app-nav {
+    flex: 1 0 100%;
+    margin: 0 calc(var(--gutter) * -1);
+  }
+
+  /* 平时：上一步、当前、下一步。五步仍是一整条线，当前那步对准屏幕正中，换步骤时整条线滑过去。
+     不在流程里的页面整条不显示 */
+  .app-nav--shut {
+    min-width: 0;
+    overflow: clip;
+  }
+
+  .app-nav--shut .app-route {
+    --station: 18px;
+    --station-line: 4px;
+    --station-top: 11px;
+    --rail: 8px;
+    --rail-top: 16px;
+    flex: none;
+    width: calc((100% - 2 * var(--gutter)) * 1.7424);
+    max-width: none;
+    margin-left: 50%;
+    transform: translateX(calc((var(--at) + 0.5) * -20%));
+    transition: transform 0.3s var(--arrive);
+  }
+
+  .app-nav--shut .app-route--off {
+    display: none;
+  }
+
+  .app-nav--shut .app-route__step {
+    padding: 40px 0 14px;
+    transition: visibility 0.3s;
+    visibility: hidden;
+  }
+
+  .app-nav--shut :is(.app-route__step--prev, .app-route__step--current, .app-route__step--next) {
+    visibility: visible;
+  }
+
+  .app-nav--shut .app-side {
+    display: none;
+  }
+
+  .app-nav--shut .app-route__step--current .app-header__tab {
+    font-size: 16px;
+  }
+
+  /* 点开菜单：同一条线竖着排全 */
+  .app-nav--open {
+    display: block;
+    padding: 6px var(--gutter) 14px;
+  }
+
+  .app-nav--open .app-route {
+    --station-top: 13px;
+    --rail: 8px;
+    display: block;
+    max-width: none;
+    background-position: 7px 24px;
+    background-size: var(--rail) calc(100% - 48px);
+  }
+
+  .app-nav--open .app-route::before {
+    top: 24px;
+    left: 7px;
+    width: var(--rail);
+    height: calc(100% - 48px);
+    transform: scaleY(calc(var(--filled) / 4));
+  }
+
+  .app-nav--open .app-route__step {
+    padding: 0;
+    text-align: left;
+  }
+
+  .app-nav--open .app-route__here {
+    top: 0;
+    width: var(--station);
+    height: 48px;
+    padding-top: var(--station-top);
+    transform: translateY(calc(var(--at) * 100%));
+  }
+
+  .app-nav--open .app-header__tab {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 48px;
+    padding-left: 34px;
+    font-size: 16px;
+  }
+
+  .app-nav--open .app-route .app-header__tab::before {
+    left: 0;
+  }
+
+  .app-nav--open .app-side {
+    display: block;
+    margin: 6px 0 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--ahead);
+  }
+}
+
+/* 最窄的手机放不下状态文字，先保证菜单和图标在一行 */
+@media (max-width: 359px) {
+  .app-header__status {
+    display: none;
+  }
+}
+
+/* ---------- 页面骨架 ---------- */
+
+.app-main {
+  /* 最后一行不要只剩一个字 */
+  text-wrap: pretty;
+  max-width: var(--page);
+  margin: auto;
+  padding: 0 var(--gutter) 72px;
+}
+
+.wb-loading {
+  padding: 80px 0;
+  color: var(--mute);
+}
+
+/* 左边正文，右边一条灰区放「要处理的事」。灰区一直铺到窗口右边。
+   <div className="wb-page"><div className="wb-page__main">…</div><aside className="wb-page__side">…</aside><StepPager /></div> */
+.wb-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  min-height: calc(100vh - 100px);
+}
+
+.app-main:has(> .wb-page) {
+  padding-bottom: 0;
+}
+
+.wb-page__main {
+  min-width: 0;
+  padding-right: 40px;
+}
+
+.wb-page__side {
+  position: relative;
+  z-index: 0;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  padding: 26px 0 56px 32px;
+  background: var(--zone);
+}
+
+.wb-page__side::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: max(40px, calc((100vw - 1440px) / 2));
+  background: var(--zone);
+}
+
+.wb-page__side > .wb-section:first-child {
+  margin-top: 8px;
+}
+
+.wb-page__side > .wb-section {
+  margin-top: 34px;
+}
+
+.wb-page > .wb-pager {
+  align-self: start;
+  margin-right: 40px;
+  padding-bottom: 64px;
+}
+
+@media (min-width: 1241px) and (max-width: 1400px) {
+  .wb-page {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .wb-page__main {
+    padding-right: 28px;
+  }
+
+  .wb-page__side {
+    padding-left: 28px;
+  }
+
+  .wb-page > .wb-pager {
+    margin-right: 28px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .wb-page {
+    display: block;
+    min-height: 0;
+  }
+
+  .wb-page__main {
+    padding-right: 0;
+  }
+
+  .wb-page__side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 64px;
+    margin: 40px calc(var(--gutter) * -1) 0;
+    padding: 28px var(--gutter) 40px;
+  }
+
+  .wb-page__side::after {
+    display: none;
+  }
+
+  .wb-page__side > .wb-section,
+  .wb-page__side > .wb-section:first-child {
+    margin-top: 0;
+  }
+
+  .wb-page__side > .wb-actions {
+    grid-column: 1 / -1;
+    max-width: 360px;
+  }
+
+  .wb-page > .wb-pager {
+    margin-right: 0;
+    padding-bottom: 48px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-main {
+    padding-bottom: 48px;
+  }
+
+  .wb-page__side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  /* 手机上要把左右两栏的分区穿插着排时，给 .wb-page 加这个类，再在页面样式里给每个分区写 order。
+     灰底会消失，因为两栏已经不再是两个盒子 */
+  .wb-page--mix {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wb-page--mix > .wb-page__main,
+  .wb-page--mix > .wb-page__side {
+    display: contents;
+  }
+
+  .wb-page--mix > .wb-page__side > .wb-section,
+  .wb-page--mix > .wb-page__side > .wb-section:first-child {
+    margin-top: 34px;
+  }
+
+  .wb-page--mix > .wb-page__side > .wb-actions {
+    max-width: none;
+    margin-top: 16px;
+  }
+
+  .wb-page--mix > .wb-pager {
+    order: 99;
+  }
+}
+
+/* ---------- 页标题与分区 ---------- */
+
+.wb-header {
+  padding-top: 24px;
+}
+
+.wb-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 36px;
+}
+
+.wb-header h1 {
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.wb-header__top > .wb-actions {
+  align-self: center;
+  margin-left: auto;
+}
+
+.wb-header__lead {
+  max-width: 46em;
+  margin-top: 8px;
+  color: var(--mute);
+}
+
+/* 数字和单位连成一句话，不做大数字卡片 */
+.wb-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+  color: var(--mute);
+}
+
+.wb-figures b {
+  margin-right: 5px;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.wb-figures__red b {
+  color: var(--red);
+}
+
+.wb-section {
+  margin-top: 40px;
+  scroll-margin-top: 24px;
+}
+
+.wb-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-bottom: 14px;
+}
+
+.wb-section h2 {
+  flex: 1 1 auto;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.wb-section--small h2 {
+  font-size: 18px;
+}
+
+.wb-section h3 {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.wb-section__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+/* 说明独占一行，但文字不拉满整行 */
+.wb-section__head > .wb-note {
+  flex: 1 0 100%;
+  max-width: none;
+  padding-right: max(0px, calc(100% - 46em));
+}
+
+.wb-note {
+  max-width: 46em;
+  color: var(--mute);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
+.wb-meta {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.wb-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wb-split {
+  display: grid;
+  gap: 32px 48px;
+}
+
+.wb-split > * {
+  min-width: 0;
+}
+
+@media (min-width: 861px) {
+  .wb-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wb-only-phone {
+    display: none !important;
+  }
+}
+
+@media (max-width: 860px) {
+  .wb-only-wide {
+    display: none !important;
+  }
+
+  /* 标题、数字、说明，最后才是按钮 */
+  .wb-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 18px;
+  }
+
+  .wb-header__top {
+    display: contents;
+  }
+
+  .wb-header__lead {
+    margin-top: 0;
+  }
+
+  .wb-header__top > .wb-actions {
+    order: 1;
+    margin: 8px 0 0;
+  }
+
+  /* 筛选独占一行，和手机同宽 */
+  .wb-section__extra:has(> .wb-seg) {
+    flex: 1 0 100%;
+  }
+
+  .wb-section {
+    margin-top: 34px;
+  }
+}
+
+/* ---------- 按钮与链接 ---------- */
+
+.wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 4px 16px;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: 800 16px/1.3 var(--font);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--tint), color var(--tint), border-color var(--tint);
+}
+
+.wb-btn--fill {
+  background: var(--ink);
+  color: #fff;
+}
+
+.wb-btn--danger {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* 触屏点过以后 :hover 会一直留着，看上去像被选中了，所以只给有指针的设备 */
+@media (hover: hover) {
+  .wb-btn:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .wb-btn--fill:hover {
+    background: var(--ink-hover);
+  }
+
+  .wb-btn--danger:hover {
+    background: var(--red);
+  }
+}
+
+/* 做完以后，对勾画在字的左边，字往右让一点，按钮不变宽：
+   <button className="wb-btn"><span className="wb-btn__done">导出<TickIcon /></span></button> */
+.wb-btn__done {
+  position: relative;
+  transition: transform 0.2s var(--arrive);
+}
+
+.wb-btn__done > .wb-tick {
+  right: calc(100% + 6px);
+}
+
+.wb-btn__done:has(> .wb-tick) {
+  transform: translateX(10px);
+}
+
+.wb-btn--small {
+  min-height: 36px;
+  padding: 2px 12px;
+  font-size: 14px;
+}
+
+.wb-btn:disabled,
+.wb-btn[aria-disabled='true'] {
+  border-color: var(--shut);
+  background: var(--zone);
+  color: var(--mute);
+  cursor: not-allowed;
+}
+
+.wb-btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* 在等的那个按钮是灰的，跑过去的线还是黑的 */
+.wb-btn[aria-busy='true']::after {
+  background: var(--ink);
+}
+
+.wb-arrow {
+  flex: none;
+  transition: transform 0.2s var(--arrive);
+}
+
+@media (hover: hover) {
+  .wb-btn:hover > .wb-arrow:last-child {
+    transform: translateX(4px);
+  }
+
+  .wb-btn:hover > .wb-arrow:first-child {
+    transform: translateX(-4px);
+  }
+}
+
+.app-shell .wb-link,
+.ant-drawer .wb-link {
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.app-shell .wb-link:hover,
+.ant-drawer .wb-link:hover {
+  text-decoration-thickness: 3px;
+}
+
+.wb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 灰区顶部和手机上，两个主要操作平分一行 */
+.wb-page__side > .wb-actions > * {
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* 每页末尾的翻页，全站只有这一处「上一步 / 下一步」 */
+.wb-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 48px;
+}
+
+.wb-pager__next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+@media (max-width: 860px) {
+  .wb-btn {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 599px) {
+  /* 「下一步」放在最上面，拇指先碰到它 */
+  .wb-pager,
+  .wb-pager__next {
+    display: grid;
+    justify-content: stretch;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .wb-pager {
+    margin-top: 40px;
+  }
+
+  .wb-pager__next,
+  .wb-pager__next > :last-child {
+    order: -1;
+  }
+}
+
+/* 一组互斥的筛选：<div className="wb-seg" role="group" aria-label="筛选"><button type="button" aria-pressed>全部 22</button>…</div> */
+.wb-seg {
+  display: inline-flex;
+  border: 3px solid var(--ink);
+}
+
+.wb-seg button {
+  min-height: 34px;
+  padding: 4px 15px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.wb-seg button + button {
+  border-left: 3px solid var(--ink);
+}
+
+/* 选中是立刻翻成黑底白字的，只有鼠标经过的底色慢慢变。底色和字不同步的话，中间有一瞬看不见字 */
+.wb-seg button:hover {
+  background: var(--zone-hover);
+  transition: background-color var(--tint);
+}
+
+.wb-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+  transition: none;
+}
+
+@media (max-width: 860px) {
+  .wb-seg {
+    display: flex;
+    flex: 1 0 100%;
+  }
+
+  .wb-seg button {
+    flex: 1;
+    min-height: 44px;
+    padding: 2px 5px;
+    white-space: normal;
+    word-break: keep-all;
+  }
+}
+
+/* ---------- 标牌、圆圈、关系线 ---------- */
+
+/* 小方牌。默认是黑框，--fill 黑底 */
+.wb-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.wb-tag--fill {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* 指向某条材料的小按钮，点了在 SourceStrip 里看原文：
+   <button type="button" className="wb-ref" aria-pressed={picked} onClick={…}>材料 3</button> */
+.wb-ref {
+  position: relative;
+  padding: 1px 7px;
+  border: 2px solid var(--blue);
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.wb-ref:hover {
+  background: var(--blue-tint);
+  transition: background-color var(--tint);
+}
+
+.wb-ref[aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
+  transition: none;
+}
+
+.wb-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .wb-ref {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}
+
+.wb-risk {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wb-risk--high {
+  display: inline-block;
+  padding: 3px 8px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.wb-risk--low,
+.wb-risk--none {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+/* 一个站。--red 高危 */
+.wb-ring {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  vertical-align: middle;
+}
+
+.wb-ring--red {
+  border-color: var(--red);
+  border-width: 6px;
+}
+
+.wb-swatch,
+.wb-qc {
+  flex: none;
+  vertical-align: middle;
+}
+
+/* 一笔画出来的线：路径上写 pathLength={1}，默认就是画完的样子，加了动画才从头画起 */
+.wb-draw {
+  stroke-dasharray: 1 2;
+  animation: motion-draw 0.2s var(--arrive) backwards;
+}
+
+/* 刚做完的复核决定，画法和首页的研判质检一样：线走到灰的站，站再着墨合上；接不上的没有站，虚线停住，再画叉 */
+.wb-qc--pass circle.wb-draw {
+  animation: motion-close 0.2s var(--brake) 0.2s backwards;
+}
+
+/* 只在画的时候露出来。画完以后是同样大的黑圈，两圈叠着，边上会脏 */
+.wb-wait {
+  visibility: hidden;
+  animation: wb-wait 0.4s;
+}
+
+@keyframes wb-wait {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+.wb-qc--fail {
+  --rest: 36%;
+  animation: motion-reach 0.2s var(--arrive) backwards;
+}
+
+.wb-qc--fail .wb-draw {
+  animation: motion-draw 0.09s linear 0.2s backwards;
+}
+
+.wb-qc--fail .wb-draw + .wb-draw {
+  animation-delay: 0.29s;
+}
+
+/* 做完以后画出来的对勾，放在字的旁边，不占位置 */
+.wb-tick {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  margin-top: -8px;
+}
+
+.wb-relation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 图例：<ul className="wb-legend"><li><RelationSwatch type="lures_to" />引流至</li></ul> */
+.wb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  font-size: 14px;
+}
+
+.wb-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- 原文条 ---------- */
+
+.wb-source {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  margin-top: 26px;
+}
+
+/* 用键盘或锚点跳到的内容，不要停在贴边的原文条下面 */
+@media (min-width: 861px) {
+  :is(.wb-page__main, .app-main):has(> .wb-source) :is(a, button, input, textarea, [tabindex='0'], .wb-section, .graph-hit) {
+    scroll-margin-block: 200px;
+  }
+}
+
+/* 一行和两行的原文一样高，换一条时蓝条不跳 */
+@media (min-width: 861px) {
+  .wb-source__scroll {
+    min-height: 142px;
+  }
+}
+
+/* 矮窗口里，原文条少占一点，留给上面的内容 */
+@media (min-width: 861px) and (max-height: 800px) {
+  .wb-source .wb-source__scroll {
+    min-height: 106px;
+    padding-block: 12px;
+  }
+
+  .wb-source__scroll:not(.wb-source__scroll--long) .wb-source__text {
+    font-size: 16px;
+  }
+
+  .wb-source .wb-source__from {
+    margin-top: 0;
+  }
+
+  .wb-source .wb-source__why {
+    font-size: 14px;
+  }
+
+  .wb-header {
+    padding-top: 14px;
+  }
+
+  .wb-header + .wb-section {
+    margin-top: 20px;
+  }
+
+  .wb-header + .wb-section > .wb-section__head {
+    margin-bottom: 10px;
+  }
+
+  .wb-page__side {
+    padding-top: 18px;
+  }
+}
+
+.wb-source__strip {
+  position: relative;
+  display: flex;
+  max-height: min(44vh, 420px);
+  background: var(--blue);
+  color: #fff;
+}
+
+/* 文字在里面滚动，关闭按钮留在外面不跟着走 */
+.wb-source__scroll {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 22px;
+  align-items: start;
+  padding: 18px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #fff transparent;
+  scrollbar-width: thin;
+}
+
+.app-shell .wb-source :focus-visible,
+.app-shell .wb-source__scroll:focus-visible {
+  outline-color: #fff;
+  outline-offset: -5px;
+}
+
+/* 材料编号，下面是这条消息的发送时间 */
+.wb-source__from {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 5px;
+  color: var(--on-blue);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 只有一条原文时，理由紧接在原文下面，不必等编号和时间那一格 */
+.wb-source__from:has(+ .wb-source__text + .wb-source__why):first-child {
+  grid-row: span 2;
+}
+
+.wb-source__label {
+  padding: 5px 11px;
+  background: #fff;
+  color: var(--blue);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.wb-source__text {
+  max-width: 46em;
+  font-size: 22px;
+  line-height: 1.75;
+  /* 优先在标点处换行，不把词拆开；一整段没有标点时才在字间断开 */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.wb-source__scroll--long {
+  row-gap: 10px;
+}
+
+.wb-source__scroll--long .wb-source__from {
+  gap: 2px;
+  margin-top: 1px;
+}
+
+.wb-source__scroll--long .wb-source__label {
+  padding-block: 2px;
+  font-size: 14px;
+}
+
+.wb-source__scroll--long .wb-source__text {
+  font-size: 16px;
+  word-break: normal;
+}
+
+/* 白底用一张纯白的图画，换一条原文时才能从左往右刷出来，字一直看得见。不用渐变：第一次放大渐变会卡一下 */
+.wb-source mark {
+  margin: 0 1px;
+  padding: 2px 5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.wb-source__why {
+  grid-column: 2;
+  max-width: 60em;
+  color: var(--on-blue);
+  overflow-wrap: anywhere;
+}
+
+.wb-source__why b {
+  color: #fff;
+}
+
+.wb-source__empty {
+  grid-column: 1 / -1;
+}
+
+.wb-source__close {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .wb-source {
+    position: static;
+    margin: 24px calc(var(--gutter) * -1) 0;
+  }
+
+  .wb-source__strip {
+    max-height: none;
+  }
+
+  .wb-source__scroll {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px var(--gutter);
+  }
+
+  .wb-source__from:first-child {
+    grid-row: auto !important;
+  }
+
+  .wb-source__from {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .wb-source__scroll:not(.wb-source__scroll--long) .wb-source__text {
+    font-size: 18px;
+  }
+
+  .wb-source__text + .wb-source__from {
+    margin-top: 10px;
+  }
+
+  .wb-source__why {
+    grid-column: 1;
+    margin-top: 4px;
+  }
+
+  .wb-source--open {
+    min-height: var(--source-height);
+  }
+
+  .wb-source--open .wb-source__strip {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    max-height: 60vh;
+    border-top: 4px solid #fff;
+  }
+
+  .wb-source--open .wb-source__scroll {
+    padding-right: 64px;
+  }
+
+  .wb-source--open .wb-source__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ---------- 可点选的一列 ---------- */
+
+.wb-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 0 -12px;
+}
+
+.wb-list li,
+.wb-list button {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.wb-list button {
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 12px;
+}
+
+.wb-list button:hover {
+  background: var(--zone-hover);
+  transition: background-color var(--tint);
+}
+
+/* 改写颜色变量，里面的次要文字会跟着变浅 */
+.wb-list button[aria-pressed='true'] {
+  --mute: var(--on-ink);
+  background: var(--ink);
+  color: #fff;
+  transition: none;
+}
+
+.wb-list__lead {
+  display: flex;
+  grid-column: 1;
+  align-items: center;
+  margin-right: 18px;
+  font-size: 15px;
+}
+
+.wb-list__text {
+  grid-column: 2;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.wb-list__text strong {
+  margin-right: 4px;
+  font-size: 16px;
+}
+
+.wb-list__text small {
+  display: inline-block;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.wb-list__value {
+  grid-column: 3;
+  margin-left: 14px;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.wb-list + .wb-btn {
+  margin-top: 10px;
+}
+
+/* ---------- 几步依次走完：竖线串起来 ---------- */
+
+/* <ol className="wb-steps"><li><strong>合规清洗</strong><span>不调大模型</span><em>1 ms</em></li></ol>
+   li 上的 data-state：pending 还没轮到、running 正在跑、failed 失败；不写就是完成 */
+.wb-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 14px;
+  align-items: baseline;
+  padding: 7px 0 7px 36px;
+}
+
+.wb-steps li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.wb-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  bottom: -19px;
+  left: 6px;
+  width: 10px;
+  background: var(--ink);
+}
+
+.wb-steps span {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.wb-steps em {
+  font-weight: 800;
+}
+
+.wb-steps [data-state='pending'] {
+  color: var(--mute);
+}
+
+.wb-steps [data-state='pending']::before {
+  border-color: var(--shut);
+}
+
+.wb-steps li:is([data-state='pending'], [data-state='running'], [data-state='failed']):not(:last-child)::after {
+  background: var(--rule);
+}
+
+.wb-steps [data-state='running']::before {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+.wb-steps [data-state='failed']::before {
+  border-color: var(--red);
+}
+
+/* 请求真的在跑时，44px 长的一段黑线从第一站走到最后一站，走完再从头来；结果一到就停。
+   站一直是灰的：不知道后端跑到了哪一步，不能让它看上去到了某一站 */
+.wb-steps--running {
+  position: relative;
+}
+
+.wb-steps--running::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  bottom: 19px;
+  left: 6px;
+  width: 10px;
+  background: var(--ink);
+  animation: wb-pass 1.4s linear infinite;
+}
+
+/* 两头各有 11px 藏在站的圈里 */
+@keyframes wb-pass {
+  from {
+    clip-path: inset(-33px 0 calc(100% - 11px));
+  }
+
+  to {
+    clip-path: inset(calc(100% - 11px) 0 -33px);
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  .wb-steps--running::after {
+    display: none;
+  }
+}
+
+/* ---------- 键值 ---------- */
+
+/* 一行一项：左边名称和小字说明，右边结果。<dl className="wb-facts"><div><dt>…</dt><dd>…</dd><dd className="wb-facts__note">…</dd></div></dl> */
+.wb-facts {
+  display: grid;
+  gap: 14px;
+}
+
+.wb-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 16px;
+  align-items: baseline;
+}
+
+.wb-facts dt {
+  font-weight: 700;
+}
+
+.wb-facts dd {
+  font-weight: 800;
+  text-align: right;
+}
+
+.wb-facts .wb-facts__note {
+  grid-column: 1 / -1;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.wb-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+}
+
+.wb-kv dt {
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.wb-kv dd {
+  overflow-wrap: anywhere;
+}
+
+/* 一组横条，只比长短，所以全用同一种颜色 */
+.risk-types {
+  display: grid;
+  gap: 8px;
+}
+
+.risk-types li {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.risk-types__track i {
+  display: block;
+  height: 12px;
+  background: var(--ink);
+}
+
+.risk-types b {
+  min-width: 1.5em;
+  text-align: right;
+}
+
+/* ---------- 表格 ---------- */
+
+/* 选中的行给 <tr className="is-picked">；第一格里放 <button className="wb-table__pick" aria-pressed>，整行都能点 */
+.wb-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.wb-table th {
+  padding: 8px 14px;
+  border-bottom: 4px solid var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.wb-table td {
+  height: 44px;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.wb-table tbody tr {
+  position: relative;
+  transition: background-color var(--tint);
+}
+
+.wb-table tbody tr:hover {
+  background: var(--zone);
+}
+
+.wb-table tbody tr.is-picked {
+  background: var(--blue-tint);
+}
+
+.wb-table .wb-table__num {
+  text-align: right;
+}
+
+.wb-table td.wb-table__num {
+  font-weight: 800;
+}
+
+/* 高危标牌的左边和表头文字对齐 */
+.wb-table td > .wb-risk--high {
+  margin-left: -8px;
+}
+
+.wb-table__pick {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.wb-table__pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.wb-table td small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+@media (max-width: 860px) {
+  .wb-table th,
+  .wb-table td {
+    padding-inline: 8px;
+  }
+
+  .wb-table td {
+    height: 48px;
+  }
+}
+
+/* ---------- 命令、表单、提示 ---------- */
+
+.wb-code {
+  padding: 2px 6px;
+  background: var(--zone);
+  font: 14px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.wb-field {
+  display: grid;
+  gap: 6px;
+}
+
+.wb-field > label,
+.wb-field > .wb-field__label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 默认灰底；--ink 需要留意；--red 出错，标题里要写明「失败」或「出错」 */
+.wb-alert {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 16px 20px;
+  background: var(--zone);
+  overflow-wrap: anywhere;
+}
+
+.wb-alert strong {
+  font-size: 16px;
+}
+
+.wb-alert > :is(.wb-btn, .wb-actions) {
+  margin-top: 6px;
+}
+
+.wb-alert--ink,
+.wb-alert--red {
+  border: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+.wb-alert--red {
+  border-color: var(--red);
+}
+
+.wb-alert--red > strong {
+  color: var(--red);
+}
+
+.wb-empty {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 32px;
+  background: var(--zone);
+}
+
+.wb-empty strong {
+  font-size: 18px;
+}
+
+.wb-empty p {
+  max-width: 42em;
+  color: var(--mute);
+}
+
+.wb-empty .wb-actions {
+  margin-top: 14px;
+}
+
+.wb-page__side .wb-empty {
+  padding: 0;
+  background: none;
+}
+
+@media (max-width: 860px) {
+  .wb-empty {
+    padding: 24px var(--gutter);
+  }
+}
+
+/* ---------- Ant Design 里主题变量管不到的地方 ---------- */
+
+/* 弹出的层没有阴影，用黑框和页面分开 */
+.ant-select-dropdown,
+.ant-message .ant-message-notice .ant-message-notice-content {
+  border: 3px solid var(--ink);
+}
+
+.ant-drawer .ant-drawer-content-wrapper {
+  border-left: 3px solid var(--ink);
+  box-shadow: none;
+}
+
+/* 抽屉是一整块滑进来的，不能半透明，不然底下的字会透出来 */
+.ant-drawer [class*='ant-drawer-panel-motion'] {
+  opacity: 1 !important;
+  transition-timing-function: var(--arrive) !important;
+}
+
+.ant-drawer [class*='ant-drawer-panel-motion'][class*='-leave'] {
+  transition-timing-function: var(--shift) !important;
+}
+
+.ant-drawer .ant-drawer-title {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+/* 手机上，antd 的小控件也要有 44px 的可点范围 */
+@media (max-width: 860px) {
+  .app-shell .ant-pagination.ant-pagination.ant-pagination :is(li.ant-pagination-item, li.ant-pagination-prev, li.ant-pagination-next) {
+    min-width: 44px;
+    height: 44px;
+    line-height: 42px;
+  }
+
+  .app-shell .ant-pagination.ant-pagination.ant-pagination li > .ant-pagination-item-link {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* 小于 16px 的输入框，iPhone 会在点进去时自动放大整页 */
+  :is(.app-shell, .ant-drawer) :is(input, textarea, .ant-input) {
+    font-size: 16px;
+  }
+
+  .ant-checkbox-wrapper {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  .app-header,
+  .app-skip,
+  .wb-actions,
+  .wb-pager,
+  .wb-source {
+    display: none !important;
+  }
+
+  .app-main {
+    padding: 0;
+  }
+
+  .wb-page {
+    display: block;
+  }
+
+  .wb-page__side {
+    padding: 0;
+    background: none;
+  }
+
+  .wb-section {
+    break-inside: avoid;
+  }
+}
