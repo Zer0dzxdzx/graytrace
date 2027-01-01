@@ -70,7 +70,7 @@ def test_accept_candidate_moves_pending_to_main_and_bumps_version(
     assert result.slang == "资料群"
     assert result.lexicon_version == "v2"
     main = _read(lexicon_paths["main"])
-    assert {"word": "资料群", "aliases": []} in main  # type: ignore[operator]
+    assert {"word": "资料群", "aliases": [], "confirmed": ["资料群"]} in main  # type: ignore[operator]
     pending = _read(lexicon_paths["pending"])
     assert [item["slang"] for item in pending] == ["专人带"]  # type: ignore[index]
     assert _read(lexicon_paths["version"]) == {"version": "v2"}
@@ -86,6 +86,7 @@ def test_merge_candidate_adds_alias_removes_pending_and_bumps_version(
     main = _read(lexicon_paths["main"])
     entry = next(item for item in main if item["word"] == "进群")  # type: ignore[index]
     assert entry["aliases"] == ["拉群", "资料群"]
+    assert entry["confirmed"] == ["资料群"]
     pending = _read(lexicon_paths["pending"])
     assert [item["slang"] for item in pending] == ["专人带"]  # type: ignore[index]
     assert _read(lexicon_paths["version"]) == {"version": "v2"}
@@ -109,14 +110,14 @@ def test_reject_candidate_moves_pending_to_rejected_without_bumping_version(
 def test_accept_candidate_rejects_missing_candidate(
     lexicon_paths: dict[str, Path],
 ) -> None:
-    with pytest.raises(review.LexiconReviewError, match="candidate not found"):
+    with pytest.raises(review.LexiconReviewError, match="候选区里没有这个词，可能已经处理过"):
         review.accept_candidate("不存在")
 
 
 def test_merge_candidate_rejects_unknown_target(
     lexicon_paths: dict[str, Path],
 ) -> None:
-    with pytest.raises(review.LexiconReviewError, match="target word not found"):
+    with pytest.raises(review.LexiconReviewError, match="主词库里没有要并入的这个词"):
         review.merge_candidate("资料群", "未知主词")
 
 
@@ -139,7 +140,7 @@ def test_accept_candidate_rejects_duplicate_main_term(
         ),
         encoding="utf-8",
     )
-    with pytest.raises(review.LexiconReviewError, match="already covered"):
+    with pytest.raises(review.LexiconReviewError, match="主词库里已经有了"):
         review.accept_candidate("拉群")
 
 

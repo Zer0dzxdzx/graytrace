@@ -73,7 +73,7 @@ def _parse_created_at(value: str) -> datetime:
 
 
 def validate_local_image_path(path: Path) -> Path:
-    raw = str(path).lower()
+    raw = path.as_posix().lower()  # Windows 的 str(path) 会把 // 变成反斜杠
     if raw.startswith(("http://", "https://", "http:/", "https:/")):
         raise ValueError("expected a local image path, not an image URL")
     if not path.exists():

@@ -197,7 +197,7 @@ def test_accept_candidate_endpoint_updates_lexicon(
     assert body["data"]["lexiconVersion"] == "v2"
     assert json.loads(lexicon_paths["pending"].read_text(encoding="utf-8")) == []
     main = json.loads(lexicon_paths["main"].read_text(encoding="utf-8"))
-    assert {"word": "资料群", "aliases": []} in main
+    assert {"word": "资料群", "aliases": [], "confirmed": ["资料群"]} in main
 
 
 def test_accept_candidate_endpoint_supports_slash_in_slang(
@@ -228,7 +228,7 @@ def test_accept_candidate_endpoint_supports_slash_in_slang(
 
     assert response.status_code == 200
     main = json.loads(lexicon_paths["main"].read_text(encoding="utf-8"))
-    assert {"word": "A/B包", "aliases": []} in main
+    assert {"word": "A/B包", "aliases": [], "confirmed": ["A/B包"]} in main
 
 
 def test_merge_candidate_endpoint_updates_alias(
@@ -315,7 +315,7 @@ def test_review_endpoint_returns_404_for_missing_candidate(
     )
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "candidate not found"
+    assert response.json()["detail"] == "候选区里没有这个词，可能已经处理过"
 
 
 def test_review_endpoint_rejects_non_local_write_clients(

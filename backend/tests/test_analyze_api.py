@@ -7,6 +7,8 @@ from types import ModuleType
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.agents.report_generate import FALLBACK_REPORT_TITLE
+from backend.api.analyze import MAX_CONTENT_CHARS
 from backend.main import app
 from contracts.enums import (
     ClusterType,
@@ -76,8 +78,9 @@ def test_analyze_run_returns_clean_intels_and_agent_steps() -> None:
     assert body["data"]["riskFindings"][0]["riskLevel"] == "high"
     assert body["data"]["riskFindings"][0]["evidenceIds"] == ["evidence-001"]
     assert body["data"]["evidenceItems"][0]["quoteMasked"] == "加微信 **** 看纯C源"
-    assert body["data"]["report"]["title"] == "Day 5 试运行报告"
+    assert body["data"]["report"]["title"] == FALLBACK_REPORT_TITLE
     assert body["data"]["report"]["sections"][0]["heading"] == "风险摘要"
+    assert "「加微信 **** 看纯C源」" in body["data"]["report"]["sections"][0]["body"]
     assert [step["agentName"] for step in body["data"]["agentSteps"]] == [
         "compliance_clean",
         "classify_extract",
@@ -107,7 +110,8 @@ def test_analyze_run_integrates_real_classify_extract_outputs() -> None:
     evidence_ids = {item["id"] for item in data["evidenceItems"]}
 
     assert "https://example.com/evil" not in response_text
-    assert "link" not in entity_types
+    # 列出有一条链接，但地址已经脱敏
+    assert [item["valueMasked"] for item in data["entities"] if item["type"] == "link"] == ["****"]
     assert "group" in entity_types
     assert "slang" in entity_types
     assert data["riskFindings"][0]["riskType"] == "fraud_traffic"
@@ -332,6 +336,24 @@ def test_analyze_run_rejects_source_policy_from_public_payload() -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_analyze_run_says_plainly_when_a_message_is_too_long() -> None:
+    client = TestClient(app)
+
+    def post(length: int) -> object:
+        return client.post(
+            "/api/analyze/run",
+            json=[
+                {"content": "第一条", "sourceType": "simulated"},
+                {"content": "长" * length, "sourceType": "simulated"},
+            ],
+        )
+
+    assert post(MAX_CONTENT_CHARS).status_code == 200
+    response = post(MAX_CONTENT_CHARS + 1)
+    assert response.status_code == 413
+    assert response.json() == {"detail": "第 2 条材料超过 5000 字，请拆成几条再分析"}
 
 
 def test_analyze_run_dedupes_same_type_value_entities_across_intels() -> None:

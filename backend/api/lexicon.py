@@ -180,7 +180,6 @@ def _run_review_action(action) -> LexiconReviewResult:
     try:
         result = action()
     except review.LexiconReviewError as exc:
-        message = str(exc)
-        status_code = 404 if "not found" in message else 422
-        raise HTTPException(status_code=status_code, detail=message) from exc
+        status_code = 404 if isinstance(exc, review.LexiconWordNotFoundError) else 422
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     return LexiconReviewResult(**asdict(result))

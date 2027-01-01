@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from contracts.enums import ClusterType, EntityType, EvidenceType, RelationType
 from contracts.models import Entity, EvidenceItem, Relation
 
@@ -196,6 +198,30 @@ def test_merge_duplicate_entities_does_not_cross_merge_generic_mask_placeholders
         ("entity-account", EntityType.ACCOUNT, "****"),
         ("entity-contact", EntityType.CONTACT, "****"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("entity_type", "value"),
+    [
+        (EntityType.CONTACT, "****"),
+        (EntityType.LINK, "****"),
+        (EntityType.LINK, "https://****"),
+        (EntityType.ACCOUNT, "wx_****"),
+        (EntityType.ACCOUNT, "微信 ****"),
+        (EntityType.ACCOUNT, "QQ：****"),
+        (EntityType.GROUP, "群号:****"),
+    ],
+)
+def test_fully_masked_values_of_two_messages_are_never_merged(
+    entity_type: EntityType,
+    value: str,
+) -> None:
+    first = entity("entity-1", entity_type, value, 0.72, ["evidence-1"])
+    second = entity("entity-2", entity_type, value, 0.72, ["evidence-2"])
+
+    merged_entities, _ = merge_duplicate_entities([first, second], [])
+
+    assert merged_entities == [first, second]
 
 
 def test_merge_duplicate_entities_remaps_relation_endpoints() -> None:

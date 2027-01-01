@@ -1,14 +1,18 @@
 # Contracts v0
 
-`contracts/` is the single source of truth for API payloads shared by backend,
-frontend, demo data, and acceptance tests.
+`contracts/` holds the core models (intel, evidence, entities, relations, risk
+findings, report) shared by backend, frontend, demo data, and acceptance tests.
+Payloads that belong to a single endpoint, such as the analysis result, cases,
+and the slang lexicon, are defined next to the code that serves them
+(`backend/api/`, `backend/cases/`, `backend/lexicon/`) and written by hand on
+the frontend, mostly in `frontend/src/api/`.
 
 ## Version
 
 Current frozen version: `0.1.0`.
 
-Breaking contract changes must bump `CONTRACT_VERSION` and go through the
-contract review path described in `AGENTS.md` and `docs/decisions.md` D-003.
+Breaking contract changes must bump `CONTRACT_VERSION` in both
+`contracts/__init__.py` and `contracts/generated/types.ts`.
 
 ## Security Rules
 

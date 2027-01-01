@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,6 +13,13 @@ from contracts.models import CleanIntel
 from backend.agents import classify_extract
 from backend.agents.classify_extract import run
 from backend.core.llm import LLMCacheMissError
+from backend.lexicon import candidates
+
+
+@pytest.fixture(autouse=True)
+def _isolate_pending_lexicon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """假模型给的黑话写到临时目录，不写进 data/lexicon/_pending.json。"""
+    monkeypatch.setattr(candidates, "PENDING_PATH", tmp_path / "_pending.json")
 
 
 def _clean(
@@ -106,7 +114,7 @@ def test_llm_fallback_sends_only_clean_text_and_exposes_cache_params(
 
     typed_values = {(entity.type, entity.value_masked) for entity in entities}
     assert (EntityType.SLANG, "轻松兼职") in typed_values
-    assert findings[0].risk_type == RiskType.FRAUD_TRAFFIC
+    assert findings[0].risk_type == RiskType.JOB_SCAM
     assert findings[0].risk_level == RiskLevel.HIGH
     evidence_ids = {item.id for item in evidence}
     assert set(findings[0].evidence_ids) <= evidence_ids
@@ -365,15 +373,11 @@ def test_llm_same_level_other_risk_does_not_override_rule_fraud_type(
     assert findings[0].risk_level == RiskLevel.MEDIUM
 
 
-def test_llm_high_confidence_cross_type_overrides_rule_medium(
+def test_llm_raises_the_level_but_the_rule_risk_type_stays(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """LLM HIGH + confidence≥0.7 应能纠正规则的 MEDIUM fraud_traffic 类型。
-
-    防御 PR #88 review P1-1：旧 gate 拦截了所有跨类型升级，导致 LLM 即使
-    判断 HIGH account_trade 也会被规则的 MEDIUM fraud_traffic 兜底压住。
-    """
+    """模型说是另一类、判高危且置信度≥0.7：等级听它的，类型还是规则的。"""
     monkeypatch.setattr(
         classify_extract,
         "call_llm",
@@ -399,8 +403,115 @@ def test_llm_high_confidence_cross_type_overrides_rule_medium(
         llm_cache_dir=tmp_path,
     )
 
-    assert findings[0].risk_type == RiskType.ACCOUNT_TRADE
+    assert findings[0].risk_type == RiskType.FRAUD_TRAFFIC
     assert findings[0].risk_level == RiskLevel.HIGH
+    assert findings[0].confidence == 0.85
+
+
+def test_llm_cannot_lower_confidence_or_change_type_of_a_low_finding(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    text = "打开 **** 领体验资料，再加 wx_****。"
+    _, rule_findings, _ = run([_clean(text)])
+    monkeypatch.setattr(
+        classify_extract,
+        "call_llm",
+        lambda *args, **kwargs: {
+            "result": {
+                "text": json.dumps(
+                    {
+                        "riskFinding": {
+                            "riskType": "other",
+                            "riskLevel": "medium",
+                            "confidence": 0.1,
+                        }
+                    }
+                )
+            }
+        },
+    )
+
+    _, findings, _ = run(
+        [_clean(text)],
+        llm_enabled=True,
+        llm_model="test-model",
+        llm_cache_dir=tmp_path,
+    )
+
+    assert rule_findings[0].risk_level == RiskLevel.LOW
+    assert findings[0].risk_level == RiskLevel.MEDIUM
+    assert findings[0].risk_type == rule_findings[0].risk_type
+    assert findings[0].confidence == rule_findings[0].confidence
+
+
+def test_llm_entities_count_as_evidence_and_known_accounts_are_not_repeated(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(
+        classify_extract,
+        "call_llm",
+        lambda *args, **kwargs: {
+            "result": {
+                "text": json.dumps(
+                    {
+                        "entities": [
+                            {"type": "contact", "valueMasked": "wx_****abc"},
+                            {"type": "contact", "valueMasked": "****"},
+                            {"type": "slang", "valueMasked": "看样子"},
+                        ]
+                    }
+                )
+            }
+        },
+    )
+
+    entities, findings, evidence = run(
+        [_clean("加 wx_****abc 或微信 **** 进体验群，看样子")],
+        llm_enabled=True,
+        llm_model="test-model",
+        llm_cache_dir=tmp_path,
+    )
+
+    assert [(entity.type, entity.value_masked) for entity in entities] == [
+        (EntityType.ACCOUNT, "wx_****abc"),
+        (EntityType.GROUP, "体验群"),
+        (EntityType.ACCOUNT, "微信 ****"),
+        (EntityType.SLANG, "看样子"),
+    ]
+    assert findings[0].evidence_ids == [item.id for item in evidence]
+    assert len(evidence) == len(entities)
+
+
+def test_unusable_llm_reply_is_not_cached_and_is_asked_again(tmp_path: Path) -> None:
+    replies = ["not json at all", json.dumps({"entities": [{"type": "slang", "valueMasked": "看样子"}]})]
+
+    class Client:
+        def __init__(self) -> None:
+            self.chat = self
+            self.completions = self
+
+        def create(self, **kwargs: Any) -> Any:
+            message = SimpleNamespace(content=replies.pop(0))
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)], model="m", usage=None)
+
+    def slang() -> list[str]:
+        entities, _, _ = run(
+            [_clean("联系 wx_****abc 进体验群，看样子")],
+            llm_enabled=True,
+            llm_allow_network=True,
+            llm_model="test-model",
+            llm_cache_dir=tmp_path,
+            llm_client=Client(),
+        )
+        return [entity.value_masked for entity in entities if entity.type == EntityType.SLANG]
+
+    assert slang() == []
+    assert list(tmp_path.glob("*.json")) == []
+    assert slang() == ["看样子"]
+    assert slang() == ["看样子"]
+    assert replies == []
 
 
 def test_llm_high_other_does_not_override_rule_specific_risk_type(
@@ -687,3 +798,93 @@ def test_llm_fallback_runs_multiple_intels_in_parallel_preserving_order(
         if entity.type == EntityType.SLANG and entity.value_masked in {"甲", "乙"}
     ]
     assert injected_slang == ["甲", "乙"]
+
+
+def test_llm_entities_absent_from_the_message_are_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    registered: list[str] = []
+    monkeypatch.setattr(
+        classify_extract,
+        "register_candidate",
+        lambda **kwargs: registered.append(kwargs["slang"]),
+    )
+    monkeypatch.setattr(
+        classify_extract,
+        "call_llm",
+        lambda *args, **kwargs: {
+            "result": {
+                "text": json.dumps(
+                    {
+                        "entities": [
+                            {"type": "amount", "valueMasked": "50000元"},
+                            {"type": "slang", "valueMasked": "海外套利"},
+                            {"type": "group", "valueMasked": "   "},
+                            {"type": "contact", "valueMasked": "138****0000"},
+                            {"type": "slang", "valueMasked": "暗语甲乙"},
+                            {"type": "platform", "valueMasked": "某某APP"},
+                        ]
+                    }
+                )
+            }
+        },
+    )
+
+    entities, _, evidence = run(
+        [_clean("联系 wx_****seed 进体验群，暗语甲乙，去某某 App 看")],
+        llm_enabled=True,
+        llm_model="test-model",
+        llm_cache_dir=tmp_path,
+    )
+
+    assert [(entity.type, entity.value_masked) for entity in entities] == [
+        (EntityType.ACCOUNT, "wx_****seed"),
+        (EntityType.GROUP, "体验群"),
+        (EntityType.SLANG, "暗语甲乙"),
+        # 只差空格和大小写：保留，并改用原文里的写法
+        (EntityType.PLATFORM, "某某 App"),
+    ]
+    assert registered == ["暗语甲乙"]
+    assert len(evidence) == len(entities)
+
+
+def test_llm_value_cut_from_a_longer_number_or_account_is_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(
+        classify_extract,
+        "call_llm",
+        lambda *args, **kwargs: {
+            "result": {
+                "text": json.dumps(
+                    {
+                        "entities": [
+                            {"type": "amount", "valueMasked": "500 元"},
+                            {"type": "amount", "valueMasked": "80元"},
+                            {"type": "amount", "valueMasked": "5 元"},
+                            {"type": "account", "valueMasked": "wx_****a"},
+                            {"type": "account", "valueMasked": "****ab"},
+                            # 完整的值要留下；和规则抽到的只差空格时不重复
+                            {"type": "amount", "valueMasked": "1500元"},
+                            {"type": "amount", "valueMasked": "300"},
+                        ]
+                    }
+                )
+            }
+        },
+    )
+
+    entities, _, _ = run(
+        [_clean("加 wx_****abc 进体验群，首单 1500元，另付 2380 元和 7.5 元，凑够 300")],
+        llm_enabled=True,
+        llm_model="test-model",
+        llm_cache_dir=tmp_path,
+    )
+
+    assert [
+        entity.value_masked
+        for entity in entities
+        if entity.type in {EntityType.AMOUNT, EntityType.ACCOUNT}
+    ] == ["wx_****abc", "1500 元", "2380 元", "7.5 元", "300"]

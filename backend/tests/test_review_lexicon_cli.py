@@ -90,6 +90,6 @@ def test_cli_accepts_candidate_through_shared_review_service(
 
     assert json.loads(pending.read_text(encoding="utf-8")) == []
     assert json.loads(version.read_text(encoding="utf-8")) == {"version": "v2"}
-    assert {"word": "资料群", "aliases": []} in json.loads(
+    assert {"word": "资料群", "aliases": [], "confirmed": ["资料群"]} in json.loads(
         main.read_text(encoding="utf-8")
     )

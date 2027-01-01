@@ -34,6 +34,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from backend.agents.report_generate import is_rule_report
+
 # content_preview 直接存原文会让 NEW_TEXTS 里的 @handle / wx_xxx 等字面进 committed JSON；
 # mask_sensitive_text 覆盖不全。这里只存 sha256 前 16 位作指纹（跨 run 识别同一输入），
 # 不存任何文本片段。要看是哪条样本，按 sample_idx 反查脚本里 V0 / NEW_TEXTS 即可。
@@ -46,8 +48,6 @@ def _content_fingerprint(text: str) -> str:
 
 DEFAULT_SAMPLES_PATH = PROJECT_ROOT / "data" / "samples" / "v0" / "v0.json"
 DEFAULT_LLM_CACHE_DIR = PROJECT_ROOT / "data" / "demo" / "llm_cache"
-STUB_REPORT_TITLE = "Day 5 试运行报告"
-STUB_BODY_PREFIX = "共发现 "
 
 LOCAL_URL = "http://127.0.0.1:8000"
 ONLINE_URL = "http://prompt2insight-129-226-157-248.sslip.io"
@@ -74,20 +74,6 @@ def build_payload(samples: list[dict[str, Any]] | list[str]) -> list[dict[str, s
         {"content": s["content"], "source_type": s.get("source_type", "simulated")}
         for s in samples
     ]
-
-
-def is_stub_report(report: dict[str, Any] | None) -> bool:
-    if not report:
-        return True
-    title = report.get("title") or ""
-    if title == STUB_REPORT_TITLE:
-        return True
-    sections = report.get("sections") or []
-    if sections and any(
-        (s.get("body") or "").startswith(STUB_BODY_PREFIX) for s in sections
-    ):
-        return True
-    return False
 
 
 def post_one(client: httpx.Client, url: str, payload_item: dict[str, str]) -> dict[str, Any]:
@@ -120,7 +106,7 @@ def post_one(client: httpx.Client, url: str, payload_item: dict[str, str]) -> di
         "total_ms": elapsed_ms,
         "ok": body.get("ok") is True,
         "report_title": report.get("title"),
-        "is_stub": is_stub_report(report),
+        "is_rule": not report or is_rule_report(report),
         "entities": len(data.get("entities") or []),
         "risk_findings": len(data.get("riskFindings") or data.get("risk_findings") or []),
         "agent_breakdown_ms": agent_breakdown,
@@ -143,8 +129,8 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         "total_requests": len(results),
         "successful": len(ok_results),
         "failed": len(results) - len(ok_results),
-        "stub_reports": sum(1 for r in ok_results if r.get("is_stub")),
-        "non_stub_reports": sum(1 for r in ok_results if not r.get("is_stub")),
+        "rule_reports": sum(1 for r in ok_results if r.get("is_rule")),
+        "llm_reports": sum(1 for r in ok_results if not r.get("is_rule")),
     }
     if totals:
         summary.update(
@@ -186,7 +172,7 @@ def cache_file_count(cache_dir: Path = DEFAULT_LLM_CACHE_DIR) -> int:
 def print_markdown(args: argparse.Namespace, summary: dict[str, Any]) -> None:
     print(f"\n===== Perf benchmark: target={args.target} mode={args.mode} samples={args.samples} runs={args.runs} =====")
     print(f"  total / ok / failed:    {summary['total_requests']} / {summary['successful']} / {summary['failed']}")
-    print(f"  stub / non-stub:        {summary.get('stub_reports', 0)} / {summary.get('non_stub_reports', 0)}")
+    print(f"  rule / LLM reports:     {summary.get('rule_reports', 0)} / {summary.get('llm_reports', 0)}")
     if "cache_files_delta" in summary:
         print(f"  cache delta:            {summary['cache_files_delta']:+d}")
     if "p50_ms" in summary:
@@ -234,7 +220,7 @@ def main() -> int:
                 r["sample_idx"] = i + 1
                 results.append(r)
                 # progress dot
-                mark = "." if r.get("ok") and not r.get("is_stub") else ("s" if r.get("is_stub") else "x")
+                mark = "." if r.get("ok") and not r.get("is_rule") else ("r" if r.get("is_rule") else "x")
                 print(mark, end="", flush=True)
             print(f" [run {run_idx + 1}/{args.runs} done]", flush=True)
 

@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import ast
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from contracts.enums import EntityType, EvidenceType, RedactionStatus, RiskLevel, RiskType
 from contracts.models import CleanIntel
 
-from backend.agents import classify_extract
+from backend.agents import classify_extract, signal_scoring
 from backend.agents.classify_extract import run
+from backend.core.safety import mask_sensitive_text
 
 
 def _clean(
@@ -75,6 +81,15 @@ def test_extracts_contextual_amount_without_currency_unit() -> None:
         ("首单只要 199 元体验内部策略", "199 元"),
         ("先做一个 39 元任务单", "39 元"),
         ("先试试 99 元体验单", "99 元"),
+        ("首单 1,999元 起", "1,999 元"),
+        ("￥199 体验一次", "￥ 199"),
+        ("押金10,500元", "10,500 元"),
+        ("合同金额260,800元", "260,800 元"),
+        ("培训费用3.5万元", "3.5万 元"),
+        ("首付30万元", "30万 元"),
+        ("微信200元，现金100元", "200 元"),
+        ("鸡蛋10元3斤", "10 元"),
+        ("充值档位100,200,500元", "500 元"),
     ],
 )
 def test_amount_entity_keeps_currency_unit(
@@ -97,6 +112,76 @@ def test_masked_phone_after_wechat_keyword_is_contact_not_account() -> None:
 
     assert (EntityType.CONTACT, "****") in typed_values
     assert all(entity.type != EntityType.ACCOUNT for entity in entities)
+
+
+def test_wechat_label_is_dropped_when_the_masked_account_says_it_already() -> None:
+    entities, _, _ = run([_clean("微信 wx_****k27 满了，就加 wx_****k27 的小号 tg_****k28。")])
+
+    assert [
+        entity.value_masked for entity in entities if entity.type == EntityType.ACCOUNT
+    ] == ["wx_****k27", "tg_****k28"]
+
+
+def test_masked_account_and_link_are_listed_as_evidence_of_the_finding() -> None:
+    entities, findings, evidence = run(
+        [
+            _clean(
+                "兼职刷单日结 30 元，加微信 **** 或者 QQ ****，进群 **** 找老师带单。",
+                pii_flags=["url", "account"],
+            )
+        ]
+    )
+
+    assert [
+        (entity.type, entity.value_masked)
+        for entity in entities
+        if "*" in entity.value_masked
+    ] == [
+        (EntityType.ACCOUNT, "微信 ****"),
+        (EntityType.ACCOUNT, "QQ ****"),
+        (EntityType.LINK, "****"),
+    ]
+    assert findings[0].evidence_ids == [item.id for item in evidence]
+
+
+@pytest.mark.parametrize(
+    ("text", "pii_flags", "expected"),
+    [
+        ("社团报名加微信 ****，满员为止。", ["account"], [(EntityType.ACCOUNT, "微信 ****")]),
+        ("咨询加 vx：****，周末也在。", [], [(EntityType.ACCOUNT, "vx：****")]),
+        ("志愿者名单找 wx_**** 要。", [], [(EntityType.ACCOUNT, "wx_****")]),
+        ("点开 **** 填表。", [], [(EntityType.LINK, "****")]),
+        ("取件电话 ****，放门口就行。", [], [(EntityType.CONTACT, "****")]),
+        ("官网客服 ****，有事打这个。", ["phone"], [(EntityType.CONTACT, "****")]),
+        ("把报名链接发 **** 就行。", ["email"], [(EntityType.CONTACT, "****")]),
+        # 上下文看不出是什么，就用脱敏时记下的类别
+        ("今天的通知 **** 记得看。", ["url"], [(EntityType.LINK, "****")]),
+        ("今天的通知 **** 记得看。", [], []),
+    ],
+)
+def test_masked_value_is_listed_without_raising_risk(
+    text: str,
+    pii_flags: list[str],
+    expected: list[tuple[EntityType, str]],
+) -> None:
+    entities, findings, _ = run([_clean(text, pii_flags=pii_flags)])
+
+    assert [(entity.type, entity.value_masked) for entity in entities] == expected
+    assert findings == []
+
+
+def test_evidence_shows_every_masked_value_when_they_cannot_be_told_apart() -> None:
+    _, _, evidence = run(
+        [
+            _clean(
+                "名单去问小王 ****，他这周都在三楼值班，拿到以后再对一遍，资料在 **** 里。",
+                pii_flags=["url", "account"],
+            )
+        ]
+    )
+
+    assert len(evidence) == 2
+    assert all(item.quote_masked.count("****") == 2 for item in evidence)
 
 
 def test_masked_email_placeholder_is_contact_entity() -> None:
@@ -273,8 +358,31 @@ def test_benign_masked_url_context_does_not_create_risk() -> None:
         ]
     )
 
-    assert entities == []
+    assert [(entity.type, entity.value_masked) for entity in entities] == [
+        (EntityType.LINK, "****")
+    ]
     assert findings == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("会议资料在链接 ****，请大家查收。", None),
+        ("报名链接 **** ，咨询电话 ****。", None),
+        ("课件链接 **** 我放群里了。", None),
+        ("会议链接找 **** 要，进群加微信 ****。", None),
+        ("邮件里的链接 **** 不要直接点，收到请删除。", None),
+        # 链接之外还有一样可疑的：同时留了联系方式和群、换入口、把人引到站外
+        ("报名链接 ****，进群前先联系 ****。", RiskLevel.MEDIUM),
+        ("备用入口换成 ****，流程一样。", RiskLevel.MEDIUM),
+        ("去外部平台看教程，链接 ****。", RiskLevel.MEDIUM),
+        ("不要直接点链接，复制 **** 到浏览器再进。", RiskLevel.MEDIUM),
+    ],
+)
+def test_link_needs_another_cue_to_be_risky(text: str, expected: RiskLevel | None) -> None:
+    _, findings, _ = run([_clean(text)])
+
+    assert [finding.risk_level for finding in findings] == ([expected] if expected else [])
 
 
 def test_teacher_opportunity_group_context_creates_risk_without_generic_opportunity() -> None:
@@ -551,3 +659,117 @@ def test_run_returns_risk_finding_per_clean_intel_without_cross_evidence() -> No
             evidence_by_id[evidence_id].source_intel_id
             for evidence_id in finding.evidence_ids
         } == {clean_intel.id}
+
+
+def test_rule_modules_contain_no_account_script_or_card_id_from_the_v0_samples() -> None:
+    """样例里的账号名、脚本名、卡号段不能进规则，否则等于把答案写进去。
+
+    查的是两个规则文件里的每一个字符串，不只是关键词表。只管得住带数字、下划线或连字符的
+    编号，照抄的中文短语查不出来，那要靠人看。
+    """
+    samples = json.loads(
+        (
+            Path(__file__).resolve().parents[2] / "data" / "samples" / "v0" / "v0.json"
+        ).read_text(encoding="utf-8")
+    )
+    identifiers = {
+        token.lower()
+        for sample in samples
+        for token in re.findall(r"[A-Za-z0-9_-]{4,}", sample["content"])
+        if re.search(r"[0-9_-]", token)
+    }
+    rule_strings = {
+        fragment.lower()
+        for module in (classify_extract, signal_scoring)
+        for node in ast.walk(ast.parse(Path(module.__file__).read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        for fragment in re.findall(r"[A-Za-z0-9_-]{4,}", node.value)
+    } - {"risk"}  # 英文说明里的普通单词，碰巧是样例域名的一段
+
+    assert {"chain37", "dy_boost_flow", "6228"} <= identifiers
+    assert "telegram" in rule_strings
+    assert [
+        (fragment, token)
+        for fragment in rule_strings
+        for token in identifiers
+        if fragment in token
+    ] == []
+
+
+def test_teacher_and_group_words_alone_do_not_create_risk() -> None:
+    _, findings, _ = run([_clean("老师带毕业设计，想问的同学进群看群文件。")])
+    _, lure_findings, _ = run(
+        [_clean("老师带你做首单，公开区不方便说，想问的进群看群文件。")]
+    )
+
+    assert findings == []
+    assert lure_findings[0].risk_level == RiskLevel.MEDIUM
+
+
+def test_stock_slang_supports_teacher_lead_as_lure() -> None:
+    _, findings, _ = run([_clean("群号:**** 老师带看纯C源")])
+
+    assert [finding.risk_level for finding in findings] == [RiskLevel.HIGH]
+
+
+def test_everyday_lure_word_needs_account_and_link_to_be_low_risk() -> None:
+    _, sign_up, _ = run([_clean("体验课周五晚上开始，报名加 wx_****。")])
+    _, with_link, _ = run(
+        [_clean("打开 **** 领体验资料，再加 wx_****。", pii_flags=["url"])]
+    )
+
+    assert sign_up == []
+    assert [finding.risk_level for finding in with_link] == [RiskLevel.LOW]
+
+
+def test_benign_clause_does_not_hide_entities_in_other_clauses() -> None:
+    text = "加微信 **** 看内部资料，不合适也不用急着进群。"
+    expected, expected_findings, _ = run([_clean(text, pii_flags=["phone"])])
+    entities, findings, _ = run(
+        [_clean(text + "反诈宣传群里有群文件。", pii_flags=["phone"])]
+    )
+
+    assert expected_findings[0].risk_level == RiskLevel.LOW
+    assert findings[0].risk_level == RiskLevel.LOW
+    assert [(entity.type, entity.value_masked) for entity in entities] == [
+        (entity.type, entity.value_masked) for entity in expected
+    ]
+
+
+@pytest.mark.parametrize("contact", ["加v ****", "WeChat: ****", "飞机 ****"])
+def test_masked_contact_behind_an_app_nickname_is_an_account(contact: str) -> None:
+    entities, _, _ = run([_clean(f"首单体验，老师带你做，{contact}")])
+
+    assert EntityType.ACCOUNT in {entity.type for entity in entities}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "家长会报名链接 https://a.example.com/x 已发在群里，有事联系（13800138000）",
+        "行程链接 https://a.example.com/x 在群公告，飞机 CA1831 周五早上八点起飞",
+        "操作教程链接 https://a.example.com/x 在群公告，复制后 Ctrl+V Excel 表格里就行",
+    ],
+)
+def test_masking_does_not_turn_an_ordinary_notice_into_a_risk(text: str) -> None:
+    _, findings, _ = run([_clean(mask_sensitive_text(text))])
+
+    assert findings == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["2027元旦放假通知", "只要10分钟就能填完问卷", "差旅费用50%由项目承担", "价格3天内有效", "12块5一份"],
+)
+def test_dates_percentages_and_minutes_are_not_amounts(text: str) -> None:
+    entities, _, _ = run([_clean(text)])
+
+    assert [entity for entity in entities if entity.type == EntityType.AMOUNT] == []
+
+
+def test_short_lexicon_words_are_used_only_after_a_person_confirmed_them() -> None:
+    def found(entry: dict[str, object]) -> bool:
+        return ("接码", "接码") in classify_extract._jargon_terms([entry])
+
+    assert not found({"word": "接码", "aliases": []})
+    assert found({"word": "接码", "aliases": [], "confirmed": ["接码"]})

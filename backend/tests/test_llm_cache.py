@@ -240,6 +240,26 @@ def test_call_llm_can_use_openai_compatible_client_on_explicit_network_opt_in(
     assert load_cache(key, tmp_path) == result
 
 
+def test_call_llm_does_not_cache_a_reply_that_fails_validation(tmp_path: Path) -> None:
+    client = FakeOpenAIClient()
+
+    def reject(payload: dict[str, object]) -> None:
+        raise ValueError("bad reply")
+
+    with pytest.raises(ValueError, match="bad reply"):
+        call_llm(
+            "safe prompt", "m", cache_dir=tmp_path, client=client, allow_network=True, validate=reject
+        )
+    assert list(tmp_path.iterdir()) == []
+
+    payload = call_llm(
+        "safe prompt", "m", cache_dir=tmp_path, client=client, allow_network=True, validate=dict
+    )
+    # validate 不进缓存键，也不发给模型
+    assert load_cache(hash_input("safe prompt", "m"), tmp_path) == payload
+    assert all("validate" not in call for call in client.calls)
+
+
 def test_call_llm_rejects_unmasked_sensitive_response_text(tmp_path: Path) -> None:
     prompt = "脱敏后的情报摘要"
     model = "compatible-model"
@@ -348,6 +368,16 @@ def test_save_cache_concurrent_same_key_writes_do_not_race(tmp_path: Path) -> No
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         list(executor.map(_save, range(32)))
+
+    def _load(_: int) -> None:
+        try:
+            assert load_cache(key, tmp_path) == payload
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    # 边读边写：Windows 上读的一方也可能被拒绝
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(lambda i: (_save if i % 2 else _load)(i), range(200)))
 
     assert errors == []
     assert load_cache(key, tmp_path) == payload

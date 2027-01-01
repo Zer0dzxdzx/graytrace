@@ -2,17 +2,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from backend.agents.relation_rules import build_relations
+from backend.core.safety import ACCOUNT_WORD, ADD_Q_LABEL, CHAT_APP_LABEL
 from contracts.enums import ClusterType, EntityType, RelationType
 from contracts.models import Entity, EvidenceItem, IntelCluster, Relation
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_DBSCAN_EPS = 0.4
 DEFAULT_DBSCAN_MIN_SAMPLES = 2
+# 去掉这些之后什么都不剩，就是只有 "微信"、"群号" 这类字样加星号
+MASK_ONLY_RE = re.compile(
+    rf"https?://|{CHAT_APP_LABEL}|{ADD_Q_LABEL}|{ACCOUNT_WORD}|群号|群|[\s:：@_*/-]",
+    re.IGNORECASE,
+)
+
 
 def _unique_ordered(values: list[str]) -> list[str]:
     return list(dict.fromkeys(values))
@@ -22,7 +30,14 @@ def _evidence_source_map(evidence_items: list[EvidenceItem]) -> dict[str, str]:
     return {item.id: item.source_intel_id for item in evidence_items}
 
 
+def _is_fully_masked(value: str) -> bool:
+    return "*" in value and not MASK_ONLY_RE.sub("", value)
+
+
 def _dedupe_key_for(entity: Entity) -> tuple[str, str]:
+    # 整段脱敏的值认不出是谁，不同材料里的两个 **** 不能当成同一个
+    if _is_fully_masked(entity.value_masked):
+        return (entity.type.value, entity.id)
     if (
         entity.type in {EntityType.ACCOUNT, EntityType.CONTACT}
         and any(character.isalnum() for character in entity.value_masked)

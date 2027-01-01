@@ -200,17 +200,3 @@ export interface ErrResponse {
 }
 
 export type ApiResponse<T> = OkResponse<T> | ErrResponse;
-
-export interface AnalysisData {
-  rawIntel: RawIntelPublic[];
-  cleanIntel: CleanIntel[];
-  entities: Entity[];
-  relations: Relation[];
-  riskFindings: RiskFinding[];
-  clusters: IntelCluster[];
-  agentSteps: AgentStep[];
-  evidenceItems: EvidenceItem[];
-  report: Report;
-}
-
-export type AnalysisResponse = ApiResponse<AnalysisData>;

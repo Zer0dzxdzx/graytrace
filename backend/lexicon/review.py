@@ -5,7 +5,6 @@ import json
 import os
 import platform
 import tempfile
-import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
@@ -20,11 +19,15 @@ else:
 from backend.lexicon import candidates
 
 REJECTED_PATH: Path | None = None
-_THREAD_LOCK = threading.Lock()
+_THREAD_LOCK = candidates._REGISTER_LOCK
 
 
 class LexiconReviewError(ValueError):
     """Raised for user-correctable lexicon review failures."""
+
+
+class LexiconWordNotFoundError(LexiconReviewError):
+    """要处理的词不在候选区或主词库里。"""
 
 
 @dataclass(frozen=True)
@@ -62,9 +65,9 @@ def accept_candidate(slang: str) -> ReviewResult:
         item, remaining = _pop_pending_candidate(pending, slang)
         main_lexicon = _load_main_lexicon_strict()
         if _is_covered_by_main(slang, main_lexicon):
-            raise LexiconReviewError("candidate already covered by main lexicon")
+            raise LexiconReviewError("这个词主词库里已经有了")
 
-        main_lexicon.append({"word": item["slang"], "aliases": []})
+        main_lexicon.append({"word": item["slang"], "aliases": [], "confirmed": [item["slang"]]})
         version = _next_version(_load_current_version_strict())
         _write_json_group(
             [
@@ -84,7 +87,7 @@ def merge_candidate(slang: str, target_word: str) -> ReviewResult:
     slang = _normalize_slang(slang)
     target_word = target_word.strip()
     if not target_word:
-        raise LexiconReviewError("target word is required")
+        raise LexiconReviewError("请先选要并入的词")
 
     with _review_lock():
         pending = _load_pending_strict()
@@ -92,7 +95,7 @@ def merge_candidate(slang: str, target_word: str) -> ReviewResult:
         main_lexicon = _load_main_lexicon_strict()
         target = _find_main_entry(main_lexicon, target_word)
         if target is None:
-            raise LexiconReviewError("target word not found")
+            raise LexiconWordNotFoundError("主词库里没有要并入的这个词")
 
         aliases = [
             alias for alias in target.get("aliases", []) or []
@@ -101,6 +104,9 @@ def merge_candidate(slang: str, target_word: str) -> ReviewResult:
         if item["slang"] not in aliases and item["slang"] != target_word:
             aliases.append(item["slang"])
         target["aliases"] = aliases
+        confirmed = target.get("confirmed") or []
+        if item["slang"] not in confirmed:
+            target["confirmed"] = [*confirmed, item["slang"]]
         version = _next_version(_load_current_version_strict())
         _write_json_group(
             [
@@ -160,7 +166,7 @@ def nearest_main_terms(slang: str, *, limit: int = 5) -> list[tuple[str, float]]
 def _normalize_slang(slang: str) -> str:
     value = slang.strip()
     if not value:
-        raise LexiconReviewError("slang is required")
+        raise LexiconReviewError("缺少要审核的词")
     return value
 
 
@@ -176,7 +182,7 @@ def _pop_pending_candidate(
             continue
         remaining.append(item)
     if matched is None:
-        raise LexiconReviewError("candidate not found")
+        raise LexiconWordNotFoundError("候选区里没有这个词，可能已经处理过")
     return matched, remaining
 
 
@@ -326,4 +332,4 @@ def _write_json_group(writes: list[tuple[Path, object]]) -> None:
 
 
 def _rejected_path() -> Path:
-    return REJECTED_PATH or candidates.PENDING_PATH.with_name("_rejected.json")
+    return REJECTED_PATH or candidates.rejected_path()

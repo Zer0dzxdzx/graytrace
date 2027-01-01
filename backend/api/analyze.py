@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from contracts.enums import SourcePolicy
 from contracts.errors import OkResponse
@@ -24,6 +24,9 @@ from backend.agents.cluster_link import merge_duplicate_entities
 from backend.graph import initial_graph_state, run_empty_pipeline
 
 router = APIRouter(prefix="/api/analyze")
+
+# 普通文字再长也很快，但遇到 a.a.a. 这样的长串，长度翻倍，用时约变成四倍。一条聊天消息很少到这个长度
+MAX_CONTENT_CHARS = 5_000
 
 
 class AnalysisRunResult(BaseSchema):
@@ -62,11 +65,17 @@ def _to_internal(payload: RawIntelImportRequest) -> RawIntelInternal:
 def run_analysis(
     payload: list[RawIntelImportRequest],
 ) -> OkResponse[AnalysisRunResult]:
+    for index, item in enumerate(payload, start=1):
+        if len(item.content) > MAX_CONTENT_CHARS:
+            raise HTTPException(
+                status_code=413,
+                detail=f"第 {index} 条材料超过 {MAX_CONTENT_CHARS} 字，请拆成几条再分析",
+            )
     raw_intels = [_to_internal(item) for item in payload]
     state = initial_graph_state(run_id=uuid4().hex, raw_intels=raw_intels)
     result = run_empty_pipeline(state)
     # 显示层去重：跨 intel 同 (type, valueMasked) 实体合并为单节点，关系两端重映射。
-    # 不写回 state，否则会改 report_generate 的 prompt → 30×3 缓存命中失效。
+    # 只改返回给页面的这一份：报告已经按每条材料各自的实体写好了。
     original_entities = result.get("entities", [])
     merged_entities, merged_relations = merge_duplicate_entities(
         original_entities,

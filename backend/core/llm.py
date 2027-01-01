@@ -5,6 +5,8 @@ import json
 import os
 import re
 import tempfile
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -14,6 +16,9 @@ from backend.core.safety import contains_unmasked_sensitive_value
 
 DEFAULT_CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "demo" / "llm_cache"
 _CACHE_KEY_PATTERN = re.compile(r"^[a-f0-9]{64}$")
+# Windows 上，文件只要被别的线程打开着就不能替换，resolve() 和 exists() 也会打开它。
+# 所以凡是碰缓存文件的步骤都排队。
+_CACHE_FILE_LOCK = threading.Lock()
 
 
 class LLMCacheMissError(RuntimeError):
@@ -126,11 +131,12 @@ def hash_input(prompt: str, model: str, params: dict[str, Any] | None = None) ->
 
 def load_cache(key: str, cache_dir: str | Path = DEFAULT_CACHE_DIR) -> dict[str, Any] | None:
     """Load a cached JSON payload by key, returning None when it is absent."""
-    cache_path = _cache_path(key, cache_dir)
-    if not cache_path.exists():
-        return None
-    with cache_path.open("r", encoding="utf-8") as file:
-        payload = json.load(file)
+    with _CACHE_FILE_LOCK:
+        cache_path = _cache_path(key, cache_dir)
+        if not cache_path.exists():
+            return None
+        text = cache_path.read_text(encoding="utf-8")
+    payload = json.loads(text)
     if not isinstance(payload, dict):
         raise ValueError(f"LLM cache payload must be a JSON object: {cache_path}")
     _validate_payload(payload)
@@ -148,7 +154,8 @@ def save_cache(
     redacted outputs. This cache must not contain raw intelligence text.
     """
     _validate_payload(payload)
-    cache_path = _cache_path(key, cache_dir)
+    with _CACHE_FILE_LOCK:
+        cache_path = _cache_path(key, cache_dir)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     # 用唯一临时文件而非固定的 key.json.tmp。在线多条情报清洗后文本相同会命中
     # 同一 cache key,classify_extract 的并行路径会并发 save_cache;若共享同一
@@ -161,7 +168,8 @@ def save_cache(
         with os.fdopen(fd, "w", encoding="utf-8") as file:
             json.dump(payload, file, ensure_ascii=False, indent=2, sort_keys=True)
             file.write("\n")
-        os.replace(tmp_name, cache_path)
+        with _CACHE_FILE_LOCK:
+            os.replace(tmp_name, cache_path)
     except BaseException:
         try:
             os.unlink(tmp_name)
@@ -207,6 +215,8 @@ def call_llm(
     allow_network: bool = False,
     api_key: str | None = None,
     base_url: str | None = None,
+    *,
+    validate: Callable[[dict[str, Any]], Any] | None = None,
     **params: Any,
 ) -> dict[str, Any]:
     """Return a cached or explicitly requested OpenAI-compatible LLM response.
@@ -214,6 +224,8 @@ def call_llm(
     The prompt must be compliance-cleaned and redacted before calling, because
     the cache key and payload files must never store unmasked intelligence text.
     Network calls are opt-in so the offline demo path remains deterministic.
+    ``validate`` should raise on a reply the caller cannot use. Such a reply is
+    not cached, so the model is asked again next time. It is not part of the key.
     """
     key = hash_input(prompt, model, params)
     cached = load_cache(key, cache_dir)
@@ -231,6 +243,8 @@ def call_llm(
             "metadata": {"model": getattr(response, "model", model)},
             "usage": _response_usage(response),
         }
+        if validate is not None:
+            validate(payload)
         save_cache(key, payload, cache_dir)
         return payload
     raise LLMCacheMissError(

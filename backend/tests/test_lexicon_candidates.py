@@ -1,8 +1,12 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from backend.lexicon import candidates
+from backend.agents import classify_extract
+from backend.lexicon import candidates, review
+from contracts.enums import RedactionStatus
+from contracts.models import CleanIntel
 
 
 @pytest.fixture
@@ -194,3 +198,54 @@ def test_register_candidate_concurrent_calls_do_not_lose_updates(lexicon_paths):
     assert len(pending) == 1
     assert pending[0]["frequency"] == n
     assert len(pending[0]["source_intels"]) == n
+
+
+def test_rejected_word_does_not_come_back(lexicon_paths):
+    candidates.register_candidate("压力测试", "...压力测试...", "intel-001")
+    review.reject_candidate("压力测试", reason="太通用")
+
+    candidates.register_candidate("压力测试", "...又见压力测试...", "intel-002")
+
+    assert candidates.list_pending() == []
+
+
+def test_corrupted_rejected_log_does_not_stop_registration(lexicon_paths):
+    candidates.rejected_path().write_text("{", encoding="utf-8")
+
+    candidates.register_candidate("专人带", "...专人带...", "intel-001")
+
+    assert [item["slang"] for item in candidates.list_pending()] == ["专人带"]
+
+
+def test_accepted_two_character_word_is_recognised_in_the_next_message(lexicon_paths, monkeypatch):
+    candidates.register_candidate("接码", "...接码平台...", "intel-001")
+    review.accept_candidate("接码")
+    lexicon = json.loads(lexicon_paths["main"].read_text(encoding="utf-8"))
+    monkeypatch.setattr(classify_extract, "_load_lexicon", lambda: lexicon)
+
+    entities, _, _ = classify_extract.run(
+        [
+            CleanIntel(
+                raw_intel_id="intel-002",
+                clean_text_masked="接码平台换好了，一个号收一次验证码",
+                redaction_status=RedactionStatus.NOT_REQUIRED,
+            )
+        ]
+    )
+
+    assert "接码" in [entity.value_masked for entity in entities]
+
+
+def test_reviewing_and_registering_at_the_same_time_lose_nothing(lexicon_paths):
+    for index in range(20):
+        candidates.register_candidate(f"{chr(0x4E00 + index * 7)}旧词{index}", "...", "intel-001")
+    old = [item["slang"] for item in candidates.list_pending()]
+    new = [f"{chr(0x5E00 + index * 7)}新词{index}" for index in range(20)]
+
+    with ThreadPoolExecutor(8) as pool:
+        jobs = [pool.submit(review.reject_candidate, word) for word in old]
+        jobs += [pool.submit(candidates.register_candidate, word, "...", "intel-002") for word in new]
+        for job in jobs:
+            job.result()
+
+    assert sorted(item["slang"] for item in candidates.list_pending()) == sorted(new)
