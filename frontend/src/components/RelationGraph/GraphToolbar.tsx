@@ -1,216 +1,149 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { AutoComplete, Checkbox, DatePicker, Input, Select, Switch, Tag, Typography } from 'antd';
-import type { Entity, EntityType, RelationType } from '../../../../contracts/generated/types';
+import { useEffect, useRef, useState } from 'react';
+import { AutoComplete, Checkbox, Input } from 'antd';
+import type { EntityType, RelationType } from '../../../../contracts/generated/types';
+import { entityTypeLabel } from '../../constants/entities';
 import { useGraphStore } from '../../store/graphStore';
-import { RELATION_LABELS, ENTITY_TYPE_LABELS } from './graphConfig';
+import { RelationTag } from '../Marks';
+import type { MapModel } from './model';
 
-const { RangePicker } = DatePicker;
+const RESULT_LIMIT = 20;
 
-interface GraphToolbarProps {
-  entities: Entity[];
-  nodeCount: number;
-  edgeCount: number;
+function countBy<T extends string>(values: T[]): Array<[value: T, count: number]> {
+  const counts = new Map<T, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
-function GraphToolbar({ entities, nodeCount, edgeCount }: GraphToolbarProps) {
-  const {
-    typeFilter,
-    relationFilter,
-    clusterEnabled,
-    timeRange,
-    setSearchQuery,
-    selectEntity,
-    toggleTypeFilter,
-    toggleRelationFilter,
-    toggleCluster,
-    setTimeRange,
-  } = useGraphStore();
+/** 日期框里选的是本地日期，筛选时要包含这一整天 */
+const dayStart = (day: string) => (day ? new Date(`${day}T00:00:00`).toISOString() : '');
+const dayEnd = (day: string) => (day ? new Date(`${day}T23:59:59.999`).toISOString() : '');
+function toDay(time: string | undefined): string {
+  if (!time) return '';
+  const date = new Date(time);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+}
 
-  const [rangeKey, setRangeKey] = useState(0);
+const PANEL_ID = 'graph-filter';
 
-  // Reset RangePicker key when timeRange cleared externally (e.g. clearFilters)
-  useEffect(() => {
-    if (timeRange === null) {
-      setRangeKey((k) => k + 1);
-    }
-  }, [timeRange]);
-
-  const [localQuery, setLocalQuery] = useState('');
-  const searchWrapperRef = useRef<HTMLDivElement>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
-
-  const handleSearchChange = (value: string) => {
-    setLocalQuery(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      setSearchQuery(value);
-    }, 300);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
-
-  const matchedEntities = useMemo(() => {
-    if (!localQuery.trim()) return [];
-    const q = localQuery.toLowerCase();
-    return entities
-      .filter((e) => e.valueMasked.toLowerCase().includes(q))
-      .slice(0, 20);
-  }, [localQuery, entities]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-        const tag = (e.target as HTMLElement)?.tagName;
-        const editable = (e.target as HTMLElement)?.contentEditable === 'true';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || editable) return;
-        e.preventDefault();
-        const input = searchWrapperRef.current?.querySelector('input');
-        input?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const handleSelectResult = (value: string) => {
-    const entity = entities.find((e) => e.valueMasked === value);
-    if (entity) {
-      selectEntity(entity.id);
-      setLocalQuery('');
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      setSearchQuery('');
-    }
-  };
-
-  const autoCompleteOptions = matchedEntities.map((e) => ({
-    value: e.valueMasked,
-    label: (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>{e.valueMasked}</span>
-        <Tag style={{ marginLeft: 8 }}>{ENTITY_TYPE_LABELS[e.type]}</Tag>
-      </div>
-    ),
-    key: e.id,
-  }));
-
-  const entityTypeOptions = (Object.keys(ENTITY_TYPE_LABELS) as EntityType[]).map((value) => ({
-    value,
-    label: ENTITY_TYPE_LABELS[value],
-  }));
-
-  const relationCheckboxOptions = (Object.keys(RELATION_LABELS) as RelationType[]).map((value) => ({
-    value,
-    label: RELATION_LABELS[value],
-  }));
+/** 筛选条件，都放在 graphStore 里，图谱照着画。 */
+export function GraphFilter({ model }: { model: MapModel }) {
+  const { typeFilter, relationFilter, timeRange, toggleTypeFilter, toggleRelationFilter, setTimeRange } = useGraphStore();
+  const types = countBy(model.data.entities.map((entity) => entity.type));
+  const relationTypes = countBy(model.data.relations.map((relation) => relation.relationType));
+  const [start, end] = [toDay(timeRange?.[0]), toDay(timeRange?.[1])];
+  const days = (model.data.messageTimes ?? []).map(toDay).sort();
+  const [firstDay, lastDay] = [days[0], days[days.length - 1]];
+  const setDays = (from: string, to: string) => setTimeRange(from || to ? [dayStart(from), dayEnd(to)] : null);
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-      padding: '10px 0',
-      marginBottom: 16,
-      borderBottom: '1px solid #f0f0f0',
-    }}>
-      {/* Search */}
-      <div ref={searchWrapperRef}>
+    <div id={PANEL_ID} className="graph-filter">
+      <fieldset>
+        <legend>实体类型</legend>
+        {types.map(([type, count]) => (
+          <Checkbox key={type} checked={typeFilter.includes(type)} onChange={() => toggleTypeFilter(type as EntityType)}>
+            {entityTypeLabel(type)} <small>{count}</small>
+          </Checkbox>
+        ))}
+      </fieldset>
+      {relationTypes.length > 0 ? (
+        <fieldset>
+          <legend>关系类型</legend>
+          {relationTypes.map(([type, count]) => (
+            <Checkbox key={type} checked={relationFilter.includes(type)} onChange={() => toggleRelationFilter(type as RelationType)}>
+              <RelationTag type={type}><small>{count}</small></RelationTag>
+            </Checkbox>
+          ))}
+        </fieldset>
+      ) : null}
+      {days.length > 0 ? (
+        <fieldset>
+          <legend>消息时间</legend>
+          <label>从 <input type="date" aria-label="开始日期" value={start} min={firstDay} max={end || lastDay} onChange={(event) => setDays(event.target.value, end)} /></label>
+          <label>到 <input type="date" aria-label="结束日期" value={end} min={start || firstDay} max={lastDay} onChange={(event) => setDays(start, event.target.value)} /></label>
+          <small>{firstDay === lastDay ? `这批消息都在 ${firstDay}` : `这批消息从 ${firstDay} 到 ${lastDay}`}</small>
+        </fieldset>
+      ) : null}
+    </div>
+  );
+}
+
+interface GraphToolbarProps {
+  model: MapModel;
+  onPick: (entityId: string) => void;
+  filterOpen: boolean;
+  onToggleFilter: () => void;
+}
+
+/** 搜索框和「筛选」按钮。 */
+function GraphToolbar({ model, onPick, filterOpen, onToggleFilter }: GraphToolbarProps) {
+  const { typeFilter, relationFilter, timeRange, searchQuery, setSearchQuery } = useGraphStore();
+  const [query, setQuery] = useState(searchQuery);
+  const search = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+
+  function changeQuery(value: string, delay = 300) {
+    setQuery(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSearchQuery(value), delay);
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // 在别处清除了筛选，输入框也要清空
+  useEffect(() => {
+    if (searchQuery === '') setQuery('');
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key !== 'f') return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      search.current?.querySelector('input')?.focus();
+    };
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, []);
+
+  const wanted = query.trim().toLowerCase();
+  const found = wanted ? [...model.entities.values()].filter((facts) => facts.name.toLowerCase().includes(wanted)) : [];
+
+  function pickResult(entityId: string) {
+    clearTimeout(timer.current);
+    setQuery('');
+    setSearchQuery('');
+    onPick(entityId);
+  }
+
+  const active = typeFilter.length + relationFilter.length + (timeRange ? 1 : 0);
+
+  return (
+    <div className="graph-tools">
+      <div ref={search} className="graph-search">
         <AutoComplete
-          value={localQuery}
-          onChange={handleSearchChange}
-          options={autoCompleteOptions}
-          onSelect={handleSelectResult}
-          notFoundContent={localQuery.trim() ? '未找到' : null}
-          style={{ width: 240 }}
+          value={query}
+          onChange={(value: string, option) => {
+            // 选中一项时也会触发 onChange，那时 value 是实体的 id，不是输入的字
+            if (!option || !('key' in option)) changeQuery(value);
+          }}
+          onSelect={pickResult}
+          notFoundContent={wanted ? '未找到' : null}
+          options={found.slice(0, RESULT_LIMIT).map((facts) => ({
+            value: facts.id,
+            key: facts.id,
+            label: (
+              <span className="graph-result">
+                <b>{facts.name}</b>
+                <small>{facts.typeLabel}</small>
+              </span>
+            ),
+          }))}
         >
-          <Input
-            placeholder="搜索实体..."
-            allowClear
-            prefix={
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#bfbfbf" strokeWidth="2" strokeLinecap="round">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-            }
-          />
+          <Input allowClear placeholder="搜索实体..." aria-label="搜索实体" />
         </AutoComplete>
       </div>
-
-      {/* Separator */}
-      <span style={{ width: 1, height: 20, background: '#e8e8e8', flexShrink: 0 }} />
-
-      {/* Time filter */}
-      <RangePicker
-        key={rangeKey}
-        size="small"
-        allowClear
-        placeholder={['开始日期', '结束日期']}
-        style={{ width: 220 }}
-        onChange={(dates) => {
-          if (dates && dates[0] && dates[1]) {
-            setTimeRange([dates[0].toISOString(), dates[1].toISOString()]);
-          } else {
-            setTimeRange(null);
-          }
-        }}
-      />
-
-      {/* Entity type filter */}
-      <Select
-        mode="multiple"
-        placeholder="实体类型"
-        value={typeFilter}
-        onSelect={(value) => toggleTypeFilter(value as EntityType)}
-        onDeselect={(value) => toggleTypeFilter(value as EntityType)}
-        onClear={() => {
-          typeFilter.forEach((t) => toggleTypeFilter(t));
-        }}
-        options={entityTypeOptions}
-        style={{ minWidth: 130 }}
-        maxTagCount="responsive"
-        allowClear
-        size="small"
-      />
-
-      {/* Cluster toggle */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 4 }}>
-        <Switch checked={clusterEnabled} onChange={toggleCluster} size="small" />
-        <Typography.Text style={{ fontSize: 13 }}>聚类</Typography.Text>
-      </div>
-
-      {/* Separator */}
-      <span style={{ width: 1, height: 20, background: '#e8e8e8', flexShrink: 0 }} />
-
-      {/* Relation type filter — Checkbox */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <Typography.Text style={{ fontSize: 12, color: '#888', whiteSpace: 'nowrap' }}>关系:</Typography.Text>
-        <Checkbox.Group
-          options={relationCheckboxOptions}
-          value={relationFilter}
-          onChange={(values) => {
-            const vals = values as RelationType[];
-            // Sync with store: add missing, remove stale
-            const current = new Set(relationFilter);
-            const next = new Set(vals);
-            for (const r of relationFilter) {
-              if (!next.has(r)) toggleRelationFilter(r);
-            }
-            for (const v of vals) {
-              if (!current.has(v)) toggleRelationFilter(v);
-            }
-          }}
-          style={{ fontSize: 12 }}
-        />
-      </div>
-
-      {/* Stats — right aligned */}
-      <Typography.Text type="secondary" style={{
-        marginLeft: 'auto', whiteSpace: 'nowrap',
-        fontFamily: "'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace",
-        fontVariantNumeric: 'tabular-nums', fontSize: 12,
-      }}>
-        {nodeCount} 节点 · {edgeCount} 边
-      </Typography.Text>
+      <button type="button" className="wb-btn" aria-expanded={filterOpen} aria-controls={filterOpen ? PANEL_ID : undefined} onClick={onToggleFilter}>
+        {active > 0 ? `筛选 ${active}` : '筛选'}
+      </button>
     </div>
   );
 }

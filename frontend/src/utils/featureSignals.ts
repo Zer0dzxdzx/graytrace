@@ -1,51 +1,19 @@
 import type { Entity } from '../../../contracts/generated/types';
 
-export type FeatureSignalKey = 'script_fingerprint' | 'account_pattern' | 'link_pattern';
+const SAME_ACCOUNT = '同一个账号在别的材料里再出现，多半是同一伙人在用。';
 
-export type FeatureSignal = {
-  key: FeatureSignalKey;
-  label: string;
-  color: string;
-  description: string;
+/** 哪几类内容再次出现时值得留意，说明为什么。 */
+const SIGNALS: Partial<Record<Entity['type'], string>> = {
+  account: SAME_ACCOUNT,
+  contact: SAME_ACCOUNT,
+  slang: '同样的说法在别的材料里再出现，可能是同一套话术。',
+  link: '同一个链接在别的材料里再出现，可能是同一批投放。',
 };
 
-const FEATURE_SIGNAL_BY_ENTITY_TYPE: Partial<Record<Entity['type'], FeatureSignal>> = {
-  slang: {
-    key: 'script_fingerprint',
-    label: '话术指纹',
-    color: 'orange',
-    description: '黑话、固定话术或变体表达（标识特征覆盖·话术指纹），可用于识别相似引流脚本。',
-  },
-  account: {
-    key: 'account_pattern',
-    label: '账号模式',
-    color: 'blue',
-    description: '账号前缀/格式特征（标识特征覆盖·账号模式，如 wx_/tg_/6228...），可用于识别复用资产。',
-  },
-  contact: {
-    key: 'account_pattern',
-    label: '账号模式',
-    color: 'blue',
-    description: '联系方式或账号格式特征（标识特征覆盖·账号模式），可用于识别复用资产。',
-  },
-  link: {
-    key: 'link_pattern',
-    label: '链接模式',
-    color: 'purple',
-    description: '引流页、跳转链路或相似域名结构（标识特征覆盖·链接模式），可用于识别同源投放。',
-  },
-};
+/** 只剩星号，或者前面只有「微信」「wx_」「https://」这类字样。对应 backend/agents/cluster_link.py 的 MASK_ONLY_RE */
+const FULLY_MASKED = /^(https?:\/\/|微信号?|v信|vx|wx|qq号?|tg号?|telegram|账号|账户|用户名|登录名)?[\s:：_-]*\*+$/i;
 
-export function getFeatureSignal(entity: Entity): FeatureSignal | null {
-  return FEATURE_SIGNAL_BY_ENTITY_TYPE[entity.type] ?? null;
-}
-
-export function summarizeFeatureSignals(entities: Entity[]): Array<{ label: string; count: number }> {
-  const counts = new Map<string, number>();
-  for (const entity of entities) {
-    const signal = getFeatureSignal(entity);
-    if (!signal) continue;
-    counts.set(signal.label, (counts.get(signal.label) ?? 0) + 1);
-  }
-  return Array.from(counts.entries()).map(([label, count]) => ({ label, count }));
+/** 全打码的值认不出是不是同一个，不给提示。 */
+export function getFeatureSignal({ type, valueMasked }: Entity): string | null {
+  return FULLY_MASKED.test(valueMasked) ? null : SIGNALS[type] ?? null;
 }

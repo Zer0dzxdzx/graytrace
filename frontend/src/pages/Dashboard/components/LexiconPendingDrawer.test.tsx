@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { formatTime } from '../../../utils/time';
 import LexiconPendingDrawer from './LexiconPendingDrawer';
 import {
   acceptLexiconCandidate,
@@ -59,7 +60,7 @@ describe('LexiconPendingDrawer', () => {
     expect(screen.getByText('黑话词库审核')).toBeInTheDocument();
     expect(screen.getByText('这是词库审核，不是案件风险复核。')).toBeInTheDocument();
     expect(
-      screen.getByText('Agent 在分析中发现疑似新黑话；人工确认后才写入主词库，用于后续黑话命中和风险识别。'),
+      screen.getByText('分析时会找出疑似新黑话；人工确认后才写入主词库，用于后续黑话命中和风险识别。'),
     ).toBeInTheDocument();
     expect(screen.getByText('人工审核后入库')).toBeInTheDocument();
     expect(screen.getByText('影响后续识别')).toBeInTheDocument();
@@ -74,10 +75,19 @@ describe('LexiconPendingDrawer', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('命令行备用入口')).toBeInTheDocument();
     expect(screen.getByText('uv run python scripts/review-lexicon.py')).toBeInTheDocument();
-    expect(screen.getByText('最近出现：2026-06-01T12:00:00Z')).toBeInTheDocument();
+    expect(screen.getByText(`最近出现：${formatTime('2026-06-01T12:00:00Z')}`)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '通过 杀猪盘' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '合并 杀猪盘' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '驳回 杀猪盘' })).toBeInTheDocument();
+  });
+
+  it('puts one ellipsis around a clip, even when the clip brings its own', async () => {
+    vi.mocked(getLexiconPending).mockResolvedValue([{ ...candidates[0], contexts: ['...先做一轮压力测试...', '新开的口子'] }]);
+    vi.mocked(getLexiconMainTerms).mockResolvedValue([]);
+    render(<LexiconPendingDrawer open={true} onClose={vi.fn()} />);
+
+    const clips = await screen.findByRole('list', { name: '例句' });
+    expect(Array.from(clips.children, (clip) => clip.textContent)).toEqual(['…先做一轮压力测试…', '…新开的口子…']);
   });
 
   it('shows empty state when no candidates', async () => {
@@ -88,7 +98,7 @@ describe('LexiconPendingDrawer', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText('暂无待审候选词，请运行分析后查看'),
+        screen.getByText('暂无待审候选词。新词要靠大模型联网分析才能发现，离线时不会增加。'),
       ).toBeInTheDocument();
     });
   });

@@ -12,7 +12,6 @@ describe('graphStore', () => {
       selectedEntityId: null,
       typeFilter: [],
       relationFilter: [],
-      clusterEnabled: true,
     });
   });
 
@@ -31,10 +30,6 @@ describe('graphStore', () => {
 
     it('has empty relationFilter', () => {
       expect(getState().relationFilter).toEqual([]);
-    });
-
-    it('has clusterEnabled true', () => {
-      expect(getState().clusterEnabled).toBe(true);
     });
   });
 
@@ -112,23 +107,12 @@ describe('graphStore', () => {
     });
   });
 
-  describe('toggleCluster', () => {
-    it('toggles clusterEnabled', () => {
-      expect(getState().clusterEnabled).toBe(true);
-      useGraphStore.getState().toggleCluster();
-      expect(getState().clusterEnabled).toBe(false);
-      useGraphStore.getState().toggleCluster();
-      expect(getState().clusterEnabled).toBe(true);
-    });
-  });
-
   describe('resetGraphStore', () => {
     it('resets all state to initial values', () => {
       useGraphStore.getState().setSearchQuery('test');
       useGraphStore.getState().selectEntity('e-1');
       useGraphStore.getState().toggleTypeFilter('account');
       useGraphStore.getState().toggleRelationFilter('lures_to');
-      useGraphStore.getState().toggleCluster();
 
       useGraphStore.getState().resetGraphStore();
 
@@ -137,7 +121,6 @@ describe('graphStore', () => {
       expect(s.selectedEntityId).toBeNull();
       expect(s.typeFilter).toEqual([]);
       expect(s.relationFilter).toEqual([]);
-      expect(s.clusterEnabled).toBe(true);
     });
   });
 });

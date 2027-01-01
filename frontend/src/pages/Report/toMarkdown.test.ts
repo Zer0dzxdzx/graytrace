@@ -52,10 +52,9 @@ describe('toMarkdown', () => {
     expect(md).toContain('2025/6/1');
     expect(md).toContain('章节数');
     expect(md).toContain('2');  // section count
-    expect(md).toContain('唯一证据数');
-    expect(md).toContain('2');  // unique evidence count
-    expect(md).toContain('证据引用次数');
-    expect(md).toContain('3');  // section evidence references
+    expect(md).toContain('| 留下的证据 | 2 |');
+    expect(md).toContain('| 报告引用的证据 | 2 |');
+    expect(md).toContain('| 写进各章的证据 | 2 |');
     expect(md).not.toContain('| 证据数 |');
     expect(md).toContain('实体数');
     expect(md).toContain('3');  // entity count
@@ -130,7 +129,7 @@ describe('toMarkdown', () => {
     });
 
     expect(md).toContain('## 实体清单');
-    expect(md).toContain('wx_****abc');
+    expect(md).toContain('wx\\_\\*\\*\\*\\*abc');
     expect(md).toContain('老师带');
     expect(md).toContain('专用App');
     expect(md).toContain('92%');
@@ -162,7 +161,7 @@ describe('toMarkdown', () => {
     expect(md).toContain('## 附录：证据全文');
     expect(md).toContain('[E1]');
     expect(md).toContain('[E2]');
-    expect(md).toContain('加微信 wx_****abc 联系');
+    expect(md).toContain('> ...加微信 wx\\_\\*\\*\\*\\*abc 联系...');
     expect(md).toContain('下载专用App后转账');
     expect(md).toContain('intel-001');
     expect(md).toContain('intel-002');
@@ -295,6 +294,22 @@ describe('toMarkdown', () => {
     });
 
     expect(markdown).toContain('## 人工复核记录');
-    expect(markdown).toContain('| entity | `entity-1` | approved | 证据充分 |');
+    // 实体列表里没有的，只能写编号
+    expect(markdown).toContain('| 实体 | entity-1 | 已通过 | 证据充分 |');
+  });
+
+  it('keeps every symbol and line of the pasted text from changing the layout', () => {
+    const pasted = '加微信：****，QQ：****，进群。\n## 联系方式\n- <b>找老师</b> | a_b';
+    const md = toMarkdown({
+      report: { ...mockReport, sections: [{ heading: '概要', body: pasted, evidenceIds: [] }], qualityIssues: [] },
+      entities: [{ ...mockEntities[2], valueMasked: pasted }],
+      evidenceItems: [{ ...mockEvidenceItems[0], quoteMasked: pasted }],
+      riskFindings: [],
+      reviewDecisions: [{ targetType: 'entity', targetId: 'e-9', decision: 'approved', note: pasted }],
+    });
+    const safe = '加微信：\\*\\*\\*\\*，QQ：\\*\\*\\*\\*，进群。 \\#\\# 联系方式 - \\<b\\>找老师\\</b\\> \\| a\\_b';
+    expect(md.split(safe)).toHaveLength(5);
+    expect(md).not.toContain('\n## 联系方式');
+    expect(md).toContain(`\n> ...${safe}...\n`);
   });
 });

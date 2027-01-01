@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { SAMPLE } from '../../components/RelationGraph/fixtures';
 import { useAnalysisStore } from '../../store/analysisStore';
 import type { AnalysisRunResult } from '../../api/analyze';
 import * as markdownModule from './toMarkdown';
@@ -49,17 +50,17 @@ function LocationProbe() {
 }
 
 describe('ReportPage', () => {
-  let _origContentWindowDesc: PropertyDescriptor | undefined;
-  let _origContentDocumentDesc: PropertyDescriptor | undefined;
+  let origContentWindowDesc: PropertyDescriptor | undefined;
+  let origContentDocumentDesc: PropertyDescriptor | undefined;
 
   beforeEach(() => {
     useAnalysisStore.setState({ lastResult: null, lastInput: null });
     mockMessageSuccess.mockReset();
-    _origContentWindowDesc = Object.getOwnPropertyDescriptor(
+    origContentWindowDesc = Object.getOwnPropertyDescriptor(
       HTMLIFrameElement.prototype,
       'contentWindow',
     );
-    _origContentDocumentDesc = Object.getOwnPropertyDescriptor(
+    origContentDocumentDesc = Object.getOwnPropertyDescriptor(
       HTMLIFrameElement.prototype,
       'contentDocument',
     );
@@ -69,13 +70,13 @@ describe('ReportPage', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     delete (document as unknown as { execCommand?: unknown }).execCommand;
-    if (_origContentWindowDesc) {
-      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', _origContentWindowDesc);
+    if (origContentWindowDesc) {
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', origContentWindowDesc);
     } else {
       delete (HTMLIFrameElement.prototype as unknown as Record<string, unknown>).contentWindow;
     }
-    if (_origContentDocumentDesc) {
-      Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', _origContentDocumentDesc);
+    if (origContentDocumentDesc) {
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', origContentDocumentDesc);
     } else {
       delete (HTMLIFrameElement.prototype as unknown as Record<string, unknown>).contentDocument;
     }
@@ -236,7 +237,7 @@ describe('ReportPage', () => {
     expect(screen.queryByText('缓存态报告')).toBeNull();
     expect(screen.queryByText(/这是浏览器缓存里的旧分析/)).toBeNull();
 
-    fireEvent.click(screen.getByLabelText('导出 Markdown'));
+    fireEvent.click(screen.getByRole('button', { name: '导出 Markdown' }));
 
     expect(toMarkdownSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -323,7 +324,7 @@ describe('ReportPage', () => {
       ],
     });
 
-    fireEvent.click(screen.getByLabelText('导出 PDF'));
+    fireEvent.click(screen.getByRole('button', { name: /导出 PDF/ }));
 
     expect(toPrintHtmlSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -386,8 +387,8 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    expect(screen.getByText('研判报告与对抗方案')).toBeInTheDocument();
-    expect(screen.getByText('结构化研判报告，所有结论绑定证据，质检层标记无证据/敏感泄漏')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '研判报告' })).toBeInTheDocument();
+    expect(screen.getByText('每条结论都连到原文。没有依据、说得太满或漏了敏感信息的，质检会标出来。')).toBeInTheDocument();
     expect(screen.getByText('测试报告')).toBeInTheDocument();
   });
 
@@ -480,11 +481,77 @@ describe('ReportPage', () => {
 
     renderPage('001');
 
-    expect(screen.getByText('唯一证据数')).toBeInTheDocument();
-    expect(screen.getByText('2 条')).toBeInTheDocument();
-    expect(screen.getByText('证据引用次数')).toBeInTheDocument();
-    expect(screen.getByText('3 次')).toBeInTheDocument();
+    expect(screen.getByText('证据数量')).toBeInTheDocument();
+    expect(screen.getByText('留下 2 条，报告引用 2 条，写进各章 2 条')).toBeInTheDocument();
     expect(screen.queryByText('证据总数')).toBeNull();
+  });
+
+  it('opens with the most serious finding, and names each chapter after its message, finding and level', () => {
+    const chapterOf = (id: string) => ({ heading: '风险摘要', body: `依据 ${id}。`, evidenceIds: [id] });
+    setStore({ ...SAMPLE, report: { ...SAMPLE.report!, sections: [chapterOf('ev-2'), chapterOf('ev-1')] } });
+    renderPage('rpt-1');
+
+    expect(screen.getByText('1 条高危：诈骗引流，材料 1，80%。另外 1 条中危。')).toBeInTheDocument();
+    const chapters = screen.getAllByRole('heading', { level: 3, name: /^报告章节标题/ }).map((heading) => heading.closest('article, section, [id^="section-"]')!);
+    expect(chapters.map((chapter) => chapter.id)).toEqual(['section-002', 'section-001']);
+    expect(chapters[0]).toHaveTextContent('材料 1诈骗引流高危 80%');
+    expect(chapters[1]).toHaveTextContent('材料 2其他中危 95%');
+  });
+
+  it('leaves a rejected finding out of the opening sentence and the plan, and marks its chapter', () => {
+    const chapterOf = (id: string) => ({ heading: '风险摘要', body: `依据 ${id}。`, evidenceIds: [id] });
+    const snapshot = { ...SAMPLE, report: { ...SAMPLE.report!, sections: [chapterOf('ev-1'), chapterOf('ev-2')] } };
+    renderPageWithRouteState('rpt-1', {
+      analysisSnapshot: snapshot,
+      reviewDecisions: [{ targetType: 'risk', targetId: 'rf-2', decision: 'rejected' }, { targetType: 'risk', targetId: 'rf-1', decision: 'approved' }],
+    });
+
+    expect(screen.getByText('1 条中危：其他，材料 2，95%。已驳回的 1 条不算在内。')).toBeInTheDocument();
+    const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
+    expect(header).toHaveTextContent('1条风险结论1条已驳回');
+    expect(header).not.toHaveTextContent('高危');
+    expect(screen.getByText('2 条，其中驳回 1 条，随报告一起导出')).toBeInTheDocument();
+    const plan = screen.getByRole('region', { name: '对抗方案清单' });
+    expect(plan).toHaveTextContent('其他 / 中危');
+    expect(plan).not.toHaveTextContent('诈骗引流');
+    expect(document.getElementById('section-001')).toHaveTextContent('材料 1诈骗引流高危 80%已驳回');
+    expect(document.getElementById('section-002')).toHaveTextContent('材料 2其他中危 95%已通过');
+  });
+
+  it('says when a rule template wrote the report', () => {
+    setStore({ ...SAMPLE, report: { ...SAMPLE.report!, sections: [{ heading: '风险摘要', body: '共发现 5 个实体、2 个风险点。', evidenceIds: ['ev-1'] }] } });
+    renderPage('rpt-1');
+    expect(screen.getByText('这份报告由规则写成，没有用大模型。')).toBeInTheDocument();
+  });
+
+  it('leads back to the case it was opened from, and offers the map only when the dashboard shows the same report', () => {
+    const { unmount } = renderPageWithRouteState('rpt-1', { analysisSnapshot: SAMPLE, caseId: 'case-7' });
+    expect(screen.getByRole('link', { name: /案件复核/ })).toHaveAttribute('href', '/review/case-7');
+    expect(screen.queryByText('在图谱中查看')).toBeNull();
+    unmount();
+
+    setStore({ ...SAMPLE, report: { ...SAMPLE.report!, id: 'rpt-other' } });
+    renderPageWithRouteState('rpt-1', { analysisSnapshot: SAMPLE, caseId: 'case-7' }).unmount();
+    renderPage('rpt-other');
+    expect(screen.getAllByText('在图谱中查看').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /分析看板/ })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('shows the six most urgent disposal items first and the rest on request', () => {
+    const ids = Array.from({ length: 9 }, (_, i) => i + 1);
+    setStore({
+      ...SAMPLE,
+      entities: ids.map((n) => ({ id: `a-${n}`, type: 'account', valueMasked: `wx_****${n}`, confidence: 1 - n / 100, evidenceIds: ['ev-1'] })),
+      riskFindings: [SAMPLE.riskFindings[1]],
+    });
+    renderPage('rpt-1');
+    const plan = within(screen.getByRole('region', { name: '对抗方案清单' }));
+    const listed = () => plan.getAllByRole('listitem').length;
+
+    expect(listed()).toBe(6);
+    expect(plan.getByText(/按风险和置信度列出前 6 项，共 10 项/)).toBeInTheDocument();
+    fireEvent.click(plan.getByRole('button', { name: '显示全部 10 项' }));
+    expect(listed()).toBe(10);
   });
 
   it('renders numbered business section headings', () => {
@@ -515,9 +582,11 @@ describe('ReportPage', () => {
     expect(screen.getByLabelText('报告章节标题：章节 02 · 风险分析')).toBeInTheDocument();
   });
 
-  it('shows an evidence-bound disposal plan before the long evidence chain', () => {
+  it('shows an evidence-bound disposal plan whose references open the original sentence', () => {
     setStore({
-      cleanIntels: [],
+      cleanIntels: [
+        { id: 'intel-1', rawIntelId: 'raw-1', cleanTextMasked: '先加 wx_****case 进群，再点 https://****。', redactionStatus: 'redacted', piiFlags: [] },
+      ],
       entities: [
         { id: 'entity-1', type: 'account', valueMasked: 'wx_****case', confidence: 0.91, evidenceIds: ['ev-1'] },
         { id: 'entity-2', type: 'link', valueMasked: 'https://****', confidence: 0.9, evidenceIds: ['ev-1'] },
@@ -551,10 +620,22 @@ describe('ReportPage', () => {
     renderPage('001');
 
     expect(screen.getByText('对抗方案清单')).toBeInTheDocument();
-    expect(screen.getByText('优先复核高危引流链路')).toBeInTheDocument();
-    expect(screen.getByText('核查并处置关联账号')).toBeInTheDocument();
-    expect(screen.getByText('隔离并监控引流入口')).toBeInTheDocument();
-    expect(screen.getAllByText('证据 ev-1').length).toBeGreaterThanOrEqual(1);
+    const plan = within(screen.getByRole('region', { name: '对抗方案清单' }));
+    expect(plan.getByText('优先复核高危引流链路')).toBeInTheDocument();
+    expect(plan.getByText('核查并处置关联账号')).toBeInTheDocument();
+    expect(plan.getByText('隔离并监控引流入口')).toBeInTheDocument();
+
+    const strip = screen.getByRole('region', { name: '原文' });
+    const row = screen.getByText('链接：https://****').closest('tr')!;
+    const ref = within(row).getByRole('button', { name: '材料 1' });
+    expect(ref).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(ref);
+
+    expect(ref).toHaveAttribute('aria-pressed', 'true');
+    expect(strip).toHaveTextContent('先加 wx_****case 进群，再点 https://****。');
+    expect(within(strip).getByText('https://****', { selector: 'mark' })).toBeInTheDocument();
+    expect(within(strip).queryByText('wx_****case', { selector: 'mark' })).toBeNull();
   });
 
   it('displays report section body as plain text', () => {
@@ -827,7 +908,7 @@ describe('ReportPage', () => {
     expect(screen.getByText('脱敏检查通过')).toBeInTheDocument();
   });
 
-  it('renders critical issue with error Alert type', () => {
+  it('marks a critical issue as severe and as not passed', () => {
     setStore({
       cleanIntels: [],
       entities: [],
@@ -848,14 +929,14 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    const errorAlerts = document.querySelectorAll('.ant-alert-error');
-    const hasCriticalMessage = Array.from(errorAlerts).some(
-      (el) => el.textContent?.includes('缺少证据支撑'),
-    );
-    expect(hasCriticalMessage).toBe(true);
+    const issue = screen.getByText('缺少证据支撑').closest('li')!;
+    expect(within(issue).getByText('严重')).toBeInTheDocument();
+    expect(within(issue).getByText('无证据论断')).toBeInTheDocument();
+    expect(issue.querySelector('.wb-qc')).not.toBeNull();
+    expect(screen.getByText('严重质检问题').nextElementSibling).toHaveTextContent('1 条');
   });
 
-  it('renders warning issue with warning Alert type', () => {
+  it('marks a warning issue as a warning and as not passed', () => {
     setStore({
       cleanIntels: [],
       entities: [],
@@ -876,11 +957,10 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    const warningAlerts = document.querySelectorAll('.ant-alert-warning');
-    const hasWarningMessage = Array.from(warningAlerts).some(
-      (el) => el.textContent?.includes('推断超出范围'),
-    );
-    expect(hasWarningMessage).toBe(true);
+    const issue = screen.getByText('推断超出范围').closest('li')!;
+    expect(within(issue).getByText('警告')).toBeInTheDocument();
+    expect(issue.querySelector('.wb-qc')).not.toBeNull();
+    expect(screen.queryByText('严重质检问题')).toBeNull();
   });
 
   it('hides evidence cards inside report sections until explicitly expanded', () => {
@@ -920,6 +1000,46 @@ describe('ReportPage', () => {
     expect(screen.queryByText(/证据原文片段3/)).toBeNull();
   });
 
+  it('lists the entity behind each excerpt and the relations inside an expanded section', () => {
+    const evidence = (id: string, quoteMasked: string) => ({ id, quoteMasked, evidenceType: 'source_quote', sourceIntelId: 'intel-1', createdAt: '2025-01-01T00:00:00Z' });
+    setStore({
+      cleanIntels: [{ id: 'intel-1', rawIntelId: 'raw-1', cleanTextMasked: '先加 wx_****abc 领群内步骤', redactionStatus: 'redacted', piiFlags: [] }],
+      entities: [
+        { id: 'a', type: 'account', valueMasked: 'wx_****abc', confidence: 0.9, evidenceIds: ['ev-1'] },
+        { id: 'g', type: 'group', valueMasked: '群内', confidence: 0.8, evidenceIds: ['ev-2'] },
+        { id: 'other', type: 'tool', valueMasked: '别处的工具', confidence: 0.8, evidenceIds: ['ev-3'] },
+      ],
+      relations: [
+        { id: 'r-1', sourceEntityId: 'a', targetEntityId: 'g', relationType: 'lures_to', confidence: 0.78, evidenceIds: ['ev-1'] },
+        { id: 'r-2', sourceEntityId: 'a', targetEntityId: 'other', relationType: 'uses_tool', confidence: 0.5, evidenceIds: ['ev-3'] },
+      ],
+      riskFindings: [],
+      evidenceItems: [evidence('ev-1', '先加 wx_****abc'), evidence('ev-2', '领群内步骤'), evidence('ev-3', '别处的工具')],
+      agentSteps: [],
+      report: {
+        id: 'report-001',
+        title: '测试报告',
+        sections: [{ heading: '风险摘要', body: '测试内容', evidenceIds: ['ev-1', 'ev-2'] }],
+        evidenceIds: [],
+        qualityIssues: [],
+        createdAt: '2025-01-01T00:00:00Z',
+      },
+    });
+    renderPage('001');
+    fireEvent.click(screen.getByRole('button', { name: '展开证据详情' }));
+
+    const chapter = within(document.getElementById('section-001')!);
+    const row = chapter.getByText('wx_****abc', { selector: 'mark' }).closest('tr')!;
+    expect(row).toHaveTextContent('先加 wx_****abc…');
+    expect(row).toHaveTextContent('账号：wx_****abc');
+    expect(row).toHaveTextContent('原文摘录');
+    expect(row).toHaveTextContent('材料 1');
+
+    const relations = chapter.getByText('实体关系').nextElementSibling!;
+    expect(relations.children).toHaveLength(1);
+    expect(relations).toHaveTextContent('wx_****abc 账号 引流至 群内 群组78%');
+  });
+
   it('does not render evidence block when section has no evidenceIds', () => {
     setStore({
       cleanIntels: [],
@@ -947,7 +1067,7 @@ describe('ReportPage', () => {
     expect(screen.queryByText(/证据原文片段1/)).toBeNull();
   });
 
-  it('displays createdAt in zh-CN format when report has createdAt', () => {
+  it('displays createdAt in the same format as every other page when report has createdAt', () => {
     setStore({
       cleanIntels: [],
       entities: [],
@@ -966,10 +1086,10 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    expect(screen.getByText(/2025\/6\/15/)).toBeInTheDocument();
+    expect(screen.getByText(/^2025-06-15 \d{2}:\d{2}$/)).toBeInTheDocument();
   });
 
-  it('renders info issue with info Alert type', () => {
+  it('shows an info issue as a hint, not as a failed check', () => {
     setStore({
       cleanIntels: [],
       entities: [],
@@ -990,11 +1110,9 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    const infoAlerts = document.querySelectorAll('.ant-alert-info');
-    const hasInfoMessage = Array.from(infoAlerts).some(
-      (el) => el.textContent?.includes('脱敏检查通过'),
-    );
-    expect(hasInfoMessage).toBe(true);
+    const issue = screen.getByText('脱敏检查通过').closest('li')!;
+    expect(within(issue).getByText('提示')).toBeInTheDocument();
+    expect(issue.querySelector('.wb-qc')).toBeNull();
   });
 
   it('renders section-level quality badge when issue has sectionId', () => {
@@ -1020,10 +1138,16 @@ describe('ReportPage', () => {
       qualityIssues: [],
     });
     renderPage('001');
-    const sensitiveLeakBadges = screen
-      .getAllByText(/敏感泄漏/)
-      .filter((element) => element.className.includes('ant-tag'));
-    expect(sensitiveLeakBadges).toHaveLength(1);
+    const chapter = within(document.getElementById('section-001')!);
+    expect(chapter.getAllByText('敏感泄漏')).toHaveLength(1);
+    expect(chapter.getByText('含未脱敏手机号', { exact: false })).toBeInTheDocument();
+
+    // 质检列表里的「看章节 01」跳到同一章
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    fireEvent.click(screen.getByRole('button', { name: '看章节 01' }));
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('section-001'));
+    expect(screen.getByLabelText('报告章节标题：章节 01 · 风险分析')).toHaveFocus();
   });
 
   it('shows not found when route id does not match the current report id', () => {
@@ -1088,6 +1212,49 @@ describe('ReportPage', () => {
 
     // scrollIntoView was called on the matching section
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    // and the entity's original text is already open
+    expect(screen.getByRole('region', { name: '原文' })).toHaveTextContent(/证据1.*证据2.*user\*\*\*/s);
+  });
+
+  it('goes to the chapter of the message, not to the overview that cites everything', () => {
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+    const sections = [
+      { heading: '风险摘要', body: '总述。', evidenceIds: ['ev-1', 'ev-2', 'ev-3'] },
+      ...[1, 2, 3].map((n) => ({ heading: `情报 ri-${n} 明细`, body: `第 ${n} 条。`, evidenceIds: [`ev-${n}`] })),
+    ];
+    setStore({ ...SAMPLE, report: { ...SAMPLE.report!, sections } });
+    renderPageWithHash('rpt-1', '#entity-e-4');
+
+    expect(scrollIntoViewMock.mock.contexts[0]).toBe(document.getElementById('section-003'));
+  });
+
+  it('scrolls to the section named by #section-XXX', () => {
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+    setStore({
+      cleanIntels: [],
+      entities: [],
+      relations: [],
+      riskFindings: [],
+      evidenceItems: [],
+      agentSteps: [],
+      report: {
+        id: 'report-001',
+        title: '测试报告',
+        sections: [
+          { heading: '情报概要', body: '第一段。', evidenceIds: [] },
+          { heading: '风险分析', body: '第二段。', evidenceIds: [] },
+        ],
+        evidenceIds: [],
+        qualityIssues: [],
+        createdAt: '2025-01-01T00:00:00Z',
+      },
+    });
+
+    renderPageWithHash('report-001', '#section-002');
+
+    expect(scrollIntoViewMock.mock.contexts[0]).toBe(document.getElementById('section-002'));
   });
 
   it('does not crash when entity exists but has no matching section', () => {
@@ -1243,7 +1410,7 @@ describe('ReportPage', () => {
     renderPage('report-001');
 
     // Section-level warning alert shown, not per-sentence red highlights
-    expect(screen.getByText('章节级问题提示')).toBeInTheDocument();
+    expect(within(document.getElementById('section-001')!).getByText(/本章节存在无证据支撑的论断/)).toBeInTheDocument();
     // Body text still renders normally
     expect(screen.getByText(/该账号涉嫌诈骗/)).toBeInTheDocument();
   });
@@ -1274,7 +1441,7 @@ describe('ReportPage', () => {
     renderPage('report-001');
 
     // No section-level no_evidence alert
-    expect(screen.queryByText('章节级问题提示')).toBeNull();
+    expect(screen.queryByText(/本章节存在无证据支撑的论断/)).toBeNull();
     // Body text still renders normally
     expect(screen.getByText(/该账号涉嫌诈骗/)).toBeInTheDocument();
   });
@@ -1301,7 +1468,7 @@ describe('ReportPage', () => {
     });
     renderPage('001');
 
-    expect(screen.getByLabelText('导出 Markdown')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '导出 Markdown' })).toBeInTheDocument();
   });
 
   it('passes route-state review decisions into markdown export', () => {
@@ -1355,7 +1522,7 @@ describe('ReportPage', () => {
       ],
     });
 
-    fireEvent.click(screen.getByLabelText('导出 Markdown'));
+    fireEvent.click(screen.getByRole('button', { name: '导出 Markdown' }));
 
     expect(toMarkdownSpy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1388,14 +1555,14 @@ describe('ReportPage', () => {
     });
     renderPage('001');
 
-    expect(screen.getByLabelText('导出 PDF')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /导出 PDF/ })).toBeInTheDocument();
   });
 
   it('does not render export buttons when no report', () => {
     renderPage('001');
 
-    expect(screen.queryByLabelText('导出 Markdown')).toBeNull();
-    expect(screen.queryByLabelText('导出 PDF')).toBeNull();
+    expect(screen.queryByRole('button', { name: '导出 Markdown' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /导出 PDF/ })).toBeNull();
   });
 
   it('does not render export buttons when report is null', () => {
@@ -1411,11 +1578,11 @@ describe('ReportPage', () => {
     });
     renderPage('001');
 
-    expect(screen.queryByLabelText('导出 Markdown')).toBeNull();
-    expect(screen.queryByLabelText('导出 PDF')).toBeNull();
+    expect(screen.queryByRole('button', { name: '导出 Markdown' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /导出 PDF/ })).toBeNull();
   });
 
-  it('shows success toast when exporting Markdown', () => {
+  it('answers a Markdown export on the button and in the live region, without a toast', () => {
     vi.stubGlobal('URL', {
       ...URL,
       createObjectURL: vi.fn(() => 'blob:report'),
@@ -1440,9 +1607,35 @@ describe('ReportPage', () => {
     });
     renderPage('001');
 
-    fireEvent.click(screen.getByLabelText('导出 Markdown'));
+    const button = screen.getByRole('button', { name: '导出 Markdown' });
+    expect(button.querySelector('.wb-tick')).toBeNull();
+    fireEvent.click(button);
 
-    expect(mockMessageSuccess).toHaveBeenCalledWith('Markdown 报告已导出');
+    expect(mockMessageSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText('Markdown 报告已导出').closest('[aria-live]')).toHaveClass('visually-hidden');
+    expect(button.querySelectorAll('.wb-tick')).toHaveLength(1);
+  });
+
+  it('draws one tick however often Markdown is exported, and takes it away again', () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:report'), revokeObjectURL: vi.fn() });
+      setStore({
+        cleanIntels: [], entities: [], relations: [], riskFindings: [], evidenceItems: [], agentSteps: [], qualityIssues: [],
+        report: { id: 'report-001', title: '测试报告', sections: [], evidenceIds: [], qualityIssues: [], createdAt: '2025-01-01T00:00:00Z' },
+      });
+      renderPage('001');
+      const button = screen.getByRole('button', { name: '导出 Markdown' });
+      fireEvent.click(button);
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(button);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(button.querySelectorAll('.wb-tick')).toHaveLength(1);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(button.querySelector('.wb-tick')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows success toast when exporting PDF', () => {
@@ -1479,7 +1672,7 @@ describe('ReportPage', () => {
     });
     renderPage('001');
 
-    fireEvent.click(screen.getByLabelText('导出 PDF'));
+    fireEvent.click(screen.getByRole('button', { name: /导出 PDF/ }));
 
     expect(mockMessageSuccess).toHaveBeenCalledWith('正在打开打印窗口，请选择"另存为 PDF"完成导出');
   });

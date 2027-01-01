@@ -1,11 +1,14 @@
 import type {
+  CleanIntel,
   Entity,
   EntityType,
   EvidenceItem,
   RiskFinding,
   RiskLevel,
 } from '../../../../contracts/generated/types';
-import { ENTITY_TYPE_LABELS } from '../../components/RelationGraph/graphConfig';
+import { entityRisks, LEVEL_RANK } from '../../components/RelationGraph/model';
+import { sourceNumber } from '../../components/SourceStrip/quotes';
+import { ENTITY_TYPE_LABELS } from '../../constants/entities';
 import { RISK_LEVEL_META, RISK_TYPE_META } from '../../constants/colors';
 
 export type DisposalPriority = 'high' | 'medium' | 'low';
@@ -22,17 +25,19 @@ export interface DisposalPlanItem {
 }
 
 export interface BuildDisposalPlanInput {
+  /** 用来按材料先后排，不传就只按风险和置信度排 */
+  cleanIntels?: CleanIntel[];
   entities: Entity[];
   evidenceItems: EvidenceItem[];
   riskFindings: RiskFinding[];
 }
 
+/** 黑话不在里面：要么词库里已经有，要么后端已经把它放进候选区，没有要人做的事 */
 const ACTIONABLE_ENTITY_TYPES = new Set<EntityType>([
   'account',
   'contact',
   'link',
   'group',
-  'slang',
   'tool',
 ]);
 
@@ -89,13 +94,6 @@ function actionForEntity(entity: Entity): Pick<DisposalPlanItem, 'action' | 'pri
       reason: '群组是多线索汇聚节点，适合关联账号、话术和入口做二次研判。',
     };
   }
-  if (entity.type === 'slang') {
-    return {
-      priority: 'low',
-      action: '沉淀黑话到词库候选区',
-      reason: '黑话和话术指纹可进入候选区，由人工 review 后再进入主词库，避免噪声污染。',
-    };
-  }
   if (entity.type === 'tool') {
     return {
       priority: 'medium',
@@ -117,15 +115,32 @@ export function priorityLabel(priority: DisposalPriority): string {
   return '低优先级';
 }
 
-export function priorityTagColor(priority: DisposalPriority): string {
-  if (priority === 'high') return 'red';
-  if (priority === 'medium') return 'gold';
-  return 'blue';
+/** 同一个动作、同一个理由的对象并成一组，动作和理由只写一遍。组的顺序不变。 */
+export function groupByAction(items: DisposalPlanItem[]): DisposalPlanItem[][] {
+  const groups = new Map<string, DisposalPlanItem[]>();
+  for (const item of items) {
+    const key = `${item.priority}|${item.action}|${item.reason}`;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups.values()];
 }
 
+/**
+ * 全部处置项，最要紧的在前：先看优先级，再看牵连到的风险等级和置信度，都一样就按材料先后。
+ * 后端每次给的编号都是随机的，不能拿来排序。
+ */
 export function buildDisposalPlan(input: BuildDisposalPlanInput): DisposalPlanItem[] {
   const items: DisposalPlanItem[] = [];
+  const ranks = new Map<string, number[]>();
   const actionableRiskEvidenceIds = new Set<string>();
+  const risks = entityRisks(input);
+  const sourceOf = new Map(input.evidenceItems.map((item) => [item.id, sourceNumber({ cleanIntels: input.cleanIntels ?? [] }, item.sourceIntelId)]));
+  /** 数字小的排前面 */
+  const rankOf = (level: RiskLevel | undefined, confidence: number, evidenceIds: string[]) => [
+    -(level ? LEVEL_RANK[level] ?? 0 : 0),
+    -confidence,
+    Math.min(...evidenceIds.map((id) => sourceOf.get(id) || Infinity)),
+  ];
 
   for (const risk of input.riskFindings) {
     if (risk.confidence == null) continue;
@@ -146,6 +161,7 @@ export function buildDisposalPlan(input: BuildDisposalPlanInput): DisposalPlanIt
       reason: '风险研判已绑定证据，应先确认关键证据是否充分，再决定封禁、监控或降级观察。',
       evidenceIds: riskEvidenceIds,
     });
+    ranks.set(`risk-${risk.id}`, rankOf(risk.riskLevel, risk.confidence, riskEvidenceIds));
   }
 
   for (const entity of input.entities) {
@@ -165,6 +181,7 @@ export function buildDisposalPlan(input: BuildDisposalPlanInput): DisposalPlanIt
       evidenceIds: linkedRiskEvidenceIds,
       ...action,
     });
+    ranks.set(`entity-${entity.id}`, rankOf(risks.get(entity.id), entity.confidence, entityEvidenceIds));
   }
 
   if (items.length === 0) {
@@ -183,13 +200,9 @@ export function buildDisposalPlan(input: BuildDisposalPlanInput): DisposalPlanIt
     ];
   }
 
-  return items
-    .sort((a, b) => {
-      const priorityDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
-      if (priorityDiff !== 0) return priorityDiff;
-      const targetDiff = TARGET_RANK[a.targetType] - TARGET_RANK[b.targetType];
-      if (targetDiff !== 0) return targetDiff;
-      return a.id.localeCompare(b.id);
-    })
-    .slice(0, 6);
+  return items.sort((a, b) => {
+    const [left, right] = [a, b].map((item) => [PRIORITY_RANK[item.priority], TARGET_RANK[item.targetType], ...ranks.get(item.id)!]);
+    const at = left.findIndex((value, i) => value !== right[i]);
+    return at >= 0 ? left[at] - right[at] : a.targetLabel.localeCompare(b.targetLabel, 'zh-CN');
+  });
 }

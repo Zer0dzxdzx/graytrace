@@ -142,6 +142,19 @@ function renderPageWithHash(hash: string) {
   );
 }
 
+/** 放进一份结果，再打开看板 */
+function show(result: AnalysisRunResult, hash = '') {
+  useAnalysisStore.getState().setResult([{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }], result);
+  return hash ? renderPageWithHash(hash) : renderPage();
+}
+
+const table = () => document.getElementById('risk-entity-table')!;
+const rows = () => within(table()).getAllByRole('row').slice(1);
+const names = () => rows().map((row) => within(row).getByRole('button').textContent);
+const strip = () => screen.getByRole('region', { name: '原文' });
+const pickInTable = (name: string) => fireEvent.click(within(table()).getByRole('button', { name }));
+const section = (name: string | RegExp) => screen.getByRole('heading', { name }).closest('section')!;
+
 function LocationProbe() {
   const location = useLocation();
   return <span data-testid="location-path">{location.pathname}</span>;
@@ -200,9 +213,9 @@ describe('DashboardPage', () => {
   it('shows empty state alert when store has no data', () => {
     renderPage();
     expect(screen.getByText('暂无分析数据')).toBeInTheDocument();
-    expect(screen.getByText(/可以先载入内置 Demo 数据快速查看看板效果/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '载入 Demo 数据' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '前往导入页' })).toHaveAttribute('href', '/import');
+    expect(screen.getByText(/可以先跑一遍内置样例，看看看板的效果/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '跑一遍样例' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '前往情报导入' })).toHaveAttribute('href', '/import');
   });
 
   it('keeps lexicon review reachable from the empty dashboard state', async () => {
@@ -222,14 +235,14 @@ describe('DashboardPage', () => {
     await waitFor(() => {
       expect(screen.getByText('黑话词库审核')).toBeInTheDocument();
     });
-    expect(screen.getByText('暂无待审候选词，请运行分析后查看')).toBeInTheDocument();
+    expect(screen.getByText(/^暂无待审候选词。/)).toBeInTheDocument();
   });
 
   it('loads demo analysis from the empty dashboard state', async () => {
     mockRunAnalysis.mockResolvedValueOnce(mockResult);
     renderPageWithRoutes();
 
-    fireEvent.click(screen.getByRole('button', { name: '载入 Demo 数据' }));
+    fireEvent.click(screen.getByRole('button', { name: '跑一遍样例' }));
 
     await waitFor(() => {
       expect(mockRunAnalysis).toHaveBeenCalledWith(
@@ -248,10 +261,10 @@ describe('DashboardPage', () => {
   });
 
   it('shows an error state when demo analysis fails from the empty dashboard state', async () => {
-    mockRunAnalysis.mockRejectedValueOnce(new Error('Demo 分析失败'));
+    mockRunAnalysis.mockRejectedValueOnce(new Error('样例分析失败'));
     renderPageWithRoutes();
 
-    fireEvent.click(screen.getByRole('button', { name: '载入 Demo 数据' }));
+    fireEvent.click(screen.getByRole('button', { name: '跑一遍样例' }));
 
     await waitFor(() => {
       expect(mockRunAnalysis).toHaveBeenCalledWith(
@@ -263,134 +276,96 @@ describe('DashboardPage', () => {
         ]),
       );
     });
-    expect(useAnalysisStore.getState().error).toBe('Demo 分析失败');
+    expect(useAnalysisStore.getState().error).toBe('样例分析失败');
     expect(screen.getByText('分析失败')).toBeInTheDocument();
-    expect(screen.getByText('Demo 分析失败')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '返回导入页' })).toHaveAttribute('href', '/import');
+    expect(screen.getByText('样例分析失败')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '返回情报导入' })).toHaveAttribute('href', '/import');
     expect(screen.getByTestId('location-path')).toHaveTextContent('/dashboard');
   });
 
-  it('renders 4 KPI cards when store has data', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('shows the four figures of the result beside the title', () => {
+    show(mockResult);
 
-    // KPI card values are rendered in <h2>
-    const headings = document.querySelectorAll('h2');
-    const headingTexts = Array.from(headings).map((h) => h.textContent);
-    expect(headingTexts).toEqual(['3', '2', '2', '2']);
-
-    // AgentTimeline step numbers exist
-    const twos = screen.getAllByText('2');
-    expect(twos.length).toBeGreaterThanOrEqual(2);
-    const ones = screen.getAllByText('1');
-    expect(ones.length).toBeGreaterThanOrEqual(2);
+    const header = screen.getByRole('heading', { level: 1, name: '分析看板' }).closest('header')!;
+    expect(header).toHaveTextContent('3个实体');
+    expect(header).toHaveTextContent('1条关系');
+    expect(header).toHaveTextContent('2条风险结论，1 高危 1 中危');
+    expect(header).toHaveTextContent('2个高危实体');
   });
 
-  it('explains the hybrid Agent pipeline instead of implying every step is LLM-only', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('says how each step was done instead of implying every step is LLM-only', () => {
+    show({
+      ...mockResult,
+      agentSteps: (['compliance_clean', 'classify_extract', 'cluster_link', 'report_qa'] as const)
+        .map((agentName) => ({ ...mockResult.agentSteps[0], id: agentName, agentName })),
+    });
 
-    expect(screen.getByText('混合式 Agent pipeline')).toBeInTheDocument();
-    expect(screen.getByText('规则安全层')).toBeInTheDocument();
-    expect(screen.getByText('词库抽取')).toBeInTheDocument();
-    expect(screen.getByText('图谱证据绑定')).toBeInTheDocument();
-    expect(screen.getByText('LLM 研判报告')).toBeInTheDocument();
+    const steps = within(section(/用时/)).getAllByRole('listitem').map((item) => item.textContent);
+    expect(steps[0]).toContain('合规清洗不调大模型');
+    expect(steps[1]).toContain('分类抽取规则和词库，大模型可选');
+    expect(steps[2]).toContain('关系绑定不调大模型');
+    expect(steps[3]).toContain('研判质检大模型写，规则核对');
   });
 
-  it('renders KPI cards in a single flex row', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
+  it('lists every risk finding, the most serious first, and shows its original sentence when clicked', () => {
+    show(mockResultWithReport);
 
-    renderPage();
+    const list = screen.getByRole('list', { name: '2 条风险结论' });
+    const items = within(list).getAllByRole('button');
+    expect(items.map((item) => item.textContent)).toEqual(['高危诈骗引流 材料 190%', '中危其他 材料 270%']);
+    expect(items[0]).toHaveAttribute('aria-pressed', 'true');
 
-    expect(screen.getAllByText('实体总数').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('风险发现')).toBeInTheDocument();
-    expect(screen.getByText('Agent 执行')).toBeInTheDocument();
-    expect(screen.getByText('高危实体')).toBeInTheDocument();
+    fireEvent.click(items[1]);
+    expect(items[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(strip()).toHaveTextContent('材料 2');
+    expect(strip()).toHaveTextContent('plain text');
+    expect(strip()).toHaveTextContent('其他，中危，70%。');
   });
 
-  it('frames the value guide as an internal investigation path', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-
-    renderPage();
+  it('frames the page as an investigation, without demo talk', () => {
+    show(mockResultWithReport);
 
     expect(screen.queryByText('演示看点')).not.toBeInTheDocument();
-    expect(screen.getByText('研判路径')).toBeInTheDocument();
-    expect(screen.getByText('高危实体核查')).toBeInTheDocument();
-    expect(screen.getByText('证据链回溯')).toBeInTheDocument();
-    expect(screen.getByText('处置闭环')).toBeInTheDocument();
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(headings).toEqual(expect.arrayContaining(['2 条风险结论', '先查这 2 个高危实体', '实体表', '风险类型分布', '证据数量', '词库审核']));
   });
 
-  it('shows an explicit next-step disposal guide after analysis completes', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
+  it('offers the next steps after analysis completes', () => {
+    show(mockResultWithReport);
 
-    renderPage();
-
-    const guide = screen.getByLabelText('下一步处置');
-    expect(within(guide).getByText('下一步处置')).toBeInTheDocument();
-    expect(within(guide).getByText('查看高危实体')).toBeInTheDocument();
-    expect(within(guide).getByText('保存案件')).toBeInTheDocument();
-    expect(within(guide).getByText('进入复核')).toBeInTheDocument();
-    expect(within(guide).getByText('导出报告')).toBeInTheDocument();
-    expect(within(guide).getByRole('button', { name: '保存为案件' })).toBeInTheDocument();
-    expect(within(guide).getByRole('button', { name: '查看报告' })).toBeInTheDocument();
+    const side = screen.getByRole('complementary', { name: '结论与下一步' });
+    expect(within(side).getByRole('button', { name: '保存为案件' })).toBeInTheDocument();
+    expect(within(side).getByRole('link', { name: '查看报告' })).toBeInTheDocument();
+    expect(within(side).getByRole('list', { name: '高危实体' })).toBeInTheDocument();
+    const pager = screen.getByRole('navigation', { name: '上一步与下一步' });
+    expect(within(pager).getByRole('link', { name: '上一步：关系绑定' })).toHaveAttribute('href', '/link');
+    expect(within(pager).getByRole('link', { name: '下一步：研判报告' })).toHaveAttribute('href', '/report/rpt-001');
   });
 
-  it('separates unique evidence count from evidence reference count', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
+  it('offers to upload more, and no report link, when there is no report', () => {
+    show(mockResult);
 
-    renderPage();
+    expect(screen.getByRole('link', { name: '上传更多情报' })).toHaveAttribute('href', '/import');
+    expect(screen.queryByRole('link', { name: /报告/ })).toBeNull();
+  });
 
-    const evidencePanel = screen.getByText('证据链回溯').closest('.insight-panel');
-    expect(evidencePanel).not.toBeNull();
-    expect(evidencePanel as HTMLElement).toHaveTextContent('唯一证据数');
-    expect(evidencePanel as HTMLElement).toHaveTextContent('2');
-    expect(evidencePanel as HTMLElement).toHaveTextContent('证据引用次数');
-    expect(evidencePanel as HTMLElement).toHaveTextContent('3');
+  it('separates the evidence that was kept from what the report and its chapters cite', () => {
+    const { unmount } = show({ ...mockResultWithReport, report: { ...mockResultWithReport.report!, sections: mockResultWithReport.report!.sections.slice(0, 1) } });
+
+    expect(section('证据数量')).toHaveTextContent(`留下的证据${mockResult.evidenceItems.length} 条`);
+    expect(section('证据数量')).toHaveTextContent('报告引用的证据2 条');
+    expect(section('证据数量')).toHaveTextContent('写进各章的证据1 条');
+    unmount();
+    show(mockResult);
+    expect(section('证据数量')).not.toHaveTextContent('报告');
   });
 
   it('links to the defense artifact when a report exists', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-    renderPage();
+    show(mockResultWithReport);
 
-    expect(screen.getByRole('link', { name: /查看对抗方案/ })).toHaveAttribute(
-      'href',
-      '/report/rpt-001',
-    );
+    expect(screen.getByRole('link', { name: '查看报告' })).toHaveAttribute('href', '/report/rpt-001');
+    pickInTable('纯C源');
+    expect(screen.getByRole('link', { name: '在报告中查看' })).toHaveAttribute('href', '/report/rpt-001#entity-e-2');
   });
 
   it('saves the current analysis as a local case', async () => {
@@ -427,7 +402,7 @@ describe('DashboardPage', () => {
         expect.objectContaining({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: expect.stringContaining('"analysisSnapshot"'),
+          body: expect.stringMatching(/"title":"分析案件 \d{4}-\d{2}-\d{2} \d{2}:\d{2}".*"analysisSnapshot"/),
         }),
       );
     });
@@ -464,12 +439,11 @@ describe('DashboardPage', () => {
 
     renderPageWithRoutes();
 
-    const topSave = screen.getByRole('button', { name: '保存为案件' });
-    const bottomSave = screen.getByRole('button', { name: '底部保存为案件' });
+    const save = screen.getByRole('button', { name: '保存为案件' });
 
     await act(async () => {
-      fireEvent.click(topSave);
-      fireEvent.click(bottomSave);
+      fireEvent.click(save);
+      fireEvent.click(save);
     });
 
     await waitFor(() => {
@@ -481,224 +455,142 @@ describe('DashboardPage', () => {
     expect(postCount).toBe(1);
   });
 
+  it('says why saving failed and lets the user try again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('连接失败'); }));
+    show(mockResultWithReport);
+
+    fireEvent.click(screen.getByRole('button', { name: '保存为案件' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('案件保存失败');
+    expect(screen.getByRole('button', { name: '保存为案件' })).toBeEnabled();
+  });
+
   it('counts high-risk entities from evidence-linked entity risk levels', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+    show(mockResult);
 
-    const highRiskCard = screen.getByText('高危实体').closest('.kpi-card--warning');
-
-    expect(highRiskCard).not.toBeNull();
-    expect(
-      within(highRiskCard as HTMLElement).getByRole('heading', { level: 2 }),
-    ).toHaveTextContent('2');
-    expect(within(highRiskCard as HTMLElement).getByText('按证据关联实体计')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: '高危实体' });
+    expect(within(list).getAllByRole('button').map((item) => item.textContent)).toEqual(['user***@example.com 账号92%', '纯C源 黑话88%']);
+    expect(screen.getByRole('heading', { name: '先查这 2 个高危实体' })).toBeInTheDocument();
   });
 
-  it('surfaces a compact high-risk entity summary before the full entity table', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('shows the original sentence of a high-risk entity when it is clicked', () => {
+    show(mockResult);
 
-    const summary = screen.getByLabelText('高危实体摘要');
-    const fullTableTitle = screen.getByText('风险实体分析表');
+    fireEvent.click(within(screen.getByRole('list', { name: '高危实体' })).getByRole('button', { name: /纯C源/ }));
 
-    expect(summary).toHaveTextContent('高危实体 Top 3');
-    expect(within(summary).getByText('user***@example.com')).toBeInTheDocument();
-    expect(within(summary).getByText('纯C源')).toBeInTheDocument();
-    expect(within(summary).getByRole('button', { name: '查看完整实体表' })).toBeInTheDocument();
-    expect(summary.compareDocumentPosition(fullTableTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip()).toHaveTextContent('材料 1');
+    expect(strip()).toHaveTextContent('cleaned text ****');
+    expect(useGraphStore.getState().selectedEntityId).toBe('e-2');
   });
 
-  it('keeps deep analysis and graph before the full entity table, with case actions at the bottom', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-    renderPage();
+  it('keeps the graph before the original sentence, the full entity table and the pager', () => {
+    show(mockResultWithReport);
 
-    // Layout intent: high-value visuals (deep analysis, graph) come before the
-    // exhaustive entity table; the case-actions bar closes out the page below it.
-    const fullTableTitle = screen.getByText('风险实体分析表');
-    expect(screen.getByText('风险深度分析').compareDocumentPosition(fullTableTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText('关系图谱').compareDocumentPosition(fullTableTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByLabelText('看板操作').compareDocumentPosition(fullTableTitle) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    const order = [screen.getByTestId('relation-graph-mock'), strip(), table(), screen.getByRole('navigation', { name: '上一步与下一步' })];
+    for (const [i, element] of order.slice(1).entries()) {
+      expect(order[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
-  it('scrolls the full-table shortcut to the table area instead of the summary card top', () => {
+  it('scrolls the full-table shortcut to the table area instead of the summary top', () => {
     const scrollIntoViewMock = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoViewMock;
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+    show(mockResult);
 
-    const summary = screen.getByLabelText('高危实体摘要');
+    const summary = section('先查这 2 个高危实体');
     fireEvent.click(within(summary).getByRole('button', { name: '查看完整实体表' }));
 
-    const scrollTarget = document.getElementById('risk-entity-table');
-    expect(scrollTarget).not.toBeNull();
-    expect(scrollTarget).not.toContainElement(summary);
+    expect(table()).not.toBeNull();
+    expect(table()).not.toContainElement(summary);
     expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
-    expect(scrollIntoViewMock.mock.contexts[0]).toBe(scrollTarget);
+    expect(scrollIntoViewMock.mock.contexts[0]).toBe(table());
   });
 
   it('uses the highest linked evidence risk level for multi-evidence entities', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        {
-          ...mockResult,
-          entities: [
-            {
-              id: 'e-multi',
-              type: 'account' as const,
-              valueMasked: 'acct_****_demo',
-              confidence: 0.91,
-              evidenceIds: ['ev-medium', 'ev-high'],
-            },
-          ],
-          riskFindings: [
-            {
-              id: 'rf-medium',
-              riskType: 'other' as const,
-              riskLevel: 'medium' as const,
-              confidence: 0.7,
-              evidenceIds: ['ev-medium'],
-            },
-            {
-              id: 'rf-high',
-              riskType: 'fraud_traffic' as const,
-              riskLevel: 'high' as const,
-              confidence: 0.9,
-              evidenceIds: ['ev-high'],
-            },
-          ],
-        },
-      );
-    renderPage();
+    show({
+      ...mockResult,
+      entities: [{ id: 'e-multi', type: 'account', valueMasked: 'acct_****_demo', confidence: 0.91, evidenceIds: ['ev-medium', 'ev-high'] }],
+      relations: [],
+      riskFindings: [
+        { id: 'rf-medium', riskType: 'other', riskLevel: 'medium', confidence: 0.7, evidenceIds: ['ev-medium'] },
+        { id: 'rf-high', riskType: 'fraud_traffic', riskLevel: 'high', confidence: 0.9, evidenceIds: ['ev-high'] },
+      ],
+    });
 
-    const highRiskCard = screen.getByText('高危实体').closest('.kpi-card--warning');
-
-    expect(highRiskCard).not.toBeNull();
-    expect(
-      within(highRiskCard as HTMLElement).getByRole('heading', { level: 2 }),
-    ).toHaveTextContent('1');
-    expect(screen.getAllByText('高危').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: '先查这 1 个高危实体' })).toBeInTheDocument();
+    expect(within(rows()[0]).getByText('高危')).toBeInTheDocument();
   });
 
-  it('renders entity Table when store has data', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('renders every entity in the table, the highest risk first', () => {
+    show(mockResult);
 
-    expect(screen.getAllByText('user***@example.com').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('纯C源').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Telegram')).toBeInTheDocument();
+    expect(names()).toEqual(['user***@example.com', '纯C源', 'Telegram']);
   });
 
-  it('renders official feature signal labels for slang and account entities', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('orders entities of the same risk by confidence, not by how many relations they have', () => {
+    show({
+      ...mockResult,
+      entities: mockResult.entities.map((entity) => (entity.id === 'e-2' ? { ...entity, confidence: 0.99 } : entity)),
+      relations: [{ ...mockResult.relations[0], sourceEntityId: 'e-1', targetEntityId: 'e-3' }],
+    });
 
-    expect(screen.getByRole('columnheader', { name: '标识特征' })).toBeInTheDocument();
-    expect(screen.getByText('话术指纹')).toBeInTheDocument();
-    expect(screen.getByText('账号模式')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(
-        '标识特征：话术指纹，黑话、固定话术或变体表达（标识特征覆盖·话术指纹），可用于识别相似引流脚本。',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(
-        '标识特征：账号模式，账号前缀/格式特征（标识特征覆盖·账号模式，如 wx_/tg_/6228...），可用于识别复用资产。',
-      ),
-    ).toBeInTheDocument();
+    expect(names()).toEqual(['纯C源', 'user***@example.com', 'Telegram']);
+    const high = within(screen.getByRole('list', { name: '高危实体' })).getAllByRole('button');
+    expect(high.map((item) => item.textContent)).toEqual([expect.stringContaining('纯C源'), expect.stringContaining('user***@example.com')]);
   });
 
-  it('renders contact entities as account pattern feature signals', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        {
-          ...mockResult,
-          entities: [
-            {
-              id: 'e-contact',
-              type: 'contact' as const,
-              valueMasked: '****',
-              confidence: 0.84,
-              evidenceIds: ['ev-1'],
-            },
-          ],
-        },
-      );
-    renderPage();
+  it('sorts the table by a column and turns the order around on the second click', () => {
+    show(mockResult);
 
-    expect(screen.getByText('账号模式')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(
-        '标识特征：账号模式，联系方式或账号格式特征（标识特征覆盖·账号模式），可用于识别复用资产。',
-      ),
-    ).toBeInTheDocument();
+    const header = within(table()).getByRole('columnheader', { name: '置信度' });
+    fireEvent.click(within(header).getByRole('button'));
+    expect(names()).toEqual(['Telegram', 'user***@example.com', '纯C源']);
+    expect(header).toHaveAttribute('aria-sort', 'descending');
+    fireEvent.click(within(header).getByRole('button'));
+    expect(names()).toEqual(['纯C源', 'user***@example.com', 'Telegram']);
+    expect(header).toHaveAttribute('aria-sort', 'ascending');
   });
 
-  it('renders link feature signal labels for link entities', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        {
-          ...mockResult,
-          entities: [
-            ...mockResult.entities,
-            {
-              id: 'e-link',
-              type: 'link' as const,
-              valueMasked: 'https://example.com/<hash>',
-              confidence: 0.86,
-              evidenceIds: ['ev-1'],
-            },
-          ],
-        },
-      );
-    renderPage();
+  it('filters the table by risk, relations and name, and can clear the filters', () => {
+    show(mockResult);
 
-    expect(screen.getByText('链接模式')).toBeInTheDocument();
+    fireEvent.click(within(table()).getByRole('button', { name: '高危 2' }));
+    expect(names()).toEqual(['user***@example.com', '纯C源']);
+    fireEvent.click(within(table()).getByRole('button', { name: '没有关系 1' }));
+    expect(names()).toEqual(['Telegram']);
+    fireEvent.change(screen.getByLabelText('搜索实体表'), { target: { value: 'user' } });
+    expect(within(table()).getByText('没有符合条件的实体。')).toBeInTheDocument();
+    fireEvent.click(within(table()).getByRole('button', { name: '清除筛选' }));
+    expect(names()).toHaveLength(3);
+  });
+
+  it('shows the first eight entities of a long table until asked for all', () => {
+    show({ ...mockResult, entities: Array.from({ length: 12 }, (_, i) => ({ ...mockResult.entities[0], id: `e-${i + 1}` })) });
+
+    expect(rows()).toHaveLength(8);
+    fireEvent.click(within(table()).getByRole('button', { name: '显示全部 12 个' }));
+    expect(rows()).toHaveLength(12);
+  });
+
+  it('says so when the material gave no entities', () => {
+    show({ ...mockResult, entities: [], relations: [], riskFindings: [] });
+
+    expect(within(table()).getByText('这批材料没有抽出实体。')).toBeInTheDocument();
+    expect(screen.getByText('没有高危实体。')).toBeInTheDocument();
+    expect(screen.getByText('这批材料没有得出风险结论。')).toBeInTheDocument();
+  });
+
+  it('says in one plain sentence why a phrase or an account is worth watching', () => {
+    show(mockResult);
+
+    pickInTable('纯C源');
+    expect(strip()).toHaveTextContent('同样的说法在别的材料里再出现，可能是同一套话术。');
+    pickInTable('user***@example.com');
+    expect(strip()).toHaveTextContent('同一个账号在别的材料里再出现，多半是同一伙人在用。');
   });
 
   it('does not render unbacked entity status labels', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+    show(mockResult);
 
     expect(screen.queryByText('状态')).not.toBeInTheDocument();
     expect(screen.queryByText('分析中')).not.toBeInTheDocument();
@@ -706,141 +598,109 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('已确认')).not.toBeInTheDocument();
   });
 
-  it('renders evidence source count in entity table', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('says which messages each entity comes from', () => {
+    show({ ...mockResult, entities: [{ ...mockResult.entities[0], evidenceIds: ['ev-1', 'ev-2'] }, { ...mockResult.entities[2], evidenceIds: [] }] });
 
-    expect(screen.getAllByText('证据来源数').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('1').length).toBeGreaterThanOrEqual(1);
+    expect(within(table()).getByRole('columnheader', { name: '出自' })).toBeInTheDocument();
+    expect(within(rows()[0]).getByRole('cell', { name: '材料 1、2' })).toBeInTheDocument();
+    expect(within(rows()[1]).getByRole('cell', { name: '没有出处' })).toBeInTheDocument();
   });
 
-  it('selects graph entity when table detail action is clicked', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('selects the entity for the graph when its table row is clicked', () => {
+    show(mockResult);
 
-    fireEvent.click(screen.getAllByRole('button', { name: /详情/ })[0]);
+    pickInTable('user***@example.com');
 
     expect(useGraphStore.getState().selectedEntityId).toBe('e-1');
+    expect(rows()[0]).toHaveClass('is-picked');
+    expect(vi.mocked(RelationGraph).mock.lastCall![0].view).toMatchObject({ kind: 'entity', id: 'e-1' });
   });
 
   it('renders risk type distribution from real risk findings', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+    show(mockResult);
 
-    expect(screen.getByText('风险类型分布')).toBeInTheDocument();
-    expect(screen.getByText('诈骗引流')).toBeInTheDocument();
-    expect(screen.getByText('其他')).toBeInTheDocument();
+    expect(section('风险类型分布')).toHaveTextContent('诈骗引流');
+    expect(section('风险类型分布')).toHaveTextContent('其他');
   });
 
-  it('renders agent overview from real agent steps only', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('renders the timing from real agent steps only', () => {
+    show(mockResult);
 
-    expect(screen.getAllByText('文本清洗').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('实体抽取').length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText('信息提取')).not.toBeInTheDocument();
-    expect(screen.queryByText('风险识别')).not.toBeInTheDocument();
-    expect(screen.queryByText('报告生成')).not.toBeInTheDocument();
+    const timing = section('用时 320 ms');
+    expect(within(timing).getByText('合规清洗')).toBeInTheDocument();
+    expect(within(timing).getByText('分类抽取')).toBeInTheDocument();
+    expect(within(timing).queryByText('信息提取')).not.toBeInTheDocument();
+    expect(within(timing).queryByText('风险识别')).not.toBeInTheDocument();
+    expect(within(timing).queryByText('报告生成')).not.toBeInTheDocument();
   });
 
-  it('renders agent overview with ring chart and completion stats', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResult,
-      );
-    renderPage();
+  it('shows the time of each step that passed, and says so for screen readers', () => {
+    show(mockResult);
 
-    const overview = document.querySelector('.agent-overview') as HTMLElement;
-    expect(overview).not.toBeNull();
-    // ring chart shows pass rate
-    expect(within(overview).getByText('100%')).toBeInTheDocument();
-    // stat labels are separate from numbers
-    expect(within(overview).getByText('通过')).toBeInTheDocument();
-    expect(within(overview).getByText('失败')).toBeInTheDocument();
-    // agent row labels and descriptions
-    expect(within(overview).getByText('文本清洗')).toBeInTheDocument();
-    expect(within(overview).getByText('脱敏与规范化处理')).toBeInTheDocument();
-    expect(within(overview).getByText('实体抽取')).toBeInTheDocument();
-    // SVG ring chart exists
-    expect(overview.querySelector('svg circle')).not.toBeNull();
-    expect(within(overview).getAllByText('已通过')).toHaveLength(2);
+    const steps = within(section(/用时/)).getAllByRole('listitem');
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toHaveTextContent('120 ms');
+    expect(steps[1]).toHaveTextContent('200 ms');
+    for (const step of steps) expect(within(step).getByText('已通过')).toBeInTheDocument();
+    expect(screen.queryByText(/未通过/)).toBeNull();
   });
 
-  it('keeps agent overview statistics and descriptions clear for mixed statuses', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        {
-          ...mockResult,
-          agentSteps: [
-            mockResult.agentSteps[0],
-            { ...mockResult.agentSteps[1], id: 'as-2', status: 'failed' as const },
-            {
-              ...mockResult.agentSteps[1],
-              id: 'as-3',
-              agentName: 'cluster_link' as const,
-              status: 'running' as const,
-            },
-            {
-              ...mockResult.agentSteps[1],
-              id: 'as-4',
-              agentName: 'report_qa' as const,
-              status: 'pending' as const,
-            },
-          ],
-        },
-      );
-    renderPage();
+  it('keeps the timing clear for mixed statuses', () => {
+    show({
+      ...mockResult,
+      agentSteps: [
+        mockResult.agentSteps[0],
+        { ...mockResult.agentSteps[1], id: 'as-2', status: 'failed' },
+        { ...mockResult.agentSteps[1], id: 'as-3', agentName: 'cluster_link', status: 'running' },
+        { ...mockResult.agentSteps[1], id: 'as-4', agentName: 'report_qa', status: 'pending' },
+      ],
+    });
 
-    const overview = document.querySelector('.agent-overview') as HTMLElement;
-    expect(within(overview).getByText('25%')).toBeInTheDocument();
-    // stat numbers and labels are now separate elements
-    const statNums = overview.querySelectorAll('.agent-overview-kpi__stat-num');
-    const statNumTexts = Array.from(statNums).map((el) => el.textContent);
-    expect(statNumTexts).toContain('1'); // pass count
-    expect(statNumTexts).toContain('1'); // fail count (only one "1" from pass, but fail also has 1)
-    // Verify status labels
-    expect(within(overview).getByText('未通过')).toBeInTheDocument();
-    expect(within(overview).getByText('执行中')).toBeInTheDocument();
-    expect(within(overview).getByText('等待中')).toBeInTheDocument();
-    // descriptions still render
-    expect(within(overview).getByText('实体与风险线索抽取')).toBeInTheDocument();
-    expect(within(overview).queryByText('实体与风险线索完成')).not.toBeInTheDocument();
+    const timing = section(/用时/);
+    const steps = within(timing).getAllByRole('listitem').map((item) => item.textContent);
+    expect(steps[0]).toContain('120 ms');
+    expect(steps[1]).toMatch(/未通过$/);
+    expect(steps[2]).toMatch(/执行中$/);
+    expect(steps[3]).toMatch(/等待中$/);
+    expect(within(timing).getByText('1 步未通过，结果可能不完整。')).toBeInTheDocument();
+  });
+
+  it('shows a step that took less than a millisecond as <1 ms, like the home page', () => {
+    show({ ...mockResult, agentSteps: [{ ...mockResult.agentSteps[0], durationMs: 0 }, mockResult.agentSteps[1]] });
+    expect(within(section('用时 200 ms')).getAllByRole('listitem')[0]).toHaveTextContent('<1 ms');
+  });
+
+  it('leaves the timing out when the result has no step records', () => {
+    show({ ...mockResult, agentSteps: [] });
+    expect(screen.queryByRole('heading', { name: /用时/ })).toBeNull();
+  });
+
+  it('says it is a cache hit when the report took milliseconds, so the time is not taken for a live call', () => {
+    const steps = (durationMs: number) => (['compliance_clean', 'classify_extract', 'cluster_link', 'report_qa'] as const)
+      .map((agentName) => ({ ...mockResult.agentSteps[0], id: agentName, agentName, durationMs }));
+    const { unmount } = show({ ...mockResultWithReport, agentSteps: steps(5) });
+    expect(screen.getByRole('heading', { name: '命中缓存，用时 20 ms' })).toBeInTheDocument();
+    unmount();
+    show({ ...mockResultWithReport, agentSteps: steps(1500) });
+    expect(screen.getByRole('heading', { name: '用时 6.0 s' })).toBeInTheDocument();
+  });
+
+  it('does not claim a cache hit when the model was unavailable and the report is the fallback template', () => {
+    show({
+      ...mockResultWithReport,
+      report: { ...mockResultWithReport.report!, sections: [{ heading: '摘要', body: '共发现 3 个实体、2 个风险点。', evidenceIds: [] }] },
+      agentSteps: (['classify_extract', 'report_qa'] as const).map((agentName) => ({ ...mockResult.agentSteps[0], id: agentName, agentName, durationMs: 5 })),
+    });
+
+    expect(screen.getByRole('heading', { name: '用时 10 ms' })).toBeInTheDocument();
+    expect(screen.getByText('规则写成，没有用大模型')).toBeInTheDocument();
+    expect(screen.queryByText('大模型写，规则核对')).toBeNull();
   });
 
   /* ── hash-driven section entity highlighting ── */
 
   it('selects first matched entity when URL has #section-001 hash', async () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-    renderPageWithHash('#section-001');
+    show(mockResultWithReport, '#section-001');
 
     // section-001 evidenceIds=['ev-1'] matches e-1 (ev-1) and e-2 (ev-1)
     await waitFor(() => {
@@ -849,13 +709,7 @@ describe('DashboardPage', () => {
   });
 
   it('pins all entities matched by section evidenceIds', async () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-    renderPageWithHash('#section-002');
+    show(mockResultWithReport, '#section-002');
 
     // section-002 evidenceIds=['ev-1','ev-2'] matches e-1, e-2, e-3
     await waitFor(() => {
@@ -868,49 +722,36 @@ describe('DashboardPage', () => {
   });
 
   it('ignores out-of-range section hash without crashing', async () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        mockResultWithReport,
-      );
-    renderPageWithHash('#section-999');
+    show(mockResultWithReport, '#section-999');
 
     // No entity selected, page renders normally
     await waitFor(() => {
       expect(useGraphStore.getState().selectedEntityId).toBeNull();
       expect(useGraphStore.getState().pinnedEntityIds).toEqual([]);
     });
-    expect(screen.getByText('AI 风险实体分析中心')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '分析看板' })).toBeInTheDocument();
   });
 
-  it('passes entities, relations, evidenceItems, reportId to RelationGraph', () => {
-    useAnalysisStore
-      .getState()
-      .setResult(
-        [{ content: 'test', sourceType: 'simulated', createdAt: '2025-01-01T00:00:00Z' }],
-        {
-          ...mockResult,
-          report: {
-            id: 'rpt-001',
-            title: 'Test Report',
-            sections: [],
-            evidenceIds: [],
-            qualityIssues: [],
-            createdAt: '2025-01-01T00:00:00Z',
-          },
-        },
-      );
-    renderPage();
+  it('shows the report section it was opened from, with all its entities circled', async () => {
+    show(mockResultWithReport, '#section-002');
 
-    expect(RelationGraph).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entities: mockResult.entities,
-        relations: mockResult.relations,
-        evidenceItems: mockResult.evidenceItems,
-        reportId: 'rpt-001',
-      }),
-      expect.anything(),
-    );
+    await waitFor(() => expect(strip()).toHaveTextContent('报告里的「章节 02 Section 2」。Body 2'));
+    expect(vi.mocked(RelationGraph).mock.lastCall![0].view!.entityIds).toEqual(new Set(['e-1', 'e-2', 'e-3']));
+  });
+
+  it('passes the whole result and the pick to RelationGraph', () => {
+    show(mockResultWithReport);
+
+    const props = vi.mocked(RelationGraph).mock.lastCall![0];
+    expect(props.model.data).toMatchObject({
+      entities: mockResult.entities,
+      relations: mockResult.relations,
+      evidenceItems: mockResult.evidenceItems,
+    });
+    expect(props.view).toMatchObject({ kind: 'finding', id: 'rf-1' });
+    act(() => props.onPick('entity', 'e-3'));
+    expect(strip()).toHaveTextContent('Telegram，平台，中危，95%。');
+    act(() => props.onClear());
+    expect(useGraphStore.getState().selectedEntityId).toBeNull();
   });
 });

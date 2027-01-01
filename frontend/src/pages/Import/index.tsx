@@ -1,77 +1,51 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Upload, Input, Button, Card, Tag, Alert, Skeleton, Spin, Typography, Row, Col } from 'antd';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Input } from 'antd';
+import type { TextAreaRef } from 'antd/es/input/TextArea';
 import type { RawIntelImportRequest } from '../../../../contracts/generated/types';
 import { runAnalysis } from '../../api/analyze';
-import { uploadOcrImage } from '../../api/ocr';
-import type { OcrImagePayloadResult } from '../../api/ocr';
-import { useAnalysisStore } from '../../store/analysisStore';
-import { AGENT_LOADING_LABEL, AGENT_PIPELINE_ORDER } from '../../constants/agents';
+import { uploadOcrImage, type OcrImagePayloadResult } from '../../api/ocr';
+import Fold from '../../components/Fold';
+import { ArrowIcon } from '../../components/Marks';
+import { watchScenes } from '../../components/Marks/motion';
+import PageHeader from '../../components/PageHeader';
+import Section from '../../components/Section';
+import StepPager from '../../components/StepPager';
+import { AGENT_NAME_LABEL, AGENT_OVERVIEW_DESCRIPTION, AGENT_PIPELINE_ORDER } from '../../constants/agents';
 import DEMO_INTEL from '../../constants/demoIntel';
-
-const { TextArea } = Input;
-const { Text } = Typography;
+import { useAnalysisStore } from '../../store/analysisStore';
+import { messageOf } from '../../utils/errors';
+import { alignTexts } from '../../utils/maskDiff';
+import BatchList from './BatchList';
+import { findProblem, parseInput, type ParsedInput } from './batch';
+import FileDrop from './FileDrop';
+import './style.css';
 
 const DEMO_INTEL_SAMPLE = JSON.stringify(DEMO_INTEL, null, 2);
+const TRIMMED_NOTE = '已裁剪为 content / sourceType / createdAt';
+/** 从首页跑样例时，这一页至少停留这么久。结果常常不到 0.1 秒就回来，马上跳走的话屏幕会闪一下。 */
+const DEMO_STAY_MS = 900;
 
-const HERO_FLOW_STEPS = ['输入情报', 'Agent 清洗', '证据绑定', '风险研判'];
 const OCR_IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff';
 const OCR_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-const OCR_ALLOWED_MIME_TYPES = new Set([
-  'image/bmp',
-  'image/jpeg',
-  'image/png',
-  'image/tiff',
-  'image/webp',
-]);
+const OCR_ALLOWED_MIME_TYPES = new Set(['image/bmp', 'image/jpeg', 'image/png', 'image/tiff', 'image/webp']);
 const OCR_ALLOWED_SUFFIXES = new Set(OCR_IMAGE_ACCEPT.split(','));
 
-interface ParsedJsonBatch {
-  items: RawIntelImportRequest[];
-  itemCount: number;
+interface JsonFile extends ParsedInput {
+  name: string;
 }
 
-function buildIntels(parsed: unknown): RawIntelImportRequest[] {
-  const arr: Array<Record<string, unknown>> =
-    (!Array.isArray(parsed) && parsed && typeof parsed === 'object')
-      ? [parsed as Record<string, unknown>]
-      : (parsed as Array<Record<string, unknown>>);
-  return arr.map((item) => ({
-    content: String(item.content ?? ''),
-    sourceType: (item.sourceType as RawIntelImportRequest['sourceType']) ?? 'simulated',
-    createdAt: item.createdAt ? String(item.createdAt) : new Date().toISOString(),
-  }));
-}
-
-function parseJsonBatch(raw: string): ParsedJsonBatch {
-  const parsed = JSON.parse(raw);
-  const items = buildIntels(parsed);
-  return { items, itemCount: items.length };
-}
-
-function parseRawInput(raw: string): RawIntelImportRequest[] {
-  try {
-    return buildIntels(JSON.parse(raw));
-  } catch {
-    try {
-      const cleaned = raw.replace(/,\s*(\}|\])/g, '$1').trim();
-      return buildIntels(JSON.parse(cleaned));
-    } catch {
-      return [{
-        content: raw.trim(),
-        sourceType: 'simulated' as const,
-        createdAt: new Date().toISOString(),
-      }];
-    }
-  }
+interface PageAlert {
+  title: string;
+  message: string;
+  /** 只是提醒，不是失败 */
+  mild?: boolean;
+  canRetry?: boolean;
 }
 
 function formatBytes(value: number): string {
-  if (value < 1024) {
-    return `${value} B`;
-  }
-  const kb = value / 1024;
-  return `${Number.isInteger(kb) ? kb : kb.toFixed(1)} KB`;
+  if (value < 1024) return `${value} B`;
+  return `${Number((value / 1024).toFixed(1))} KB`;
 }
 
 function validateOcrFile(file: File): string | null {
@@ -79,495 +53,353 @@ function validateOcrFile(file: File): string | null {
   if (!OCR_ALLOWED_SUFFIXES.has(suffix) || !OCR_ALLOWED_MIME_TYPES.has(file.type)) {
     return '请上传 PNG、JPG、WEBP、BMP 或 TIFF 图片';
   }
-  if (file.size > OCR_IMAGE_MAX_BYTES) {
-    return '图片文件不能超过 5MB';
-  }
+  if (file.size > OCR_IMAGE_MAX_BYTES) return '图片文件不能超过 5MB';
   return null;
 }
 
-function ImportPage() {
+/** 接在「正在分析…」后面的秒数。命中缓存时几毫秒就跳走了，所以满一秒才出现。 */
+function Waited() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return seconds > 0 ? <> {seconds} 秒</> : null;
+}
+
+export default function ImportPage() {
   const navigate = useNavigate();
-  const [fileContent, setFileContent] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [fileItems, setFileItems] = useState<RawIntelImportRequest[] | null>(null);
-  const [fileItemCount, setFileItemCount] = useState<number | null>(null);
-  const [textValue, setTextValue] = useState('');
+  const lastInput = useAnalysisStore((s) => s.lastInput);
+  const lastResult = useAnalysisStore((s) => s.lastResult);
+
+  // 三种来源同时只有一种有内容，后放进来的替换前面的
+  const [text, setText] = useState('');
+  const [file, setFile] = useState<JsonFile | null>(null);
+  const [ocr, setOcr] = useState<OcrImagePayloadResult | null>(null);
+
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ocrAdvancedOpen, setOcrAdvancedOpen] = useState(false);
   const [ocrLoading, setOcrLoading] = useState(false);
-  const [ocrResult, setOcrResult] = useState<OcrImagePayloadResult | null>(null);
+  const [error, setError] = useState<PageAlert | null>(null);
+  const [ocrHelpOpen, setOcrHelpOpen] = useState(false);
+  const textRef = useRef<TextAreaRef>(null);
 
-  const beforeUpload = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result;
-      if (typeof text === 'string') {
-        try {
-          const parsed = parseJsonBatch(text);
-          setFileItems(parsed.items);
-          setFileItemCount(parsed.itemCount);
-          setFileContent(null);
-        } catch {
-          setFileItems(null);
-          setFileItemCount(null);
-          setFileContent(text);
-        }
-        setFileName(file.name);
-        setTextValue('');
-        setError(null);
-      }
+  const typed = useMemo(() => (text.trim() ? parseInput(text) : null), [text]);
+  const batch = ocr ? { items: ocr.payload, isJson: true, looksBroken: false } : file ?? typed;
+  const items = batch?.items ?? [];
+  const hasBatch = items.length > 0;
+  const problems = items.flatMap((item, i) => {
+    const problem = findProblem(item);
+    return problem ? [`第 ${i + 1} 条：${problem}`] : [];
+  });
+  const analyzed = !hasBatch && lastResult && lastInput?.length ? lastInput : null;
+  const numbers = useMemo(() => {
+    if (!lastInput || !lastResult) return undefined;
+    return alignTexts(lastInput.map((item) => item.content), lastResult.cleanIntels.map((item) => item.cleanTextMasked)).map((at) => (at === null ? null : at + 1));
+  }, [lastInput, lastResult]);
+  const busy = loading || ocrLoading;
+
+  // 分析还没跑完就离开本页的话，结果回来后不能再把人拽走
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
     };
-    reader.onerror = () => {
-      setError('文件读取失败');
-    };
-    reader.readAsText(file);
-    return false;
-  };
+  }, []);
 
-  const handleTextChange = (value: string) => {
-    setTextValue(value);
+  // 四步在屏幕里，线才走。手机上点「开始分析」时它们在下面，等着的样子由按钮自己显示
+  const steps = useRef<HTMLOListElement>(null);
+  const [stepsShown, setStepsShown] = useState(false);
+  useEffect(() => (loading ? watchScenes([steps.current!], (_, cue) => setStepsShown(cue !== 'over')) : undefined), [loading]);
+
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [error]);
+
+  function replaceInput(next: { text?: string; file?: JsonFile; ocr?: OcrImagePayloadResult }) {
+    setText(next.text ?? '');
+    setFile(next.file ?? null);
+    setOcr(next.ocr ?? null);
     setError(null);
-    if (fileContent !== null || fileName !== null) {
-      setFileContent(null);
-      setFileName(null);
-      setFileItems(null);
-      setFileItemCount(null);
-    }
-  };
+  }
 
-  const handleLoadDemoAndAnalyze = () => {
-    setFileContent(null);
-    setFileName(null);
-    setFileItems(null);
-    setFileItemCount(null);
+  async function run(batchItems: RawIntelImportRequest[], openReport = false) {
     setError(null);
-    setTextValue(DEMO_INTEL_SAMPLE);
-    void submitRaw(DEMO_INTEL_SAMPLE);
-  };
-
-  const submitItems = async (items: RawIntelImportRequest[]) => {
     setLoading(true);
     try {
-      const res = await runAnalysis(items);
-      useAnalysisStore.getState().setResult(items, res);
-      navigate('/clean');
+      const [res] = await Promise.all([
+        runAnalysis(batchItems),
+        openReport ? new Promise((resolve) => { setTimeout(resolve, DEMO_STAY_MS); }) : undefined,
+      ]);
+      useAnalysisStore.getState().setResult(batchItems, res);
+      replaceInput({}); // 这一批已经分析过，不再算「待分析」
+      if (alive.current) navigate(openReport && res.report ? `/report/${res.report.id}` : '/clean');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : '分析请求失败，请稍后重试';
-      setError(message);
+      const message = messageOf(err, '分析请求失败，请稍后重试');
+      setError({ title: '分析失败', message, canRetry: true });
       useAnalysisStore.getState().setError(message);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const submitRaw = async (raw: string) => {
-    setError(null);
+  function runDemo(openReport = false) {
+    replaceInput({ text: DEMO_INTEL_SAMPLE });
+    void run(DEMO_INTEL, openReport);
+  }
 
-    if (!raw.trim()) {
-      setError('请输入或上传 JSON 数据');
+  function handleSubmit() {
+    if (hasBatch) {
+      void run(items);
       return;
     }
+    setError({ title: '还没有内容', message: '先粘贴一段文字，或上传 JSON 文件、截图。手上没有材料，就跑一遍样例。', mild: true });
+    textRef.current?.focus();
+  }
 
-    await submitItems(parseRawInput(raw));
-  };
+  // 首页的「跑一遍样例」带着 ?demo=1 进来：直接跑内置样例，跑完打开报告
+  const [searchParams, setSearchParams] = useSearchParams();
+  const demoStarted = useRef(false);
+  useEffect(() => {
+    if (searchParams.get('demo') !== '1' || demoStarted.current) return;
+    demoStarted.current = true;
+    setSearchParams({}, { replace: true });
+    runDemo(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleOcrUpload = async (file: File) => {
-    setError(null);
-    setOcrResult(null);
-    const validationError = validateOcrFile(file);
-    if (validationError) {
-      setError(validationError);
+  async function handleJsonFile(picked: File) {
+    if (!picked.name.toLowerCase().endsWith('.json')) {
+      setError({ title: '文件没有导入', message: '请选择 .json 文件' });
       return;
     }
+    try {
+      const parsed = parseInput(await picked.text());
+      if (parsed.items.some((item) => item.content) || parsed.items.length > 1) {
+        replaceInput({ file: { name: picked.name, ...parsed } });
+      } else {
+        setError({ title: '文件没有导入', message: `${picked.name} 里没有情报` });
+      }
+    } catch {
+      setError({ title: '文件没有导入', message: '文件读取失败' });
+    }
+  }
+
+  async function handleImage(picked: File) {
+    const invalid = validateOcrFile(picked);
+    if (invalid) {
+      setError({ title: '截图没有上传', message: invalid });
+      return;
+    }
+    setError(null);
+    setOcr(null);
     setOcrLoading(true);
     try {
-      const result = await uploadOcrImage(file);
-      setOcrResult(result);
+      const result = await uploadOcrImage(picked);
+      if (result.payload.length > 0) replaceInput({ ocr: result });
+      else setError({ title: '截图识别失败', message: `${result.fileName} 里没有识别到文字` });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'OCR 上传失败，请稍后重试';
-      setError(message);
+      setError({ title: '截图识别失败', message: messageOf(err, 'OCR 上传失败，请稍后重试') });
     } finally {
       setOcrLoading(false);
     }
-  };
+  }
 
-  const handleSubmit = () => {
-    if (fileItems) {
-      void submitItems(fileItems);
-      return;
-    }
-    void submitRaw(fileContent ?? textValue);
-  };
-
-  const handleOcrSubmit = () => {
-    if (!ocrResult?.payload.length) {
-      setError('请先上传图片并完成 OCR 识别');
-      return;
-    }
-    void submitItems(ocrResult.payload);
-  };
-
-  const ocrPreviewText = ocrResult?.payload.map((item) => item.content).join('\n\n') ?? '';
+  let list: { title: string; note?: ReactNode; items: RawIntelImportRequest[] };
+  if (ocr) {
+    list = {
+      title: 'OCR 识别结果',
+      note: <><span>{ocr.fileName}，{formatBytes(ocr.contentLength)}</span>，<span>脱敏预览</span>，识别模式 <span>{ocr.ocrMode}</span></>,
+      items,
+    };
+  } else if (hasBatch) {
+    const note = batch?.isJson ? TRIMMED_NOTE : '整段算一条';
+    list = {
+      title: `${items.length} 条情报`,
+      note: file ? <><span>已加载: {file.name}</span>，<span>{note}</span></> : note,
+      items,
+    };
+  } else if (analyzed) {
+    list = { title: `上次分析的 ${analyzed.length} 条情报`, note: '结果还在，可以接着看下一步，也可以换一批情报重新分析。', items: analyzed };
+  } else {
+    list = { title: `内置样例，${DEMO_INTEL.length} 条`, note: '还没有输入。点「跑一遍样例」，就用这几条跑一遍分析。', items: DEMO_INTEL };
+  }
 
   return (
-    <div className="import-stage">
-      <section className="import-hero">
-        <div className="import-hero__content">
-          <Tag className="import-hero__eyebrow">第一步 · 导入线索</Tag>
-          <Typography.Title level={1} className="import-hero__title">
-            原始情报输入
-          </Typography.Title>
-          <p className="import-hero__subtitle">
-            粘贴聊天记录、群公告或上传 JSON，系统会先做合规脱敏，再抽取实体、绑定证据并给出风险发现。
-          </p>
-          <div className="import-hero__flow" aria-label="情报分析链路">
-            {HERO_FLOW_STEPS.map((step) => (
-              <span
-                key={step}
-                style={
-                  step === '输入情报'
-                    ? {
-                        background: 'rgba(37,99,235,0.14)',
-                        border: '1px solid rgba(37,99,235,0.34)',
-                        color: '#1d4ed8',
-                        boxShadow: '0 10px 28px rgba(37,99,235,0.18)',
-                      }
-                    : undefined
-                }
-              >
-                {step}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="import-hero__panel" aria-hidden="true">
-          <span className="import-hero__orb import-hero__orb--blue" />
-          <span className="import-hero__orb import-hero__orb--cyan" />
-          <div className="import-hero__metric">
-            <strong>4</strong>
-            <span>Agent Pipeline</span>
-          </div>
-          <div className="import-hero__metric">
-            <strong>脱敏</strong>
-            <span>Masked Fields Only</span>
-          </div>
-        </div>
-      </section>
+    <div className={`wb-page${analyzed ? '' : ' import-page--last'}`}>
+      <div className="wb-page__main">
+        <PageHeader
+          title="情报导入"
+          subtitle="粘贴聊天记录、群公告或上传 JSON，系统会先做合规脱敏，再抽取实体、绑定证据并给出风险发现。"
+          figures={[
+            { value: list.items.length, label: hasBatch ? '条待分析' : analyzed ? '条已分析' : '条内置样例' },
+            { value: AGENT_PIPELINE_ORDER.length, label: '步分析' },
+          ]}
+        />
 
-      <Card className="import-ingest-card p2i-premium-card" style={{ marginBottom: 24 }}>
-        <Row gutter={[24, 24]} align="stretch">
-          <Col xs={24}>
-            <div className="import-panel-heading">
-              <span>01</span>
-              <div>
-                <Typography.Title level={4}>从这里开始</Typography.Title>
-                <Text type="secondary">新手建议直接粘贴一条情报；批量样本再使用 JSON 上传。</Text>
-              </div>
-            </div>
-
-            <Spin spinning={loading}>
-              <div className="import-task-grid">
-                <div className="import-paste-panel import-paste-panel--primary">
-                  <div className="import-paste-panel__heading">
-                    <span>推荐</span>
-                    <div>
-                      <strong>粘贴一条情报</strong>
-                      <p id="intel-input-help">聊天记录、群公告或线索描述都可以。</p>
-                    </div>
-                  </div>
-                  <TextArea
-                    id="intel-input-textarea"
-                    aria-describedby="intel-input-help"
-                    rows={4}
-                    placeholder="粘贴情报文本。例如：内部学习群，加备用号 wx_****abc 进群看老师带"
-                    value={textValue}
-                    onChange={(e) => handleTextChange(e.target.value)}
-                    disabled={loading}
-                    className="import-textarea"
-                  />
-                </div>
-
-                <div className="import-secondary-panel">
-                  <div className="import-secondary-panel__header">
-                    <span>JSON</span>
-                    <div>
-                      <strong>导入 JSON 文件</strong>
-                      <p>批量上传 .json 脱敏样本。</p>
-                    </div>
-                  </div>
-                  <Upload.Dragger
-                    accept=".json"
-                    aria-describedby="json-upload-help"
-                    beforeUpload={beforeUpload}
-                    disabled={loading}
-                    maxCount={1}
-                    showUploadList={false}
-                    className="import-upload-zone"
-                  >
-                    <div className="import-upload-zone__content">
-                      <span className="import-upload-zone__icon">JSON</span>
-                      <div>
-                        <p className="ant-upload-text">点击上传 JSON 文件</p>
-                        <p id="json-upload-help" className="visually-hidden">
-                          点击选择 JSON 文件，或把 JSON 文件拖拽到此处上传。
-                        </p>
-                        <div className="import-upload-zone__actions" aria-hidden="true">
-                          <span>点击选择文件</span>
-                          <span>拖拽到此处</span>
-                        </div>
-                        <p className="import-upload-zone__hint">字段会在提交前统一解析。</p>
-                      </div>
-                    </div>
-                  </Upload.Dragger>
-
-                  {fileName && (
-                    <div className="import-file-loaded">
-                      <strong>已加载: {fileName}</strong>
-                      {fileItemCount !== null && (
-                        <div className="import-file-loaded__meta">
-                          <Tag color="blue" style={{ margin: 0 }}>{fileItemCount} 条情报</Tag>
-                          <span>已裁剪为 content / sourceType / createdAt</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </Spin>
-
-            <div className="import-actions import-actions--primary" aria-label="情报导入操作">
-              <div className="import-actions__buttons">
-                <Button
-                  type="primary"
-                  size="large"
-                  onClick={handleSubmit}
-                  loading={loading}
-                  disabled={loading}
-                  className="import-actions__primary"
-                >
-                  开始分析
-                </Button>
-                <Button
-                  size="large"
-                  onClick={handleLoadDemoAndAnalyze}
-                  disabled={loading}
-                  className="import-actions__secondary"
-                >
-                  载入示例并进入分析流程
-                </Button>
-              </div>
-              <div className="import-actions__copy">
-                <span>下一步</span>
-                <strong>Agent 清洗</strong>
-                <p>提交成功后进入 Agent 清洗，完成脱敏与实体抽取。</p>
-              </div>
-            </div>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card className="import-ingest-card p2i-premium-card" style={{ marginBottom: 24 }}>
-        <div className="import-panel-heading" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
-            <span style={{ display: 'inline-flex', width: 34, height: 34, alignItems: 'center', justifyContent: 'center', flex: '0 0 auto', borderRadius: 12, background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb', fontSize: 12, fontWeight: 800 }}>02</span>
-            <div>
-              <Typography.Title level={4}>图片线索处理</Typography.Title>
-              <Text type="secondary">上传本地截图，识别文字后直接进入同一条分析链路。</Text>
-            </div>
-          </div>
-          <div className="import-advanced-usage" style={{ flexShrink: 0 }}>
-            <Button
-              type="link"
-              onClick={() => setOcrAdvancedOpen((open) => !open)}
-              aria-expanded={ocrAdvancedOpen}
-              style={{ padding: 0, height: 'auto', fontWeight: 700 }}
-            >
-              识别说明
-            </Button>
-            <Text type="secondary">查看适用场景、安全边界和离线命令。</Text>
-          </div>
-        </div>
-
-        <div className="import-ocr-panel">
-          <div className="import-ocr-panel__copy">
-            <strong>上传截图 OCR</strong>
-            <p>本地截图识别后会先脱敏，再作为线索进入分析。</p>
-          </div>
-          <Spin spinning={ocrLoading}>
-            <Upload.Dragger
+        <Section
+          title="粘贴一条情报"
+          note={<span id="intel-input-help">聊天记录、群公告或线索描述都可以，整段算一条。要一次放多条，就粘贴 JSON 数组。</span>}
+        >
+          <Input.TextArea
+            ref={textRef}
+            id="intel-input-textarea"
+            aria-label="情报文本"
+            aria-describedby="intel-input-help"
+            rows={5}
+            placeholder="粘贴情报文本。例如：内部学习群，加备用号 wx_****abc 进群看老师带"
+            value={text}
+            onChange={(e) => replaceInput({ text: e.target.value })}
+            disabled={busy}
+          />
+          <div className="import-files">
+            <FileDrop title="导入 JSON 文件" accept=".json" disabled={busy} onFile={(picked) => void handleJsonFile(picked)}>
+              数组里每项一条，只读 content、sourceType、createdAt。
+            </FileDrop>
+            <FileDrop
+              title={ocrLoading ? '正在识别截图…' : '上传截图 OCR'}
               accept={OCR_IMAGE_ACCEPT}
-              aria-describedby="ocr-upload-help"
-              beforeUpload={(file) => {
-                void handleOcrUpload(file);
-                return false;
-              }}
-              disabled={loading || ocrLoading}
-              maxCount={1}
-              showUploadList={false}
-              className="import-upload-zone import-ocr-upload"
+              disabled={busy}
+              loading={ocrLoading}
+              onFile={(picked) => void handleImage(picked)}
             >
-              <div className="import-upload-zone__content">
-                <span className="import-upload-zone__icon">IMG</span>
-                <div>
-                  <p className="ant-upload-text">点击上传截图</p>
-                  <p id="ocr-upload-help" className="visually-hidden">
-                    点击选择本地图片文件，或把图片拖拽到此处上传识别。
-                  </p>
-                  <div className="import-upload-zone__actions" aria-hidden="true">
-                    <span>本地截图</span>
-                    <span>PNG / JPG / WEBP</span>
-                  </div>
-                  <p className="import-upload-zone__hint">图片仅用于本次 OCR 预处理。</p>
-                </div>
-              </div>
-            </Upload.Dragger>
-          </Spin>
+              先识别文字再脱敏，图片 5MB 以内。
+            </FileDrop>
+          </div>
+        </Section>
+
+        <div className="import-run" role="group" aria-label="情报导入操作">
+          <button type="button" className={`wb-btn${hasBatch || analyzed ? '' : ' wb-btn--fill'}`} disabled={busy} onClick={() => runDemo()}>
+            跑一遍样例
+            {hasBatch || analyzed ? null : <ArrowIcon />}
+          </button>
+          <button
+            type="button"
+            className={`wb-btn${hasBatch ? ' wb-btn--fill' : ''}`}
+            disabled={busy || problems.length > 0}
+            aria-disabled={!hasBatch && !loading}
+            aria-describedby={hasBatch ? undefined : 'intel-start-hint'}
+            aria-busy={loading}
+            onClick={handleSubmit}
+          >
+            {loading ? <span>正在分析…<Waited /></span> : ocr ? '用识别结果开始分析' : '开始分析'}
+            {hasBatch && !loading ? <ArrowIcon /> : null}
+          </button>
+          {hasBatch || busy ? null : <span id="intel-start-hint" className="wb-note">先粘贴文字或上传文件，才能开始分析。</span>}
         </div>
 
-        {ocrResult && (
-          <div className="import-ocr-result">
-            <div className="import-ocr-result__header">
-              <div>
-                <strong>OCR 识别结果</strong>
-                <span>
-                  {ocrResult.fileName} · {formatBytes(ocrResult.contentLength)}
-                </span>
-              </div>
-              <div className="import-ocr-result__tags">
-                <Tag color="green" style={{ margin: 0 }}>脱敏预览</Tag>
-                <Tag color={ocrResult.warnings.length ? 'gold' : 'blue'} style={{ margin: 0 }}>
-                  {ocrResult.ocrMode}
-                </Tag>
-              </div>
-            </div>
-            {ocrResult.warnings.length > 0 && (
-              <Alert
-                type="warning"
-                showIcon
-                message="OCR 环境提示"
-                description={(
-                  <div className="import-ocr-warning-list">
-                    {ocrResult.warnings.map((warning) => (
-                      <span key={warning}>{warning}</span>
-                    ))}
-                  </div>
-                )}
-              />
-            )}
-            <Alert
-              type="info"
-              showIcon
-              message="请先核对识别结果"
-              description="OCR 可能漏行或误读，确认关键信息完整后再进入分析。"
-            />
-            <pre>{ocrPreviewText}</pre>
-            <Button
-              type="primary"
-              onClick={handleOcrSubmit}
-              loading={loading}
-              disabled={loading || ocrLoading}
-            >
-              用识别结果开始分析
-            </Button>
+        {error ? (
+          <div ref={errorRef} className={`wb-alert import-alert ${error.mild ? 'wb-alert--ink' : 'wb-alert--red'}`} role="alert">
+            <strong>{error.title}</strong>
+            <p>{error.message}</p>
+            {error.canRetry && hasBatch ? (
+              <button type="button" className="wb-btn wb-btn--small" onClick={() => void run(items)}>重试</button>
+            ) : null}
           </div>
-        )}
+        ) : null}
 
-        {ocrAdvancedOpen && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr',
-              gap: 16,
-              alignItems: 'stretch',
-              marginTop: 14,
-            }}
-          >
-            <div
-              style={{
-                padding: 16,
-                borderRadius: 14,
-                border: '1px solid rgba(37,99,235,0.12)',
-                background: '#f8fafc',
+        {problems.length > 0 ? (
+          <div className="wb-alert wb-alert--red import-alert" role="status">
+            <strong>{problems.length} 条不能分析，改好再开始</strong>
+            <ul>
+              {problems.slice(0, 3).map((problem) => <li key={problem}>{problem}</li>)}
+              {problems.length > 3 ? <li>另外 {problems.length - 3} 条在下面的列表里标出来了</li> : null}
+            </ul>
+          </div>
+        ) : null}
+
+        {batch?.looksBroken ? (
+          <div className="wb-alert wb-alert--ink import-alert" role="status">
+            <strong>看起来是 JSON，但格式有误</strong>
+            <p>现在会把整段当成一条文字来分析。要拆成多条，先把 JSON 改对。</p>
+          </div>
+        ) : null}
+
+        <Section
+          title={list.title}
+          note={list.note}
+          extra={hasBatch ? (
+            <button
+              type="button"
+              className="wb-btn wb-btn--small"
+              disabled={busy}
+              onClick={() => {
+                replaceInput({});
+                textRef.current?.focus();
               }}
             >
-              <div className="import-ocr-boundaries" aria-label="OCR 功能界限">
-                <span>适合文字清晰、包含转账、联系方式、机器人指令或群公告的聊天截图。</span>
-                <span>低清、遮挡、多列界面，或 AI 账号售卖、邮箱账密、sk 等截图可能漏识别。</span>
-                <span>识别结果只是预填线索，请先核对关键对象、动作和金额。</span>
-              </div>
-              <div className="import-advanced-boundaries">
-                {['不抓取远程图片 URL', '不保存原始图片'].map((item) => (
-                  <div key={item} className="import-advanced-boundary">
-                    <Tag color="blue" style={{ margin: 0 }}>安全边界</Tag>
-                    <Text>{item}</Text>
-                  </div>
-                ))}
-              </div>
-              <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                本地图片 / 截图 → OCR → 脱敏 → /api/analyze/run payload
-              </Text>
-              <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                本地命令
-              </Text>
-              <Text
-                code
-                style={{
-                  display: 'block',
-                  whiteSpace: 'normal',
-                  wordBreak: 'break-word',
-                  lineHeight: 1.7,
-                }}
-              >
-                uv run python scripts/ocr_image_payload.py path/to/image.png
-              </Text>
-              <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-                需本机安装 tesseract CLI
-              </Text>
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {/* Error */}
-      {error && (
-        <Alert type="error" message={error} closable onClose={() => setError(null)} style={{ marginBottom: 24 }} />
-      )}
-
-      {/* Loading */}
-      {loading && (
-        <Card className="import-loading-card p2i-premium-card" style={{ marginBottom: 24 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 18 }}>
-            <div>
-              <Typography.Title level={5} style={{ margin: 0 }}>分析链路预热中</Typography.Title>
-              <Text type="secondary">等待后端返回真实 Agent 步骤；下方仅展示预计链路顺序，不代表实时进度。</Text>
-            </div>
-            <Tag color="default">请求中</Tag>
-          </div>
-          <Row gutter={[14, 14]} style={{ marginBottom: 18 }}>
-            {AGENT_PIPELINE_ORDER.map((agentName) => (
-              <Col xs={24} sm={12} lg={6} key={agentName}>
-                <div
-                  style={{
-                    border: '1px solid rgba(148,163,184,0.18)',
-                    background: '#fafbfc',
-                    borderRadius: 14,
-                    padding: 14,
-                  }}
-                >
-                  <Text strong>{AGENT_LOADING_LABEL[agentName]}</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <Skeleton.Input active size="small" style={{ width: '100%' }} />
-                  </div>
+              清空
+            </button>
+          ) : null}
+        >
+          {ocr ? (
+            <div className="import-ocr-notes">
+              {ocr.warnings.length > 0 ? (
+                <div className="wb-alert wb-alert--ink">
+                  <strong>OCR 环境提示</strong>
+                  {ocr.warnings.map((warning) => <p key={warning}>{warning}</p>)}
                 </div>
-              </Col>
+              ) : null}
+              <div className="wb-alert">
+                <strong>请先核对识别结果</strong>
+                <p>OCR 可能漏行或误读，确认关键信息完整后再进入分析。</p>
+              </div>
+            </div>
+          ) : null}
+          <BatchList key={list.title} items={list.items} clamp={list.items === typed?.items} numbers={analyzed ? numbers : undefined} />
+        </Section>
+      </div>
+
+      <aside className="wb-page__side" aria-label="分析步骤与截图识别说明">
+        <Section
+          title={`${AGENT_PIPELINE_ORDER.length} 步依次处理`}
+          note={loading
+            ? '等待后端返回真实步骤；下方仅展示预计链路顺序，不代表实时进度。'
+            : '提交成功后进入合规清洗，完成脱敏与实体抽取。'}
+          extra={loading ? <span className="wb-tag" role="status">请求中</span> : null}
+        >
+          <ol ref={steps} className={`wb-steps${loading && stepsShown ? ' wb-steps--running' : ''}`}>
+            {AGENT_PIPELINE_ORDER.map((agent) => (
+              <li key={agent} data-state={loading ? 'pending' : undefined}>
+                <strong>{AGENT_NAME_LABEL[agent]}</strong>
+                <span>{AGENT_OVERVIEW_DESCRIPTION[agent]}</span>
+              </li>
             ))}
-          </Row>
-          <Skeleton active paragraph={{ rows: 3 }} />
-        </Card>
-      )}
+          </ol>
+        </Section>
+
+        <Section title="图片线索处理" size="small" note="上传本地截图，识别文字后直接进入同一条分析链路。">
+          <button
+            type="button"
+            className="wb-btn wb-btn--small"
+            aria-expanded={ocrHelpOpen}
+            aria-controls="ocr-help"
+            onClick={() => setOcrHelpOpen(!ocrHelpOpen)}
+          >
+            识别说明
+          </button>
+          <Fold open={ocrHelpOpen} id="ocr-help" className="import-help">
+            <h3>适用场景</h3>
+            <ul>
+              <li>适合文字清晰、包含转账、联系方式、机器人指令或群公告的聊天截图。</li>
+              <li>低清、遮挡、多列界面，或 AI 账号售卖、邮箱账密、sk 等截图可能漏识别。</li>
+              <li>识别结果只是预填线索，请先核对关键对象、动作和金额。</li>
+            </ul>
+            <h3>安全边界</h3>
+            <ul>
+              <li>不抓取远程图片 URL</li>
+              <li>不保存原始图片</li>
+            </ul>
+            <h3>本地命令</h3>
+            <p>本地图片 / 截图 → OCR → 脱敏 → /api/analyze/run payload</p>
+            <code className="wb-code">uv run python scripts/ocr_image_payload.py path/to/image.png</code>
+            <p>需本机安装 tesseract CLI</p>
+          </Fold>
+        </Section>
+      </aside>
+
+      {analyzed ? <StepPager next={{ to: '/clean', label: '合规清洗' }} /> : null}
     </div>
   );
 }
-
-export default ImportPage;

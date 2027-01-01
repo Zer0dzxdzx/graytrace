@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, test } from 'vitest';
 import CleanAgentPage from './index';
@@ -66,7 +66,7 @@ test('shows compliance clean governance metrics from the agent step summary', ()
 
   renderPage();
 
-  expect(screen.getByText('清洗治理指标')).toBeInTheDocument();
+  expect(screen.getByText('清洗结果')).toBeInTheDocument();
   expect(screen.getByText('保留样本')).toBeInTheDocument();
   expect(screen.getByText('精确重复')).toBeInTheDocument();
   expect(screen.getByText('近重复识别')).toBeInTheDocument();
@@ -147,19 +147,50 @@ test('summarizes large batch text instead of rendering every raw and clean item'
 
   renderPage();
 
-  expect(screen.getByText('批量预览：仅展示前 5 / 65 条')).toBeInTheDocument();
+  expect(screen.getByText('先列出 5 条，有改动的优先')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '显示全部 65 条' })).toHaveAttribute('aria-expanded', 'false');
 
-  // Raw intel still rendered in <pre>; CleanDiff is now <div>-based
-  const previews = document.querySelectorAll('pre');
-  expect(previews).toHaveLength(1);
-  expect(previews[0]).toHaveTextContent('原始批量线索 1');
-  expect(previews[0]).toHaveTextContent('原始批量线索 5');
-  expect(previews[0]).not.toHaveTextContent('原始批量线索 6');
-
-  // CleanDiff renders lines as <div> inside .clean-diff
+  // 原文和脱敏后的文本都在 .clean-diff 里，超出预览上限的不渲染
   const diffContainer = document.querySelector('.clean-diff')!;
   expect(diffContainer).not.toBeNull();
   expect(diffContainer).toHaveTextContent('原始批量线索 1');
   expect(diffContainer).toHaveTextContent('原始批量线索 5');
   expect(diffContainer).not.toHaveTextContent('原始批量线索 6');
+  expect(diffContainer).toHaveTextContent('脱敏批量线索 5');
+  expect(diffContainer).not.toHaveTextContent('脱敏批量线索 6');
+
+  fireEvent.click(screen.getByRole('button', { name: '显示全部 65 条' }));
+  expect(diffContainer).toHaveTextContent('脱敏批量线索 65');
+  fireEvent.click(screen.getByRole('button', { name: '只看 5 条' }));
+  expect(diffContainer).not.toHaveTextContent('脱敏批量线索 6');
+});
+
+test('puts the messages that were changed into the preview, in their original order', () => {
+  const texts = Array.from({ length: 12 }, (_, index) => `普通内容 ${index + 1}。`);
+  texts[8] = '加微信 wx_abc123。';
+  useAnalysisStore.getState().setResult(
+    texts.map((content) => ({ content, sourceType: 'simulated' as const, createdAt: '2026-06-09T10:00:00Z' })),
+    {
+      ...resultWithCleanMetrics,
+      cleanIntels: texts.map((text, index) => ({
+        id: `ci-${index + 1}`,
+        rawIntelId: `ri-${index + 1}`,
+        cleanTextMasked: text.replace('wx_abc123', 'wx_****123'),
+        redactionStatus: 'redacted',
+        piiFlags: [],
+      })),
+    },
+  );
+  renderPage();
+
+  const labels = Array.from(document.querySelectorAll('.clean-diff li > b'), (label) => label.textContent);
+  expect(labels).toEqual(['材料 1', '材料 2', '材料 3', '材料 4', '材料 9']);
+});
+
+test('offers the sample or the import page while there is no result, and no next step', () => {
+  renderPage();
+
+  expect(screen.getByRole('button', { name: '跑一遍样例' })).toBeEnabled();
+  expect(screen.getByRole('link', { name: '前往情报导入' })).toHaveAttribute('href', '/import');
+  expect(screen.queryByRole('link', { name: /下一步/ })).toBeNull();
 });

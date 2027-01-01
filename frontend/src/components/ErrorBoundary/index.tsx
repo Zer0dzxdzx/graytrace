@@ -1,5 +1,4 @@
 import { Component, type ReactNode } from 'react';
-import { Alert } from 'antd';
 
 interface Props {
   children: ReactNode;
@@ -10,6 +9,7 @@ interface State {
   error: Error | null;
 }
 
+/** 页面里某一块渲染失败时，只在原位置说明并给出重试，不影响其余内容。 */
 class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
 
@@ -18,17 +18,14 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    if (this.state.error) {
-      return (
-        <Alert
-          type="error"
-          message={this.props.fallbackTitle ?? '组件渲染失败'}
-          description={this.state.error.message}
-          showIcon
-        />
-      );
-    }
-    return this.props.children;
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="wb-alert wb-alert--red" role="alert">
+        <strong>{this.props.fallbackTitle ?? '组件渲染失败'}</strong>
+        <p>{this.state.error.message}</p>
+        <button type="button" className="wb-btn" onClick={() => this.setState({ error: null })}>重试</button>
+      </div>
+    );
   }
 }
 

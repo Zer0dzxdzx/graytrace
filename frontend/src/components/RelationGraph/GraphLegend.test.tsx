@@ -1,39 +1,27 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { SAMPLE } from './fixtures';
 import GraphLegend from './GraphLegend';
+import { buildModel } from './model';
+
+const items = () => screen.getAllByRole('listitem').map((item) => item.textContent);
 
 describe('GraphLegend', () => {
-  it('renders entity type section with all type labels', () => {
-    render(<GraphLegend />);
-
-    expect(screen.getByText('实体类型')).toBeInTheDocument();
-    expect(screen.getByText('账号')).toBeInTheDocument();
-    expect(screen.getByText('群组')).toBeInTheDocument();
-    expect(screen.getByText('链接')).toBeInTheDocument();
-    expect(screen.getByText('平台')).toBeInTheDocument();
-    expect(screen.getByText('工具')).toBeInTheDocument();
-    expect(screen.getByText('金额')).toBeInTheDocument();
-    expect(screen.getByText('黑话')).toBeInTheDocument();
-    expect(screen.getByText('联系方式')).toBeInTheDocument();
+  it('names every relation type that is on the map', () => {
+    const types = ['lures_to', 'transacts_via', 'on_platform', 'uses_tool', 'same_operator'] as const;
+    const relations = types.map((relationType, i) => ({ ...SAMPLE.relations[0], id: `r-${i}`, relationType }));
+    render(<GraphLegend model={buildModel({ ...SAMPLE, relations })} />);
+    expect(items()).toEqual(expect.arrayContaining(['引流至', '交易途径', '所在平台', '使用工具', '同主体']));
   });
 
-  it('renders relation type section with all relation labels', () => {
-    render(<GraphLegend />);
-
-    expect(screen.getByText('关系类型')).toBeInTheDocument();
-    expect(screen.getByText('引流至')).toBeInTheDocument();
-    expect(screen.getByText('交易途径')).toBeInTheDocument();
-    expect(screen.getByText('所在平台')).toBeInTheDocument();
-    expect(screen.getByText('使用工具')).toBeInTheDocument();
-    expect(screen.getByText('同主体')).toBeInTheDocument();
+  it('leaves out what is not on the map', () => {
+    render(<GraphLegend model={buildModel({ ...SAMPLE, riskFindings: [], relations: [SAMPLE.relations[1]] })} />);
+    expect(items()).toEqual(['选中的出处', '使用工具']);
   });
 
-  it('renders shape icons for each entity type', () => {
-    const { container } = render(<GraphLegend />);
-
-    // Each entity type has an SVG shape icon
-    const svgs = container.querySelectorAll('svg');
-    // 8 entity shape icons + 5 relation line icons = 13
-    expect(svgs.length).toBeGreaterThanOrEqual(13);
+  it('explains the red ring and the long stop, each with its own swatch', () => {
+    render(<GraphLegend model={buildModel(SAMPLE)} />);
+    expect(items()).toEqual(['选中的出处', '引流至', '使用工具', '高危', '出自多条材料']);
+    for (const item of screen.getAllByRole('listitem')) expect(item.querySelector('i, svg')).not.toBeNull();
   });
 });

@@ -40,8 +40,10 @@ export async function runAnalysis(items: RawIntelImportRequest[]): Promise<Analy
   if (!r.ok) {
     let message = `分析请求失败（${r.status}）`;
     try {
-      const body: ErrResponse = await r.json();
-      if (body?.error?.message) {
+      const body: ErrResponse & { detail?: unknown } = await r.json();
+      if (typeof body?.detail === 'string') {
+        message = body.detail;
+      } else if (body?.error?.message) {
         message = body.error.message;
         if (body.error.code) {
           message = `[${body.error.code}] ${message}`;

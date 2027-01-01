@@ -1,65 +1,72 @@
 // TODO: shared structure logic with toPrintHtml.ts — extract common data assembly, keep format-specific rendering
 import type {
+  CleanIntel,
   Report,
   Entity,
   IntelCluster,
   EvidenceItem,
+  Relation,
   RiskFinding,
 } from '../../../../contracts/generated/types';
-import { ENTITY_TYPE_LABELS } from '../../components/RelationGraph/graphConfig';
-import { ENTITY_TYPE_META, RISK_TYPE_META, RISK_LEVEL_META, QUALITY_ISSUE_META } from '../../constants/colors';
+import type { ReviewDecision } from '../../api/cases';
+import { ENTITY_TYPE_LABELS } from '../../constants/entities';
+import { RISK_TYPE_META, RISK_LEVEL_META, QUALITY_ISSUE_META } from '../../constants/colors';
+import { findingGrade } from '../../components/RelationGraph/model';
 import { buildDisposalPlan, priorityLabel } from './disposalPlan';
-import { buildEvidenceMetrics, formatReportSectionHeading } from './reportDisplay';
+import { evidenceTypeLabel } from './reportDisplay';
+import { applyDecisions, BEFORE_REVIEW_NOTE } from './reviewed';
+import { countEvidence, EVIDENCE_COUNT_LABELS, reportChapters, templateNote } from '../../utils/report';
 
 export interface ToMarkdownInput {
   report: Report;
+  /** 用来写出每一章是哪条材料 */
+  cleanIntels?: CleanIntel[];
   entities: Entity[];
   clusters?: IntelCluster[] | null;
   evidenceItems: EvidenceItem[];
   riskFindings: RiskFinding[];
-  reviewDecisions?: ReviewDecisionForMarkdown[];
+  /** 复核记录里的关系要靠它写出名称 */
+  relations?: Relation[];
+  reviewDecisions?: ReviewDecision[];
 }
 
-export interface ReviewDecisionForMarkdown {
-  targetType: 'entity' | 'risk' | 'relation';
-  targetId: string;
-  decision: 'approved' | 'rejected' | 'corrected';
-  note?: string;
-  correctedValueMasked?: string | null;
-}
-
-/** Escape pipe characters in table cell content. */
-function escPipe(text: string): string {
-  return text.replace(/\|/g, '\\|');
+/** 原文里的符号会被当成排版：打码的 **** 整个消失，# 开头的一行变成标题。所以先转义，再压成一行。 */
+function md(text: string): string {
+  return text.trim().replace(/[\\`*_[\]<>#|~&]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
 }
 
 export function toMarkdown(input: ToMarkdownInput): string {
-  const { report, entities, clusters, evidenceItems, riskFindings } = input;
+  const { report, cleanIntels = [], entities, clusters, evidenceItems, riskFindings } = input;
 
   // Global evidence index -> [E1], [E2], ...
   const evidenceIndex = new Map<string, number>();
   evidenceItems.forEach((ev, i) => evidenceIndex.set(ev.id, i + 1));
-  const evidenceMetrics = buildEvidenceMetrics(report, evidenceItems);
+  const counts = countEvidence(report, evidenceItems);
+  const { kept, rejectedRisks, verdictOf, records } = applyDecisions(
+    { cleanIntels, entities, relations: input.relations ?? [], evidenceItems, riskFindings },
+    input.reviewDecisions ?? [],
+  );
 
   const lines: string[] = [];
 
   // -- Title + Metadata ----------------------------------
-  lines.push(`# ${report.title}`, '');
+  lines.push(`# ${md(report.title)}`, '');
   lines.push('| 字段 | 值 |');
   lines.push('|------|-----|');
-  lines.push(`| Report ID | \`${report.id}\` |`);
+  lines.push(`| 报告编号 | \`${report.id}\` |`);
   lines.push(
     `| 创建时间 | ${report.createdAt ? new Date(report.createdAt).toLocaleString('zh-CN') : '-'} |`,
   );
   lines.push(`| 章节数 | ${report.sections.length} |`);
-  lines.push(`| 唯一证据数 | ${evidenceMetrics.uniqueEvidenceCount} |`);
-  lines.push(`| 证据引用次数 | ${evidenceMetrics.evidenceReferenceCount} |`);
+  for (const key of ['kept', 'cited', 'inChapters'] as const) lines.push(`| ${EVIDENCE_COUNT_LABELS[key]} | ${counts[key]} |`);
   lines.push(`| 实体数 | ${entities.length} |`);
-  lines.push(`| 风险研判数 | ${riskFindings.length} |`);
+  lines.push(`| 风险研判数 | ${riskFindings.length}${rejectedRisks > 0 ? `，其中 ${rejectedRisks} 条已驳回` : ''} |`);
   if (clusters && clusters.length > 0) {
     lines.push(`| 聚类数 | ${clusters.length} |`);
   }
   lines.push('');
+  const templated = templateNote(report);
+  if (templated) lines.push(`> ${templated}`, '');
 
   // -- Risk Summary --------------------------------------
   if (riskFindings.length > 0) {
@@ -73,15 +80,16 @@ export function toMarkdown(input: ToMarkdownInput): string {
         .filter((id) => evidenceIndex.has(id))
         .map((id) => `[E${evidenceIndex.get(id)}]`)
         .join(' ');
+      const verdict = verdictOf('risk', rf.id);
       lines.push(
-        `- **${riskLabel}** (${levelLabel}) 置信度 ${Math.round(rf.confidence * 100)}% ${refs}`,
+        `- **${riskLabel}** (${levelLabel}) 置信度 ${Math.round(rf.confidence * 100)}%${verdict ? `，${verdict}` : ''} ${refs}`,
       );
     }
     lines.push('');
   }
 
   // -- Disposal Plan -------------------------------------
-  const disposalPlan = buildDisposalPlan({ entities, evidenceItems, riskFindings });
+  const disposalPlan = buildDisposalPlan(kept);
   if (disposalPlan.length > 0) {
     lines.push('## 对抗方案清单', '');
     lines.push('| 优先级 | 处置动作 | 对象 | 原因 | 证据 |');
@@ -92,7 +100,7 @@ export function toMarkdown(input: ToMarkdownInput): string {
         .map((id) => `[E${evidenceIndex.get(id)}]`)
         .join(' ');
       lines.push(
-        `| ${priorityLabel(item.priority)} | ${escPipe(item.action)} | ${escPipe(item.targetLabel)} | ${escPipe(item.reason)} | ${refs || '-'} |`,
+        `| ${priorityLabel(item.priority)} | ${md(item.action)} | ${md(item.targetLabel)} | ${md(item.reason)} | ${refs || '-'} |`,
       );
     }
     lines.push('');
@@ -101,9 +109,11 @@ export function toMarkdown(input: ToMarkdownInput): string {
   // -- Sections ------------------------------------------
   if (report.sections.length > 0) {
     lines.push('## 报告章节', '');
-    for (const [idx, section] of report.sections.entries()) {
-      lines.push(`### ${formatReportSectionHeading(section, idx)}`, '');
-      lines.push(section.body, '');
+    if (rejectedRisks > 0) lines.push(`> ${BEFORE_REVIEW_NOTE}`, '');
+    for (const { section, heading, finding } of reportChapters({ cleanIntels, evidenceItems, riskFindings }, report.sections)) {
+      const verdict = finding && verdictOf('risk', finding.id);
+      lines.push(`### ${md(heading)}${finding ? `（${findingGrade(finding)}${verdict ? `，${verdict}` : ''}）` : ''}`, '');
+      lines.push(md(section.body), '');
       const evIds = section.evidenceIds ?? [];
       if (evIds.length > 0) {
         const refs = evIds
@@ -121,9 +131,10 @@ export function toMarkdown(input: ToMarkdownInput): string {
     lines.push('| 实体 ID | 类型 | 脱敏值 | 置信度 |');
     lines.push('|---------|------|--------|--------|');
     for (const e of entities) {
-      const typeLabel = ENTITY_TYPE_LABELS[e.type] ?? ENTITY_TYPE_META[e.type]?.label ?? e.type;
+      const typeLabel = ENTITY_TYPE_LABELS[e.type] ?? e.type;
+      const verdict = verdictOf('entity', e.id);
       lines.push(
-        `| \`${e.id}\` | ${escPipe(typeLabel)} | ${escPipe(e.valueMasked)} | ${Math.round(e.confidence * 100)}% |`,
+        `| \`${e.id}\` | ${md(typeLabel)} | ${md(e.valueMasked)}${verdict ? `（${verdict}）` : ''} | ${Math.round(e.confidence * 100)}% |`,
       );
     }
     lines.push('');
@@ -134,7 +145,7 @@ export function toMarkdown(input: ToMarkdownInput): string {
     lines.push('## 聚类摘要', '');
     for (const c of clusters) {
       lines.push(
-        `- **${c.clusterType}** (${c.memberIds.length} 条) — ${c.summary} (置信度 ${Math.round(c.confidence * 100)}%)`,
+        `- **${c.clusterType}** (${c.memberIds.length} 条) — ${md(c.summary)} (置信度 ${Math.round(c.confidence * 100)}%)`,
       );
     }
     lines.push('');
@@ -147,22 +158,18 @@ export function toMarkdown(input: ToMarkdownInput): string {
       const meta = QUALITY_ISSUE_META[qi.type];
       const label = meta?.label ?? qi.type;
       lines.push(
-        `- **[${label}]** (${qi.severity}) ${qi.message}`,
+        `- **[${label}]** (${qi.severity}) ${md(qi.message)}`,
       );
     }
     lines.push('');
   }
 
   // -- Analyst Review Decisions -------------------------
-  if (input.reviewDecisions && input.reviewDecisions.length > 0) {
+  if (records.length > 0) {
     lines.push('## 人工复核记录', '');
-    lines.push('| 对象 | ID | 决策 | 备注 |');
-    lines.push('|------|----|------|------|');
-    for (const decision of input.reviewDecisions) {
-      lines.push(
-        `| ${decision.targetType} | \`${decision.targetId}\` | ${decision.decision} | ${escPipe(decision.note ?? '')} |`,
-      );
-    }
+    lines.push('| 类型 | 对象 | 结果 | 备注 |');
+    lines.push('|------|------|------|------|');
+    for (const record of records) lines.push(`| ${record.map(md).join(' | ')} |`);
     lines.push('');
   }
 
@@ -171,10 +178,9 @@ export function toMarkdown(input: ToMarkdownInput): string {
     lines.push('## 附录：证据全文', '');
     for (const ev of evidenceItems) {
       const idx = evidenceIndex.get(ev.id) ?? '?';
-      lines.push(`### [E${idx}] ${ev.evidenceType}`, '');
-      lines.push(`> ...${ev.quoteMasked}...`, '');
+      lines.push(`### [E${idx}] ${evidenceTypeLabel(ev.evidenceType)}`, '');
+      lines.push(`> ...${md(ev.quoteMasked)}...`, '');
       lines.push(`- 来源情报：\`${ev.sourceIntelId}\``);
-      lines.push(`- 证据类型：${ev.evidenceType}`);
       lines.push(`- 创建时间：${new Date(ev.createdAt).toLocaleString('zh-CN')}`);
       lines.push('');
     }

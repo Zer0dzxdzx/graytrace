@@ -21,7 +21,8 @@ export const useAnalysisStore = create<AnalysisStore>()(
       lastInput: null,
       error: null,
       setResult: (input, result) => set({ lastInput: input, lastResult: result, error: null }),
-      setError: (error) => set({ error, lastResult: null }),
+      // 这一次没跑成，上一次的结果还留着
+      setError: (error) => set({ error }),
       clear: () => set({ lastResult: null, lastInput: null, error: null }),
     }),
     {

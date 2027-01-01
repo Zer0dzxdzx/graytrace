@@ -25,14 +25,6 @@ const ANTD_SUPPORT_PACKAGES = new Set([
   'dayjs',
 ]);
 
-const ANTV_LAYOUT_PACKAGES = new Set([
-  '@antv/layout',
-  'dagre',
-  'graphlib',
-  'lodash',
-  'ml-matrix',
-]);
-
 function normalizeModuleId(id: string): string {
   return id.replaceAll('\\', '/');
 }
@@ -85,26 +77,6 @@ export function manualChunksForModule(id: string): string | undefined {
 
   if (ANTD_SUPPORT_PACKAGES.has(packageName) || isRcPackage(packageName)) {
     return 'vendor-antd-support';
-  }
-
-  if (packageName === '@antv/g6') {
-    return 'vendor-antv-g6';
-  }
-
-  if (ANTV_LAYOUT_PACKAGES.has(packageName)) {
-    return 'vendor-antv-layout';
-  }
-
-  if (packageName === '@antv/component') {
-    return 'vendor-antv-component';
-  }
-
-  if (packageName.startsWith('@antv/')) {
-    return 'vendor-antv-renderer';
-  }
-
-  if (packageName === 'html2canvas') {
-    return 'vendor-html2canvas';
   }
 
   return 'vendor-misc';

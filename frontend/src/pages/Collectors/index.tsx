@@ -1,24 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Collapse, Empty, Row, Col, Space, Table, Tag, Tooltip, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
 import type { RawIntelImportRequest } from '../../../../contracts/generated/types';
-import { runAnalysis, type AnalysisRunResult } from '../../api/analyze';
-import { useAnalysisStore } from '../../store/analysisStore';
-import KpiCard from '../../components/KpiCard';
+import { runAnalysis } from '../../api/analyze';
+import EmptyState from '../../components/EmptyState';
+import Fold from '../../components/Fold';
+import { ArrowIcon } from '../../components/Marks';
+import PageHeader from '../../components/PageHeader';
+import Section from '../../components/Section';
 import DEMO_INTEL from '../../constants/demoIntel';
+import { useAnalysisStore } from '../../store/analysisStore';
+import { messageOf } from '../../utils/errors';
+import { formatTime } from '../../utils/time';
 import './styles.css';
-
-const { Paragraph, Text, Title } = Typography;
-
-const HERO_FLOW_STEPS = ['情报源选择', '合规授权预检', '批量采集落盘', '载入分析链路'];
-
-type CollectorCategory = 'im' | 'social' | 'forum' | 'osint';
 
 interface CollectorSource {
   key: string;
   label: string;
-  category: CollectorCategory;
+  category: string;
   module: string;
   complianceNote: string;
   inputHint: string;
@@ -48,28 +46,9 @@ interface CollectorRunItem {
   };
 }
 
-interface CollectorSourcesEnvelope {
+interface Envelope<T> {
   ok: true;
-  data: {
-    authorized: CollectorSource[];
-    publicOsint: CollectorSource[];
-  };
-}
-
-interface CollectorRunsEnvelope {
-  ok: true;
-  data: {
-    runs: CollectorRunSummary[];
-  };
-}
-
-interface CollectorRunDetailEnvelope {
-  ok: true;
-  data: {
-    date: string;
-    generatedAt?: string | null;
-    items: CollectorRunItem[];
-  };
+  data: T;
 }
 
 interface PageData {
@@ -78,12 +57,19 @@ interface PageData {
   runs: CollectorRunSummary[];
 }
 
-const CATEGORY_COLORS: Record<CollectorCategory, string> = {
-  im: 'blue',
-  social: 'cyan',
-  forum: 'green',
-  osint: 'gold',
+const DEMO_KEY = 'demo';
+
+const FLOW_STEPS = ['情报源选择', '合规授权预检', '采集并保存', '载入分析链路'];
+
+/** 采集脚本写的状态，见 backend/collectors。以后有新的就原样写出来 */
+const STATUS_LABELS: Record<string, string> = {
+  ok: '正常',
+  ok_fallback: '用了备用样本',
+  ok_partial: '只采到一部分',
+  empty_run: '没有采到内容',
 };
+
+const CATEGORY_LABELS: Record<string, string> = { im: 'IM', social: '社交', forum: '论坛', osint: 'OSINT' };
 
 const AUTHORIZED_SOURCE_KEYS = new Set(['telegram_export', 'x_api', 'forum_rss']);
 
@@ -118,467 +104,348 @@ const OFFICIAL_SOURCE_COVERAGE = [
     status: '未直接接入',
     note: '保留合规接入边界，后续只走官方 API 或授权导入。',
   },
-] as const;
+];
 
 function isAuthorizedBatch(run: CollectorRunSummary): boolean {
-  return Object.keys(run.sources).some((k) => AUTHORIZED_SOURCE_KEYS.has(k));
-}
-
-function formatDuration(ms?: number | null) {
-  if (typeof ms !== 'number') return '-';
-  return `${(ms / 1000).toFixed(1)}s`;
+  return Object.keys(run.sources).some((key) => AUTHORIZED_SOURCE_KEYS.has(key));
 }
 
 async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`);
-  }
-  return response.json() as Promise<T>;
+  if (!response.ok) throw new Error(`请求失败: ${response.status}`);
+  return ((await response.json()) as Envelope<T>).data;
 }
 
-function SourceCard({ source }: { source: CollectorSource }) {
+/** 完整采到的来源占几成；一个批次都没有时算不出来。 */
+function readyPercent(runs: CollectorRunSummary[]): string {
+  const statuses = runs.flatMap((run) => Object.values(run.sources));
+  if (statuses.length === 0) return '—';
+  return `${Math.round((statuses.filter((status) => status === 'ok').length / statuses.length) * 100)}%`;
+}
+
+const fallbackNote = (run: CollectorRunSummary) => (run.fallbackCount > 0 ? `，${run.fallbackCount} 条备用样本` : '');
+
+/** 路径太长时只在斜杠后面换行 */
+function Path({ children }: { children: string }) {
+  return <>{children.split(/(?<=\/)/).map((part, i) => <Fragment key={i}>{i > 0 ? <wbr /> : null}{part}</Fragment>)}</>;
+}
+
+function BatchKind({ run }: { run: CollectorRunSummary }) {
+  return isAuthorizedBatch(run)
+    ? <span className="wb-tag">授权采集，可分析</span>
+    : <span className="wb-meta">OSINT，元数据</span>;
+}
+
+function SourceTable({ sources, label }: { sources: CollectorSource[]; label: string }) {
+  if (sources.length === 0) return <p className="wb-note">后端没有登记这一类通道</p>;
   return (
-    <Card className="collectors-source-card p2i-premium-card" size="small">
-      <div className="collectors-source-card__topline">
-        <Tag color={CATEGORY_COLORS[source.category]}>{source.category}</Tag>
-        <Text type="secondary">{source.key}</Text>
-      </div>
-      <Title level={5}>{source.label}</Title>
-      <Tooltip title={source.complianceNote} trigger={['hover', 'focus']}>
-        <Paragraph className="collectors-source-card__note" tabIndex={0}>
-          {source.complianceNote}
-        </Paragraph>
-      </Tooltip>
-      <div className="collectors-source-card__meta">
-        <Text type="secondary">模块</Text>
-        <Text code>{source.module}</Text>
-      </div>
-      <div className="collectors-source-card__meta">
-        <Text type="secondary">输入</Text>
-        <Text>{source.inputHint}</Text>
-      </div>
-    </Card>
+    <table className="wb-table coll-table coll-sources" aria-label={label}>
+      <thead>
+        <tr><th>通道</th><th>合规说明</th><th>输入与模块</th></tr>
+      </thead>
+      <tbody>
+        {sources.map((source) => (
+          <tr key={source.key}>
+            <td>
+              {/* 后端用「 · 」分隔，这套字体里点和后面的字会挤在一起 */}
+              <strong>{source.label.replace(' · ', '，')}</strong>
+              <small><span>{CATEGORY_LABELS[source.category] ?? source.category}</span>，{source.key}</small>
+            </td>
+            <td>{source.complianceNote}</td>
+            <td>
+              <Path>{source.inputHint}</Path>
+              <code className="wb-code">{source.module}</code>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function CollectorsPage() {
+function ItemTable({ items, date }: { items: CollectorRunItem[]; date: string }) {
+  return (
+    <table className="wb-table coll-table coll-items" aria-label={`${date} 批次的 ${items.length} 条情报`}>
+      <thead>
+        <tr><th>内容</th><th>来源</th><th>合规依据与许可</th></tr>
+      </thead>
+      <tbody>
+        {items.map((item) => (
+          <tr key={item.id}>
+            <td>
+              {item.content}
+              <small>{item.id}</small>
+            </td>
+            <td>
+              <strong>{item.collection.sourcePlatform}</strong>
+              <small>{item.collection.sourceUrlMasked}</small>
+            </td>
+            <td>
+              <small>{item.collection.complianceRef}</small>
+              <small>{item.collection.licenseNote}</small>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function CollectorsPage() {
   const navigate = useNavigate();
   const [pageData, setPageData] = useState<PageData | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const [openDate, setOpenDate] = useState<string | null>(null);
   const [runItems, setRunItems] = useState<Record<string, CollectorRunItem[]>>({});
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [loadingPage, setLoadingPage] = useState(true);
-  const [loadingDate, setLoadingDate] = useState<string | null>(null);
-  const [loadingAnalysis, setLoadingAnalysis] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
+  const [itemsError, setItemsError] = useState<{ date: string; message: string } | null>(null);
+
+  // 正在分析的批次日期，或 DEMO_KEY
+  const [running, setRunning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function loadInitialData() {
-      setLoadingPage(true);
-      setError(null);
-      try {
-        const [sources, runs] = await Promise.all([
-          readJson<CollectorSourcesEnvelope>('/api/collectors/sources'),
-          readJson<CollectorRunsEnvelope>('/api/collectors/runs'),
-        ]);
-        if (!cancelled) {
-          setPageData({
-            authorized: sources.data.authorized,
-            publicOsint: sources.data.publicOsint,
-            runs: runs.data.runs,
-          });
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : '采集中心数据加载失败');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingPage(false);
-        }
-      }
-    }
-
-    loadInitialData();
+    setLoadError(null);
+    Promise.all([
+      readJson<Omit<PageData, 'runs'>>('/api/collectors/sources'),
+      readJson<Pick<PageData, 'runs'>>('/api/collectors/runs'),
+    ]).then(
+      ([sources, { runs }]) => {
+        if (!cancelled) setPageData({ ...sources, runs });
+      },
+      (err: unknown) => {
+        if (!cancelled) setLoadError(messageOf(err, '采集中心数据加载失败'));
+      },
+    );
     return () => {
       cancelled = true;
     };
+  }, [attempt]);
+
+  // 分析还没跑完就离开本页的话，结果回来后不能再把人拽走
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
   }, []);
 
-  async function ensureRunItems(date: string): Promise<CollectorRunItem[]> {
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [error]);
+
+  async function fetchItems(date: string): Promise<CollectorRunItem[]> {
     if (runItems[date]) return runItems[date];
+    const { items } = await readJson<{ items: CollectorRunItem[] }>(`/api/collectors/runs/${date}`);
+    setRunItems((current) => ({ ...current, [date]: items }));
+    return items;
+  }
 
-    setLoadingDate(date);
-    setError(null);
+  async function showItems(date: string) {
+    setOpenDate(date);
+    setItemsError(null);
     try {
-      const detail = await readJson<CollectorRunDetailEnvelope>(`/api/collectors/runs/${date}`);
-      setRunItems((current) => ({ ...current, [date]: detail.data.items }));
-      return detail.data.items;
+      await fetchItems(date);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : '采集批次加载失败';
-      setError(message);
-      throw err;
-    } finally {
-      setLoadingDate(null);
+      setItemsError({ date, message: messageOf(err, '采集批次加载失败') });
     }
   }
 
-  async function handleLoadToAnalysis(dateOverride?: string) {
-    const date = dateOverride ?? selectedDate ?? pageData?.runs[0]?.date;
-    if (!date) return;
-
-    setLoadingAnalysis(true);
+  async function analyze(key: string, getInput: () => Promise<RawIntelImportRequest[]>) {
+    setRunning(key);
     setError(null);
     try {
-      const items = await ensureRunItems(date);
-      const payload = items.map((item) => ({
-        content: item.content,
-        sourceType: item.sourceType,
-        createdAt: item.createdAt,
-      })) as RawIntelImportRequest[];
-      const result: AnalysisRunResult = await runAnalysis(payload);
-      useAnalysisStore.getState().setResult(payload, result);
-      navigate('/dashboard');
+      const input = await getInput();
+      const result = await runAnalysis(input);
+      useAnalysisStore.getState().setResult(input, result);
+      if (alive.current) navigate('/dashboard');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : '载入分析失败';
+      const message = messageOf(err, '载入分析失败');
       setError(message);
       useAnalysisStore.getState().setError(message);
     } finally {
-      setLoadingAnalysis(false);
+      setRunning(null);
     }
   }
 
-  async function handleLoadDemoAnalysis() {
-    setDemoLoading(true);
-    setError(null);
-    try {
-      const result: AnalysisRunResult = await runAnalysis(DEMO_INTEL);
-      useAnalysisStore.getState().setResult(DEMO_INTEL, result);
-      navigate('/dashboard');
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Demo 分析失败';
-      setError(message);
-      useAnalysisStore.getState().setError(message);
-    } finally {
-      setDemoLoading(false);
-    }
-  }
+  const analyzeDemo = () => void analyze(DEMO_KEY, async () => DEMO_INTEL);
+  const analyzeBatch = (date: string) => void analyze(date, async () => (await fetchItems(date)).map((item) => ({
+    content: item.content,
+    sourceType: item.sourceType as RawIntelImportRequest['sourceType'],
+    createdAt: item.createdAt,
+  })));
 
-  const columns: ColumnsType<CollectorRunItem> = useMemo(() => [
-    {
-      title: 'id',
-      dataIndex: 'id',
-      width: 230,
-      ellipsis: true,
-      render: (value: string) => <Text code>{value}</Text>,
-    },
-    {
-      title: 'sourcePlatform',
-      dataIndex: ['collection', 'sourcePlatform'],
-      width: 140,
-      render: (value: string) => <Tag>{value}</Tag>,
-    },
-    {
-      title: '内容预览',
-      dataIndex: 'content',
-      ellipsis: true,
-      render: (value: string) => (
-        <Paragraph className="collectors-item-preview" ellipsis={{ rows: 2, expandable: false }}>
-          {value}
-        </Paragraph>
-      ),
-    },
-    {
-      title: 'sourceUrlMasked',
-      dataIndex: ['collection', 'sourceUrlMasked'],
-      width: 220,
-      ellipsis: true,
-      render: (value: string) => <Text>{value}</Text>,
-    },
-    {
-      title: 'complianceRef',
-      dataIndex: ['collection', 'complianceRef'],
-      width: 220,
-      ellipsis: true,
-      render: (value: string) => <Text>{value}</Text>,
-    },
-    {
-      title: 'licenseNote',
-      dataIndex: ['collection', 'licenseNote'],
-      width: 220,
-      ellipsis: true,
-      render: (value: string) => <Text>{value}</Text>,
-    },
-  ], []);
-
-  const kpiStats = useMemo(() => {
-    const authorized = pageData?.authorized.length ?? 0;
-    const publicOsint = pageData?.publicOsint.length ?? 0;
-    const totalSources = authorized + publicOsint;
-    const itemTotal = (pageData?.runs ?? []).reduce((sum, run) => sum + run.itemCount, 0);
-    const sourceStatuses = (pageData?.runs ?? []).flatMap((run) => Object.values(run.sources));
-    const okCount = sourceStatuses.filter((status) => status.startsWith('ok')).length;
-    const readyPct = sourceStatuses.length === 0
-      ? null
-      : Math.round((okCount / sourceStatuses.length) * 100);
-    return { totalSources, authorized, itemTotal, readyPct };
-  }, [pageData]);
-
-  const runPanels = useMemo(() => {
-    if (!pageData?.runs.length) return [];
-
-    return pageData.runs.map((run) => ({
-      key: run.date,
-      label: (
-        <div className="collectors-run-label">
-          <strong>{run.date}</strong>
-          <Tag color="blue">{run.itemCount} 条</Tag>
-          <Tag color={run.fallbackCount > 0 ? 'orange' : 'green'}>{run.fallbackCount} fallback</Tag>
-          <Text type="secondary">{formatDuration(run.durationMs)}</Text>
-          <span className="collectors-run-label__sources">
-            {Object.entries(run.sources).map(([source, status]) => (
-              <Tag key={source}>{source}: {status}</Tag>
-            ))}
-          </span>
-        </div>
-      ),
-      children: (
-        <div className="collectors-run-panel">
-          <div className="collectors-run-panel__actions">
-            <Space>
-              <Text type="secondary">generatedAt: {run.generatedAt ?? '-'}</Text>
-              {isAuthorizedBatch(run)
-                ? <Tag color="blue" style={{ fontSize: 11 }}>授权采集 · 可分析</Tag>
-                : <Tag color="default" style={{ fontSize: 11 }}>OSINT · 元数据</Tag>}
-            </Space>
-            <Button
-              onClick={() => handleLoadToAnalysis(run.date)}
-              loading={loadingAnalysis && selectedDate === run.date}
-            >
-              一键载入到分析
-            </Button>
-          </div>
-          <Table
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={runItems[run.date] ?? []}
-            loading={loadingDate === run.date}
-            pagination={false}
-            scroll={{ x: 1180 }}
-          />
-        </div>
-      ),
-    }));
-  }, [columns, loadingAnalysis, loadingDate, pageData?.runs, runItems, selectedDate]);
+  const runs = pageData?.runs ?? [];
+  const latest = runs[0];
+  // 最近一批能分析就主推它，不能就主推样例
+  const latestIsMain = Boolean(latest && isAuthorizedBatch(latest));
+  const waiting = <p className="wb-note" role="status">{loadError ? '没有加载出来' : '正在加载…'}</p>;
 
   return (
-    <div className="collectors-stage">
-      <section className="collectors-hero">
-        <div className="collectors-hero__content">
-          <Title level={1} className="collectors-hero__title">采集中心</Title>
-          <p className="collectors-hero__subtitle">
-            3 类授权通道 + 3 类公开 OSINT，全部 robots/授权预检
-          </p>
-        </div>
-        <div className="collectors-hero__steps">
-          <span className="collectors-hero__steps-label">具体运行步骤</span>
-          <div className="collectors-hero__steps-list">
-            {HERO_FLOW_STEPS.map((step, i) => (
-              <div key={step} className="collectors-hero__step">
-                <span className="collectors-hero__step-num">{String(i + 1).padStart(2, '0')}</span>
-                <span className="collectors-hero__step-name">{step}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <Row gutter={[16, 16]} className="collectors-kpi-row" aria-label="采集中心关键指标">
-        <Col xs={12} md={6}>
-          <KpiCard
-            title="合规情报源"
-            value={pageData ? kpiStats.totalSources : '-'}
-            subtitle="3 授权 + 3 公开 OSINT"
-          />
-        </Col>
-        <Col xs={12} md={6}>
-          <KpiCard
-            title="授权采集通道"
-            value={pageData ? kpiStats.authorized : '-'}
-            subtitle="IM · 社交 · 论坛"
-          />
-        </Col>
-        <Col xs={12} md={6}>
-          <KpiCard
-            title="原始情报条目"
-            value={pageData ? kpiStats.itemTotal : '-'}
-            subtitle={pageData ? `已采集 ${pageData.runs.length} 批` : '加载中'}
-          />
-        </Col>
-        <Col xs={12} md={6}>
-          <KpiCard
-            title="情报源就绪"
-            value={kpiStats.readyPct === null ? '-' : `${kpiStats.readyPct}%`}
-            subtitle="status 以 ok 开头计入"
-          />
-        </Col>
-      </Row>
-
-      {error && (
-        <Alert
-          type="error"
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          className="collectors-alert"
+    <div className="wb-page coll-page">
+      <div className="wb-page__main">
+        <PageHeader
+          title="采集中心"
+          subtitle={pageData
+            ? `${pageData.authorized.length} 类授权通道，${pageData.publicOsint.length} 类公开来源，采集前都先检查授权和 robots.txt。`
+            : '授权通道和公开来源，采集前都先检查授权和 robots.txt。'}
+          figures={[
+            { value: pageData ? pageData.authorized.length + pageData.publicOsint.length : '—', label: '个合规情报源' },
+            { value: pageData ? pageData.authorized.length : '—', label: '条授权采集通道' },
+            { value: pageData ? runs.reduce((sum, run) => sum + run.itemCount, 0) : '—', label: '条原始情报' },
+            { value: readyPercent(runs), label: '情报源就绪' },
+          ]}
         />
-      )}
 
-      <section className="collectors-section">
-        <div className="collectors-section__heading">
-          <span>00</span>
-          <div>
-            <Title level={3}>官方来源覆盖矩阵</Title>
-            <Text type="secondary">不绕过平台权限，只处理授权或公开元数据。</Text>
+        {loadError ? (
+          <div className="wb-alert wb-alert--red coll-alert" role="alert">
+            <strong>采集中心加载失败</strong>
+            <p>{loadError}</p>
+            <button type="button" className="wb-btn wb-btn--small" onClick={() => setAttempt(attempt + 1)}>重新加载</button>
           </div>
-        </div>
-        <Card className="collectors-coverage-card p2i-premium-card">
-          <div className="collectors-coverage-grid" role="table" aria-label="官方来源覆盖矩阵">
-            <div className="collectors-coverage-grid__head" role="row">
-              <Text strong>官方来源</Text>
-              <Text strong>当前实现</Text>
-              <Text strong>状态</Text>
-              <Text strong>合规边界</Text>
-            </div>
-            {OFFICIAL_SOURCE_COVERAGE.map((item) => (
-              <div key={item.source} className="collectors-coverage-grid__row" role="row">
-                <Text>{item.source}</Text>
-                <Text>{item.implementation}</Text>
-                <Tag
-                  color={
-                    item.status === '已实现'
-                      ? 'green'
-                      : item.status === '部分覆盖'
-                        ? 'gold'
-                        : 'default'
-                  }
-                  style={{ width: 'fit-content' }}
-                >
-                  {item.status}
-                </Tag>
-                <Text type="secondary">{item.note}</Text>
-              </div>
-            ))}
+        ) : null}
+        {error ? (
+          <div ref={errorRef} className="wb-alert wb-alert--red coll-alert" role="alert">
+            <strong>分析失败</strong>
+            <p>{error}</p>
           </div>
-        </Card>
-      </section>
+        ) : null}
 
-      {pageData?.runs.length ? (
-        <Card className="collectors-quickload p2i-premium-card" aria-label="最近批次快捷载入">
-          <div className="collectors-quickload__row">
-            <div className="collectors-quickload__copy">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <Text className="collectors-quickload__eyebrow" style={{ marginBottom: 0 }}>最近批次</Text>
-                {isAuthorizedBatch(pageData.runs[0])
-                  ? <Tag color="blue" style={{ fontSize: 11 }}>授权采集 · 可分析</Tag>
-                  : <Tag color="default" style={{ fontSize: 11 }}>OSINT · 元数据</Tag>}
-              </div>
-              <Title level={4} style={{ margin: '4px 0 2px' }}>
-                {pageData.runs[0].date} · {pageData.runs[0].itemCount} 条
-                {pageData.runs[0].fallbackCount > 0 ? ` · ${pageData.runs[0].fallbackCount} fallback` : ''}
-              </Title>
-              <Text type="secondary">
-                {isAuthorizedBatch(pageData.runs[0])
-                  ? '授权采集真实情报，一键送入 4 Agent 主链路'
-                  : '脱敏元数据 / 公开源描述，仅展示合规采集流程'}
-              </Text>
-            </div>
-            <Space direction="vertical" style={{ flexShrink: 0 }}>
-              <Button
-                type="primary"
-                size="large"
-                icon={<span aria-hidden="true">▶</span>}
-                loading={demoLoading}
-                onClick={handleLoadDemoAnalysis}
-              >
-                Demo 可分析样本
-              </Button>
-              <Button
-                size="middle"
-                loading={loadingAnalysis}
-                onClick={() => handleLoadToAnalysis(pageData.runs[0].date)}
-              >
-                一键载入到分析
-              </Button>
-            </Space>
-          </div>
-        </Card>
-      ) : null}
-
-      <section className="collectors-section">
-        <div className="collectors-section__heading">
-          <span>01</span>
-          <div>
-            <Title level={3}>授权采集通道</Title>
-            <Text type="secondary">用户授权、官方 API、标准 RSS，不登录、不绕过、不抓取非授权空间。</Text>
-          </div>
-        </div>
-        <Row gutter={[16, 16]}>
-          {(pageData?.authorized ?? []).map((source) => (
-            <Col xs={24} lg={8} key={source.key}>
-              <SourceCard source={source} />
-            </Col>
-          ))}
-        </Row>
-      </section>
-
-      <section className="collectors-section">
-        <div className="collectors-section__heading">
-          <span>02</span>
-          <div>
-            <Title level={3}>公开 OSINT 兜底通道</Title>
-            <Text type="secondary">仅使用公开元数据和已脱敏落盘样本，为离线 demo 提供稳定兜底。</Text>
-          </div>
-        </div>
-        <Row gutter={[16, 16]}>
-          {(pageData?.publicOsint ?? []).map((source) => (
-            <Col xs={24} lg={8} key={source.key}>
-              <SourceCard source={source} />
-            </Col>
-          ))}
-        </Row>
-      </section>
-
-      <section className="collectors-section">
-        <div className="collectors-section__heading">
-          <span>03</span>
-          <div>
-            <Title level={3}>采集批次</Title>
-            <Text type="secondary">从 data/samples/collected 读取已脱敏批次，展开后查看条目并可载入现有分析链路。</Text>
-          </div>
-        </div>
-        <Card className="collectors-runs-card p2i-premium-card" loading={loadingPage}>
-          {pageData?.runs.length ? (
-            <Collapse
-              items={runPanels}
-              accordion
-              onChange={(key) => {
-                const date = Array.isArray(key) ? key[0] : key;
-                setSelectedDate(date || null);
-                if (date) void ensureRunItems(date);
-              }}
-            />
+        <Section
+          title="采集批次"
+          note="从 data/samples/collected 读取已脱敏批次。用备用样本、只采到一部分或没采到内容的来源，都不算就绪。"
+        >
+          {!pageData ? waiting : runs.length === 0 ? (
+            <EmptyState title="暂无采集批次">采集结果保存以后，这里按日期列出每一批，可以逐条查看，也可以整批送去分析。</EmptyState>
           ) : (
-            <Empty description="暂无采集批次" />
+            <ol className="coll-runs">
+              {runs.map((run) => {
+                const open = openDate === run.date;
+                return (
+                  <li key={run.date}>
+                    <button
+                      type="button"
+                      className="coll-run"
+                      aria-expanded={open}
+                      onClick={() => (open ? setOpenDate(null) : void showItems(run.date))}
+                    >
+                      <strong>{run.date}</strong>
+                      <span className="coll-run__count">{run.itemCount} 条{fallbackNote(run)}</span>
+                      <BatchKind run={run} />
+                      <span className="coll-run__sources">
+                        {Object.entries(run.sources).map(([source, status]) => (
+                          <span key={source} className={status.startsWith('ok') ? undefined : 'coll-run__bad'}>{source} {STATUS_LABELS[status] ?? status}</span>
+                        ))}
+                      </span>
+                      <span className="coll-run__time">{typeof run.durationMs === 'number' ? `用时 ${(run.durationMs / 1000).toFixed(1)} s` : null}</span>
+                      <span className="coll-run__toggle">{open ? '收起' : '查看条目'}</span>
+                    </button>
+                    <Fold open={open} className="coll-run__panel">
+                      <div className="coll-run__bar">
+                        <span className="wb-note">
+                          生成时间 {run.generatedAt ? formatTime(run.generatedAt) : '—'}，状态代码 {Object.entries(run.sources).map(([source, status]) => `${source}: ${status}`).join('，')}
+                        </span>
+                        <button
+                          type="button"
+                          className="wb-btn wb-btn--small"
+                          disabled={running !== null || run.itemCount === 0}
+                          aria-busy={running === run.date}
+                          onClick={() => analyzeBatch(run.date)}
+                        >
+                          {running === run.date ? '正在分析…' : '分析这一批'}
+                        </button>
+                      </div>
+                      {itemsError?.date === run.date ? (
+                        <div className="wb-alert wb-alert--red" role="alert">
+                          <strong>条目加载失败</strong>
+                          <p>{itemsError.message}</p>
+                          <button type="button" className="wb-btn wb-btn--small" onClick={() => void showItems(run.date)}>重试</button>
+                        </div>
+                      ) : runItems[run.date]?.length ? (
+                        <ItemTable items={runItems[run.date]} date={run.date} />
+                      ) : (
+                        <p className="wb-note" role="status">{runItems[run.date] ? '这一批里没有条目' : '正在加载…'}</p>
+                      )}
+                    </Fold>
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </Card>
-      </section>
+        </Section>
+
+        <Section title="授权采集通道" note="用户授权、官方 API、标准 RSS，不登录、不绕过、不抓取非授权空间。">
+          {pageData ? <SourceTable sources={pageData.authorized} label="授权采集通道" /> : waiting}
+        </Section>
+
+        <Section title="公开 OSINT 兜底通道" note="仅使用公开元数据和已脱敏落盘样本，为离线演示提供稳定兜底。">
+          {pageData ? <SourceTable sources={pageData.publicOsint} label="公开 OSINT 兜底通道" /> : waiting}
+        </Section>
+
+        <Section title="官方来源覆盖矩阵" note="不绕过平台权限，只处理授权或公开元数据。">
+          <table className="wb-table coll-table coll-coverage" aria-label="官方来源覆盖矩阵">
+            <thead>
+              <tr><th>官方来源</th><th>当前实现</th><th>状态</th><th>合规边界</th></tr>
+            </thead>
+            <tbody>
+              {OFFICIAL_SOURCE_COVERAGE.map((item) => (
+                <tr key={item.source}>
+                  <td><strong>{item.source}</strong></td>
+                  <td>{item.implementation}</td>
+                  <td>{item.status === '已实现' ? <strong>{item.status}</strong> : item.status}</td>
+                  <td>{item.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      </div>
+
+      <aside className="wb-page__side" aria-label="载入分析与采集步骤">
+        <Section title="最近批次" label="最近批次快捷载入" className="coll-latest">
+          {latest ? (
+            <div className="coll-latest__what">
+              <p><strong>{latest.date}</strong> <span>{latest.itemCount} 条{fallbackNote(latest)}</span></p>
+              <BatchKind run={latest} />
+              <p className="wb-note">
+                {isAuthorizedBatch(latest) ? '授权采集的情报，一键送去分析。' : '脱敏元数据 / 公开源描述，仅展示合规采集流程。'}
+              </p>
+            </div>
+          ) : pageData ? <p className="wb-note">还没有批次，可以先跑一遍内置样例。</p> : waiting}
+          <div className="wb-actions">
+            <button
+              type="button"
+              className={`wb-btn${latestIsMain ? '' : ' wb-btn--fill'}`}
+              disabled={running !== null}
+              aria-busy={running === DEMO_KEY}
+              onClick={analyzeDemo}
+            >
+              {running === DEMO_KEY ? '正在分析…' : '跑一遍样例'}
+            </button>
+            {latest ? (
+              <button
+                type="button"
+                className={`wb-btn${latestIsMain ? ' wb-btn--fill' : ''}`}
+                disabled={running !== null || latest.itemCount === 0}
+                aria-busy={running === latest.date}
+                onClick={() => analyzeBatch(latest.date)}
+              >
+                {running === latest.date ? '正在分析…' : <>分析最近一批<ArrowIcon /></>}
+              </button>
+            ) : null}
+          </div>
+        </Section>
+
+        <Section title="具体运行步骤" size="small">
+          <ol className="wb-steps">
+            {FLOW_STEPS.map((step) => <li key={step}><strong>{step}</strong></li>)}
+          </ol>
+        </Section>
+      </aside>
     </div>
   );
 }
-
-export default CollectorsPage;

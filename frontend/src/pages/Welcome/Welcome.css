@@ -1,543 +1,2865 @@
-/* ============================================================
-   Welcome Page — Scroll Parallax
-   ============================================================ */
+/* 首页。样子和工作台是同一套（颜色、字体在 styles/tokens.css），但工作台的样式表不在首页加载，
+   所以这里的规则都限定在 .gt-home 里，自成一份。
+   线只画真实的关系和真实的顺序：蓝 = 选中结论的出处，浅蓝 = 其他材料，灰色虚线加叉 = 接不回原文。
+   960 以上首屏是三栏的图，以下改成从上往下读。 */
 
-.welcome-page {
-  position: relative;
-  overflow-x: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  color: #0f172a;
-}
+.gt-home {
+  --gutter: 56px;
+  --gap: 40px;
+  --c1: clamp(360px, 33vw, 474px);
+  --c3: clamp(270px, 24vw, 346px);
+  --line: 14px;
+  /* 四步离两边竖线多远，每一步占多宽，说明文字多占的高度 */
+  --inset: 150px;
+  --step: 200px;
+  --drop: 0px;
 
-/* ===== Section Base ===== */
-
-.welcome-section {
   position: relative;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.7 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-/* ============================================================
-   Hero Section
-   ============================================================ */
-
-.welcome-hero {
-  padding-bottom: 80px;
+.gt-home *,
+.gt-home *::before,
+.gt-home *::after {
+  box-sizing: border-box;
 }
 
-.welcome-hero__bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.12), transparent 28%),
-    radial-gradient(circle at 82% 0%, rgba(6, 182, 212, 0.1), transparent 26%),
-    linear-gradient(135deg, #f0f4ff 0%, #e8effc 42%, #dce8fb 100%);
+.gt-home :where(h1, h2, h3, p, ul, ol, dl, dt, dd, figure, fieldset, legend) {
+  margin: 0;
+  padding: 0;
 }
 
-/* ===== Nav ===== */
-
-.welcome-watermark {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 28px;
-  pointer-events: none;
-  user-select: none;
-  overflow: hidden;
-  z-index: 0;
+.gt-home :where(ul, ol) {
+  list-style: none;
 }
 
-.welcome-watermark__row {
-  display: flex;
-  gap: 36px;
+.gt-home :where(b, strong) {
+  font-weight: 800;
+}
+
+.gt-home :where(i, em) {
+  font-style: normal;
+}
+
+.gt-home ::selection {
+  background: var(--blue);
+  color: #fff;
+}
+
+.gt-home :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.gt-home :where(h1, h2, h3) {
+  font-weight: 900;
+}
+
+.gt-home h1 span,
+.gt-intro h2 span {
+  display: block;
   white-space: nowrap;
-  width: max-content;
 }
 
-.welcome-watermark__row span {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: rgba(148, 163, 184, 0.1);
+.gt-nb {
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
-.welcome-watermark__row span::after {
-  content: '';
+.gt-phrase {
   display: inline-block;
-  width: 36px;
 }
 
-/* ===== Nav ===== */
+.gt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-.welcome-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  display: flex;
-  justify-content: space-between;
+.gt-note {
+  color: var(--mute);
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.gt-skip {
+  position: absolute;
+  top: -100px;
+  left: var(--gutter);
+  z-index: 4;
+  padding: 10px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.gt-skip:focus {
+  top: 12px;
+}
+
+/* ---------- 线和站 ---------- */
+
+.gt-home :where(path, line)[class^='gt-line'] {
+  fill: none;
+  stroke-width: var(--line);
+}
+
+.gt-line--source {
+  stroke: var(--blue);
+}
+
+.gt-line--other {
+  stroke: var(--pale);
+}
+
+.gt-line--lures {
+  stroke: var(--teal);
+}
+
+.gt-line--transacts {
+  stroke: var(--amber);
+}
+
+.gt-line--fail {
+  stroke: var(--shut);
+  stroke-dasharray: 14 7;
+}
+
+/* 选中的结论用不上的线：留着位置，不显示 */
+.gt-line--off,
+.gt-line--pulse {
+  visibility: hidden;
+}
+
+/* 虚线的遮罩：动画让它沿着线展开，虚线的格子不跟着动 */
+.gt-home .gt-line--mask {
+  stroke: #fff;
+  stroke-width: calc(var(--line) + 4px);
+}
+
+/* 「看原文依据」时跑回去的一小段 */
+.gt-home .gt-line--pulse {
+  stroke: #fff;
+  stroke-width: calc(var(--line) * 0.4);
+}
+
+/* 线到了哪一站，哪一站的圈就描一遍 */
+.gt-ink {
+  fill: none;
+  stroke: var(--ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  visibility: hidden;
+}
+
+.gt-ink--high {
+  stroke: var(--red);
+}
+
+.gt-home .gt-line--stop {
+  stroke: var(--ink);
+  stroke-width: 7px;
+}
+
+.gt-home .gt-line--arrow {
+  stroke: #fff;
+  stroke-width: 2.8px;
+}
+
+.gt-cross,
+.gt-aside__cross path,
+svg.gt-terminus path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6px;
+}
+
+.gt-ring {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* 反例、材料 N 这类方牌 */
+.gt-sign {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 3px 7px;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+/* 打码画成涂黑的一块 */
+.gt-cut {
+  display: inline-block;
+  width: 2em;
+  height: 0.95em;
+  margin: 0 0.3em;
+  background: var(--ink);
+  vertical-align: -0.12em;
+}
+
+.gt-cut--wide {
+  width: 3.4em;
+}
+
+/* 后面紧跟句号的，右边不留空 */
+.gt-cut--last {
+  margin-right: 2px;
+}
+
+/* ---------- 按钮 ---------- */
+
+.gt-btn {
+  display: inline-flex;
   align-items: center;
-  padding: 20px 36px;
-  border-bottom: 1px solid rgba(37, 99, 235, 0.08);
-  transition: none;
+  justify-content: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 4px 24px;
+  border: 4px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--tint), color var(--tint), transform 0.12s;
 }
 
-.welcome-nav__brand {
+/* 按下去，一直到工作台打开 */
+.gt-btn:active,
+.gt-btn[aria-busy] {
+  transform: scale(0.98);
+}
+
+.gt-btn svg,
+.gt-back svg {
+  flex: none;
+  transition: transform 0.2s var(--arrive);
+}
+
+.gt-btn--fill {
+  background: var(--ink);
+  color: #fff;
+}
+
+.gt-close .gt-btn {
+  border-color: #fff;
+  background: transparent;
+  color: #fff;
+}
+
+.gt-close .gt-btn--fill {
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .gt-btn:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .gt-btn--fill:hover {
+    background: var(--ink-hover);
+  }
+
+  .gt-close .gt-btn:hover {
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .gt-close .gt-btn--fill:hover {
+    background: var(--zone-hover);
+  }
+
+  .gt-btn:hover svg {
+    transform: translateX(4px);
+  }
+
+  .gt-back:hover svg {
+    transform: translateX(-4px);
+  }
+}
+
+.gt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+/* ---------- 顶栏 ---------- */
+
+.gt-band {
+  background: var(--ink);
+  color: #fff;
+}
+
+.gt-band :focus-visible {
+  outline-color: var(--pale);
+}
+
+.gt-band__in {
+  max-width: var(--page);
+  margin: auto;
+  padding: 0 var(--gutter);
+}
+
+.gt-top .gt-band__in {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  height: 72px;
+}
+
+.gt-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.gt-brand svg {
+  display: block;
+  width: 27px;
+  height: 38px;
+}
+
+.gt-nav {
+  display: flex;
+  gap: 32px;
+  margin-left: auto;
+}
+
+.gt-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-block: 4px solid transparent;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color var(--tint);
+}
+
+.gt-nav a[aria-current],
+.gt-nav a[aria-busy] {
+  border-bottom-color: #fff;
+}
+
+.gt-lang {
+  display: flex;
+  border: 2px solid #fff;
+}
+
+.gt-lang a {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 32px;
+  padding: 0 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.gt-lang a[aria-current] {
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .gt-nav a:hover {
+    border-bottom-color: #fff;
+  }
+
+  .gt-lang a:not([aria-current]):hover {
+    background: var(--ink-hover);
+    transition: background-color var(--tint);
+  }
+}
+
+/* ---------- 首屏：一条结论接回原文 ---------- */
+
+.gt-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--c1) minmax(0, 1fr) var(--c3);
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--gap);
+  max-width: var(--page);
+  min-height: clamp(772px, calc(100svh - 72px), 900px);
+  margin: auto;
+  padding: 0 var(--gutter);
+  overflow-anchor: none;
+}
+
+.gt-net {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gt-source,
+.gt-say,
+.gt-end,
+.gt-trunk,
+.gt-notes {
+  position: relative;
+}
+
+.gt-say {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 40px 0;
+}
+
+.gt-home h1 {
+  margin-left: -0.04em;
+  font-size: clamp(62px, calc(8.8vw - 31px), 96px);
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+}
+
+.gt-lead {
+  max-width: 27em;
+  margin-top: 26px;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.gt-role {
+  margin-top: 20px;
+  line-height: 1.5;
+}
+
+.gt-role b {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.gt-role span {
+  color: var(--mute);
+  font-size: 16px;
+}
+
+.gt-role a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .gt-role a:hover {
+    color: var(--blue);
+  }
+}
+
+.gt-say .gt-actions {
+  margin-top: 24px;
+}
+
+.gt-say .gt-note {
+  margin-top: 10px;
+}
+
+/* 左：原文，一处依据一站 */
+.gt-source {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  padding-top: 56px;
+  scroll-margin-top: 72px;
+}
+
+.gt-source__head {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.welcome-nav__logo {
-  display: flex;
-  width: 56px;
-  height: 56px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(226, 232, 240, 0.88);
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+.gt-source__head p {
+  color: var(--mute);
+  font-size: 16px;
+  line-height: 1.4;
 }
 
-.welcome-nav__logo img {
-  width: 48px;
-  height: 48px;
-  display: block;
-  transform: scale(1.16);
+.gt-tag {
+  flex: none;
+  padding: 0 14px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 36px;
 }
 
-.welcome-nav__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.1;
+.gt-tag--plain {
+  background: var(--pale);
+  color: var(--ink);
 }
 
-.welcome-nav__name {
-  font-size: 24px;
-  font-weight: 900;
-  color: #0f172a;
+.gt-stops {
+  --row: 44px;
+
+  display: grid;
+  gap: 44px;
+  margin-top: 32px;
 }
 
-.welcome-nav__subtitle {
-  color: #6b7280;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-/* ===== Hero Content ===== */
-
-.welcome-hero__content {
+.gt-stops li {
   position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  padding: 0 40px;
-}
-
-.welcome-hero__title {
-  font-size: 120px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  text-align: center;
-  margin: 0;
+  padding-left: 50px;
+  color: var(--mute);
+  font-size: clamp(19px, 1.8vw, 26px);
+  line-height: var(--row);
   white-space: nowrap;
 }
 
-.welcome-hero__char {
-  display: inline-block;
-  opacity: 0;
-  transform: scale(0.3);
-}
-
-.welcome-hero__char--fired {
-  animation: gunfire-in 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-
-.welcome-hero__title--done .welcome-hero__char--fired {
-  animation: none;
-  opacity: 1;
-  transform: scale(1);
-}
-
-.welcome-hero__title .brand {
-  color: #2563eb;
-  display: inline-block;
-}
-
-@keyframes gunfire-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.3) translateY(-8px);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1.15) translateY(2px);
-  }
-  70% {
-    transform: scale(0.92) translateY(-1px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.welcome-hero__subtitle {
-  margin-top: 16px;
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  color: #64748b;
-}
-
-/* ===== Enter Button ===== */
-
-.welcome-enter-wrap {
-  margin-top: 48px;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-
-.welcome-enter-wrap--visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.welcome-enter-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 15px 44px;
-  border: none;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 900;
-  font-family: inherit;
-  cursor: pointer;
-  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.28);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.welcome-enter-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 20px 44px rgba(37, 99, 235, 0.36);
-}
-
-.welcome-enter-btn:active {
-  transform: translateY(0);
-}
-
-/* ===== Scroll Hint ===== */
-
-.welcome-scroll-hint {
+.gt-stops .gt-ring {
   position: absolute;
-  bottom: 14%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
+  top: calc((var(--row) - 33px) / 2);
+  left: -2.5px;
+}
+
+.gt-stops mark {
+  background: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--blue);
+  font-weight: 800;
+}
+
+.gt-stops--traced mark {
+  margin-inline: -2px;
+  padding-inline: 2px;
+  background: var(--blue);
+  color: #fff;
+}
+
+.gt-stops--all {
+  --row: 23px;
+
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.gt-stops--all li {
+  color: var(--ink);
+  font-size: 15px;
+  white-space: normal;
+}
+
+/* 下：四步 */
+.gt-trunk {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-content: space-between;
+  height: calc(262px + var(--drop));
+  margin-right: calc(var(--c3) - 16px + var(--inset) - var(--step) / 2);
+  margin-left: calc(14px + var(--inset) - var(--step) / 2);
+}
+
+.gt-trunk li {
+  position: relative;
+  width: var(--step);
+  padding-top: 118px;
+  text-align: center;
+}
+
+.gt-pill {
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 53px;
+  border: 6px solid var(--ink);
+  border-radius: 17px;
+  background: var(--paper);
+}
+
+.gt-trunk li:nth-child(3) .gt-pill {
+  height: 91px;
+}
+
+.gt-trunk li:nth-child(4) .gt-pill {
+  height: 110px;
+}
+
+.gt-trunk strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.gt-trunk span {
+  display: block;
+  color: var(--mute);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.gt-trunk b {
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.gt-trunk em {
+  margin-left: 3px;
+}
+
+/* 线旁边的小字，位置都从四步那一排的上沿算起 */
+.gt-notes {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  height: 0;
+  color: var(--mute);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gt-notes b {
+  color: var(--ink);
+}
+
+.gt-notes__others,
+.gt-notes__ends,
+.gt-notes__cache,
+.gt-aside {
+  position: absolute;
+}
+
+.gt-notes__others {
+  top: 52px;
+  left: 0;
+}
+
+.gt-notes__ends {
+  top: 29px;
+  left: calc(100% - var(--c3) + 52px);
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+.gt-notes__cache {
+  top: calc(190px + var(--drop));
+  right: calc(var(--c3) - 30px + var(--inset));
+  left: var(--inset);
+  height: 10px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px;
+  text-align: center;
+}
+
+.gt-notes__cache > span {
+  display: inline-block;
+  padding: 0 14px;
+  background: var(--paper);
+  line-height: 20px;
+}
+
+.gt-aside {
+  top: 164px;
+  right: 0;
+  left: calc(100% - var(--c3) + 52px);
+}
+
+.gt-aside__cross {
+  position: absolute;
+  top: 1px;
+  left: -48px;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+
+.gt-aside strong {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.gt-aside p {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* 右：结论 */
+.gt-end {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: #94a3b8;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  grid-column: 3;
+  grid-row: 1;
+  padding: 56px 0 40px;
 }
 
-/* ============================================================
-   Features Section
-   ============================================================ */
-
-.welcome-features {
-  background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
-  padding: 100px 40px 120px;
-}
-
-.features-title {
-  font-size: 48px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  text-align: center;
-  margin: 0 0 64px;
-  color: #0f172a;
-}
-
-.features-title .brand {
-  color: #2563eb;
-}
-
-.features-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  max-width: 1100px;
-  width: 100%;
-}
-
-.feature-card {
+.gt-end__sign {
   position: relative;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid rgba(37, 99, 235, 0.08);
-  border-radius: 20px;
-  padding: 40px 32px;
-  text-align: center;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
-  transition: transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.feature-card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  background: linear-gradient(180deg, #2563eb, #60a5fa);
-  transition: width 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.feature-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 24px 48px rgba(37, 99, 235, 0.14);
-}
-
-.feature-card:hover::before {
-  width: 4px;
-}
-
-.feature-card__icon {
-  font-size: 40px;
-  display: block;
-  margin-bottom: 16px;
-  transition: transform 0.4s ease;
-}
-
-.feature-card:hover .feature-card__icon {
-  transform: scale(1.1);
-}
-
-.feature-card__title {
-  font-size: 20px;
-  font-weight: 800;
-  margin: 0 0 12px;
-  color: #0f172a;
-}
-
-.feature-card__desc {
-  font-size: 15px;
-  line-height: 1.7;
-  color: #64748b;
-  margin: 0;
-}
-
-/* ============================================================
-   Stats Section
-   ============================================================ */
-
-.welcome-stats {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  padding: 80px 40px;
-  min-height: auto;
-}
-
-.stats-row {
-  display: flex;
-  gap: 80px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.stat-item {
-  text-align: center;
+  margin-left: 16px;
+  padding: 14px 16px 14px 36px;
+  background: var(--ink);
   color: #fff;
 }
 
-.stat-item__num {
-  display: block;
-  font-size: 64px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+.gt-end__sign--high {
+  background: var(--red);
+}
+
+.gt-end__sign--none {
+  outline: 4px solid var(--ink);
+  outline-offset: -4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.gt-end__sign h2 {
+  font-size: clamp(32px, 2.78vw, 40px);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.gt-end__sign p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: clamp(16px, 1.25vw, 18px);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.gt-terminus {
+  position: absolute;
+  top: calc(50% - 21.5px);
+  left: -21.5px;
+  width: 43px;
+  height: 43px;
+  border: 9px solid var(--ink);
+  border-radius: 50%;
+  outline: 5px solid var(--paper);
+  background: var(--paper);
+}
+
+.gt-end__sign--high .gt-terminus {
+  border-color: var(--red);
+}
+
+svg.gt-terminus {
+  border: 0;
+  outline: 0;
+  overflow: visible;
+}
+
+.gt-end__text {
+  display: grid;
+  margin: 20px 0 20px 52px;
+  line-height: 1.75;
+}
+
+.gt-end__text > div {
+  display: grid;
+  grid-area: 1 / 1;
+  gap: 14px;
+  align-content: start;
+  justify-items: start;
+}
+
+.gt-end__spare {
+  visibility: hidden;
+}
+
+.gt-end__text p {
+  text-wrap: pretty;
+}
+
+.gt-end__text p b {
+  color: var(--blue);
+}
+
+.gt-ref {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 800;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  vertical-align: 2px;
 }
 
-.stat-item__label {
-  display: block;
-  margin-top: 8px;
+.gt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  cursor: pointer;
+  font: 800 17px/1.4 var(--font);
+  text-align: left;
+}
+
+.gt-pick {
+  min-width: 0;
+  margin: auto 0 0 52px;
+  border: 0;
+}
+
+.gt-pick legend {
   font-size: 16px;
-  font-weight: 500;
-  opacity: 0.8;
+  font-weight: 800;
+  line-height: 1.5;
 }
 
-/* ============================================================
-   CTA Section
-   ============================================================ */
-
-.welcome-cta {
-  background: linear-gradient(180deg, #f8fafc 0%, #f0f4ff 100%);
-  padding: 100px 40px 120px;
+.gt-pick > p {
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
-.cta-content {
-  text-align: center;
+.gt-pick__options {
+  display: flex;
+  margin-top: 6px;
+  border: 3px solid var(--ink);
 }
 
-.cta-title {
-  font-size: 52px;
-  font-weight: 900;
+.gt-pick label {
+  position: relative;
+  flex: 1 0 auto;
+}
+
+.gt-pick label + label {
+  border-left: 3px solid var(--ink);
+}
+
+.gt-pick input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.gt-pick input + span {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 选中是立刻翻成黑底白字的，只有鼠标经过的底色慢慢变。底色和字一起变的话，中间有一瞬看不见字 */
+.gt-pick input:checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.gt-pick input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: 5px;
+}
+
+@media (hover: hover) {
+  .gt-pick input:not(:checked):hover + span {
+    background: var(--zone-hover);
+    transition: background-color var(--tint);
+  }
+}
+
+/* ---------- 分区 ---------- */
+
+.gt-section {
+  position: relative;
+  max-width: var(--page);
+  margin: auto;
+  padding: 80px var(--gutter) 96px;
+  scroll-margin-top: 72px;
+}
+
+/* 整屏宽的浅灰底，左右补到屏幕边缘 */
+.gt-section--zone::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  background: var(--zone);
+}
+
+.gt-section--zone > * {
+  position: relative;
+}
+
+.gt-intro {
+  display: grid;
+  grid-template-columns: var(--c1) minmax(0, 1fr);
+  align-items: end;
+  column-gap: var(--gap);
+  margin-bottom: 56px;
+  scroll-margin-top: 152px;
+}
+
+.gt-intro h2,
+.gt-close h2 {
+  font-size: 60px;
   letter-spacing: -0.02em;
-  margin: 0 0 16px;
-  color: #0f172a;
+  line-height: 1.16;
 }
 
-.cta-desc {
-  font-size: 18px;
-  color: #64748b;
-  margin: 0 0 36px;
+.gt-intro > p {
+  max-width: 40em;
+  padding-bottom: 8px;
+  text-wrap: balance;
+}
+
+.gt-why,
+.gt-pair,
+.gt-relations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 48px;
+}
+
+.gt-why {
+  margin: 0 0 72px calc(var(--c1) + var(--gap));
+}
+
+.gt-why h3 {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.gt-why p {
+  margin-top: 6px;
+  font-size: 16px;
+  text-wrap: pretty;
+}
+
+/* ---------- 四步 ---------- */
+
+.gt-step,
+.gt-report {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--c1) minmax(0, 1fr);
+  column-gap: var(--gap);
+}
+
+.gt-step {
+  padding-bottom: 10px;
+}
+
+.gt-rail,
+.gt-rail i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.gt-rail i {
+  left: 7px;
+  width: var(--line);
+  background: var(--blue);
+}
+
+.gt-rail i:nth-child(2) {
+  left: 26px;
+  background: var(--pale);
+}
+
+.gt-rail i:nth-child(3) {
+  left: 45px;
+  background: var(--teal);
+}
+
+.gt-rail i:nth-child(4) {
+  left: 64px;
+  background: var(--amber);
+}
+
+.gt-step:nth-child(-n + 2) .gt-rail i:nth-child(n + 3) {
+  display: none;
+}
+
+.gt-step:nth-child(3) .gt-rail i:nth-child(n + 3) {
+  top: 51px;
+}
+
+.gt-step:first-child .gt-rail {
+  top: -10px;
+}
+
+.gt-step:first-child .gt-rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  z-index: 1;
+  width: 41px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.gt-rail::after {
+  content: '';
+  position: absolute;
+  top: 34px;
+  left: -3px;
+  width: 91px;
+  height: 34px;
+  border: 6px solid var(--ink);
+  border-radius: 17px;
+  background: var(--paper);
+}
+
+.gt-step:nth-child(-n + 2) .gt-rail::after {
+  width: 53px;
+}
+
+.gt-step:first-child .gt-rail::after {
+  top: 44px;
+}
+
+.gt-step__text {
+  padding: 30px 0 30px 104px;
+}
+
+.gt-step__text h3 {
+  font-size: 32px;
+  line-height: 1.3;
+}
+
+.gt-step__time {
+  font-weight: 700;
+}
+
+.gt-step__time + p {
+  max-width: 20em;
+  margin-top: 8px;
+}
+
+.gt-panel {
+  position: relative;
+  min-height: 186px;
+  padding: 34px 0 34px 40px;
+  background: var(--zone);
+}
+
+.gt-panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: calc(max(0px, (100vw - var(--page)) / 2) + var(--gutter));
+  background: var(--zone);
+}
+
+.gt-pair strong {
+  display: block;
+}
+
+.gt-pair strong,
+.gt-relation strong {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.gt-pair p,
+.gt-relation p,
+.gt-entities {
+  color: var(--mute);
+  font-size: 15px;
   line-height: 1.6;
 }
 
-.cta-btn {
-  padding: 18px 56px;
+.gt-pair p {
+  margin-top: 8px;
+  text-wrap: pretty;
+}
+
+.gt-panel p b {
+  color: var(--ink);
+}
+
+.gt-verdict {
+  display: block;
+  width: 112px;
+  height: 34px;
+  margin-bottom: 8px;
+}
+
+.gt-home .gt-verdict [class^='gt-line'] {
+  stroke-width: 12px;
+}
+
+.gt-verdict circle,
+.gt-lane circle,
+.gt-lane rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 6px;
+}
+
+/* 圈出来的词 */
+.gt-tagged {
+  padding-bottom: 30px;
+  color: var(--mute);
+  font-size: clamp(15px, calc(1.9vw - 5.8px), 21.5px);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.gt-panel .gt-tagged b {
+  position: relative;
+  color: var(--blue);
+  text-decoration: underline 8px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 8px;
+}
+
+.gt-tagged small {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gt-risk {
+  margin-top: 18px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.gt-panel .gt-risk__level {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 12px;
+  background: var(--red);
+  color: #fff;
   font-size: 18px;
-  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s ease, background 0.3s ease;
+  line-height: 30px;
 }
 
-.cta-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 20px 48px rgba(37, 99, 235, 0.4);
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+.gt-entities {
+  margin-top: 26px;
 }
 
-.cta-btn:hover svg {
-  transform: translateX(5px);
+.gt-entities dl {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
 }
 
-.cta-btn:active {
-  transform: scale(0.96);
+.gt-entities div {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
 }
 
-.cta-btn svg {
-  transition: transform 0.3s ease;
+.gt-entities dt {
+  color: var(--ink);
+  font-weight: 800;
 }
 
-.cta-disclaimer {
-  margin-top: 24px;
-  font-size: 13px;
-  color: #94a3b8;
-  letter-spacing: 0.04em;
+.gt-entities dd {
+  text-wrap: balance;
 }
 
-/* ============================================================
-   Responsive
-   ============================================================ */
+/* 一条材料连出的关系 */
+.gt-relation {
+  --relation: var(--teal);
+}
 
-@media (max-width: 1024px) {
-  .welcome-hero__title {
-    font-size: 72px;
+.gt-relation__line {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.gt-relation__line::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  left: 14px;
+  height: var(--line);
+  background: var(--relation);
+}
+
+.gt-relation--transacts {
+  --relation: var(--amber);
+}
+
+.gt-relation--none .gt-relation__line::before {
+  content: none;
+}
+
+.gt-relation .gt-ring {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-width: 6px;
+}
+
+.gt-relation__stop {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+}
+
+.gt-relation__stop:first-child {
+  justify-items: start;
+  text-align: left;
+}
+
+.gt-relation__stop:last-child:not(:first-child) {
+  justify-items: end;
+  text-align: right;
+}
+
+.gt-relation strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.gt-relation__line svg {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 10px;
+  height: 14px;
+  margin-left: -5px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+}
+
+.gt-relation--transacts svg {
+  stroke: var(--ink);
+}
+
+.gt-relation__line .gt-flip {
+  transform: scaleX(-1);
+}
+
+.gt-relation__stop:first-child:nth-last-child(3) svg {
+  left: 25%;
+}
+
+.gt-relation__stop:nth-child(2):nth-last-child(2) svg {
+  left: 75%;
+}
+
+.gt-panel .gt-relation--lures p b {
+  color: var(--teal-text);
+}
+
+/* 线的终点：报告 */
+.gt-report .gt-rail {
+  bottom: auto;
+  height: 37px;
+}
+
+.gt-report .gt-rail::after {
+  top: 15px;
+  left: -8px;
+  width: 101px;
+  height: 44px;
+  border-width: 8px;
+  border-radius: 22px;
+}
+
+.gt-report .gt-step__text {
+  padding-block: 8px 0;
+}
+
+.gt-report h3 {
+  font-size: 44px;
+}
+
+.gt-report__open {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 40px;
+  padding-top: 14px;
+}
+
+.gt-report__open p {
+  max-width: 28em;
+  text-wrap: pretty;
+}
+
+.gt-report__open .gt-btn {
+  flex: none;
+}
+
+/* ---------- 界面截图 ---------- */
+
+.gt-shot + .gt-shot {
+  margin-top: 56px;
+}
+
+.gt-shot figcaption {
+  margin-bottom: 14px;
+}
+
+.gt-shot figcaption b {
+  margin-right: 8px;
+  font-size: 20px;
+}
+
+.gt-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+/* ---------- 新黑话 ---------- */
+
+.gt-slang {
+  --gate: 0.46;
+  --word: 250px;
+  --lane: calc(100% - var(--word) - var(--c1));
+  --line: 10px;
+}
+
+.gt-slang__heads,
+.gt-slang li {
+  display: grid;
+  grid-template-columns: var(--word) var(--lane) minmax(0, 1fr);
+  align-items: center;
+}
+
+.gt-slang__heads {
+  font-weight: 700;
+}
+
+.gt-slang__heads span:nth-child(2) {
+  width: 92%;
+  text-align: center;
+}
+
+.gt-slang__heads span:nth-child(3),
+.gt-slang li p {
+  padding-left: 48px;
+}
+
+.gt-slang ul {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+
+/* 四条线都穿过的那一站：人来判 */
+.gt-slang ul::before {
+  content: '';
+  position: absolute;
+  top: calc(12.5% - 26px);
+  bottom: calc(12.5% - 26px);
+  left: calc(var(--word) + var(--lane) * var(--gate) - 17px);
+  z-index: 1;
+  width: 34px;
+  border: 6px solid var(--ink);
+  border-radius: 17px;
+  background: var(--paper);
+}
+
+.gt-slang li {
+  min-height: 96px;
+}
+
+.gt-slang__word {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.gt-lane {
+  display: block;
+  width: 100%;
+  height: 48px;
+  overflow: visible;
+}
+
+.gt-line--word,
+.gt-line--known {
+  stroke: var(--ink);
+}
+
+.gt-slang li p b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.gt-slang li p > span {
+  text-wrap: balance;
+  display: block;
+  color: var(--mute);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+/* ---------- 我做了什么 ---------- */
+
+.gt-mine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px var(--gap);
+}
+
+.gt-mine li {
+  padding-top: 16px;
+  border-top: 4px solid var(--ink);
+}
+
+.gt-mine h3 {
+  font-size: 28px;
+  line-height: 1.4;
+}
+
+.gt-mine p {
+  max-width: 38em;
+  margin: 6px 0 8px;
+  text-wrap: pretty;
+}
+
+.gt-mine a {
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+@media (hover: hover) {
+  .gt-mine a:hover {
+    color: var(--ink);
+  }
+}
+
+.gt-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: 72px;
+}
+
+.gt-facts h3 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.gt-facts ul {
+  display: grid;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.gt-facts li {
+  text-wrap: pretty;
+}
+
+/* ---------- 结尾 ---------- */
+
+.gt-close h2 + p {
+  margin-top: 14px;
+  text-wrap: balance;
+}
+
+.gt-close .gt-band__in {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 56px var(--gap);
+  padding-block: 80px 40px;
+}
+
+.gt-stack {
+  grid-column: 1 / -1;
+  color: var(--on-ink);
+  font-size: 15px;
+}
+
+/* ---------- 英文：词比汉字长，标题缩小，原文允许折行 ---------- */
+
+.gt-home:lang(en) {
+  --drop: 22px;
+  --c1: clamp(330px, 30vw, 430px);
+}
+
+.gt-home:lang(en) h1 {
+  font-size: clamp(56px, calc(8.6vw - 42px), 84px);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.gt-home:lang(en) .gt-intro h2 {
+  font-size: 54px;
+  letter-spacing: -0.03em;
+}
+
+.gt-home:lang(en) .gt-stops:not(.gt-stops--all) {
+  --row: 29px;
+
+  gap: 34px;
+}
+
+.gt-home:lang(en) .gt-stops:not(.gt-stops--all) li {
+  font-size: clamp(18px, 1.5vw, 22px);
+  white-space: normal;
+}
+
+.gt-home:lang(en) .gt-end__text {
+  line-height: 1.6;
+}
+
+@media (min-width: 961px) {
+  .gt-home:lang(en) .gt-pair strong {
+    font-size: 19px;
   }
 
-  .features-grid {
-    grid-template-columns: 1fr;
-    max-width: 480px;
-  }
-
-  .stats-row {
-    gap: 40px;
+  .gt-home:lang(en) .gt-trunk em {
+    display: block;
+    margin: 0;
   }
 }
 
-@media (max-width: 768px) {
-  .welcome-hero__title {
-    font-size: 48px;
-    white-space: normal;
+.gt-home:lang(en) .gt-relation strong {
+  font-size: 16px;
+}
+
+.gt-home:lang(en) .gt-pair strong,
+.gt-home:lang(en) .gt-pair p,
+.gt-home:lang(en) .gt-step__time + p,
+.gt-home:lang(en) .gt-shot figcaption,
+.gt-home:lang(en) .gt-facts li,
+.gt-home:lang(en) .gt-source__head p {
+  text-wrap: balance;
+}
+
+.gt-home:lang(en) .gt-slang li {
+  min-height: 116px;
+}
+
+.gt-home:lang(en) .gt-tagged {
+  margin-top: -14px;
+  padding-bottom: 26px;
+  line-height: 3;
+  white-space: normal;
+}
+
+.gt-home:lang(en) .gt-tagged b {
+  white-space: nowrap;
+}
+
+.gt-home:lang(en) .gt-tagged small {
+  top: calc(100% + 8px);
+}
+
+.gt-home:lang(en) .gt-entities div {
+  grid-template-columns: 6.6em minmax(0, 1fr);
+}
+
+/* ---------- 宽屏 ---------- */
+
+@media (min-width: 1700px) {
+  .gt-home {
+    --page: 1720px;
+    --c1: 560px;
+    --c3: 372px;
   }
 
-  .welcome-hero__subtitle {
+  .gt-home h1 {
+    font-size: 120px;
+  }
+
+  .gt-lead,
+  .gt-end__text {
+    font-size: 19px;
+  }
+
+  .gt-stops {
+    gap: 42px;
+  }
+
+  .gt-stops:not(.gt-stops--all) li {
+    font-size: 30px;
+  }
+
+  .gt-end__sign h2 {
+    font-size: 46px;
+  }
+
+  .gt-end__sign p {
+    font-size: 20px;
+  }
+
+  .gt-home:lang(en) {
+    --c1: 500px;
+  }
+
+  .gt-home:lang(en) h1 {
+    font-size: 100px;
+  }
+
+  .gt-home:lang(en) .gt-stops:not(.gt-stops--all) li {
+    font-size: 24px;
+  }
+}
+
+/* ---------- 小一点的桌面 ---------- */
+
+@media (min-width: 961px) {
+  .gt-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1360px) {
+  .gt-home:lang(en) .gt-say .gt-btn {
+    gap: 8px;
+    padding-inline: 14px;
     font-size: 16px;
   }
 
-  .welcome-nav {
-    padding: 16px 20px;
-  }
-
-  .welcome-enter-btn {
-    padding: 14px 32px;
-    font-size: 15px;
-  }
-
-  .features-title {
-    font-size: 32px;
-  }
-
-  .feature-card {
-    padding: 28px 24px;
-  }
-
-  .stats-row {
-    gap: 32px;
-  }
-
-  .stat-item__num {
-    font-size: 44px;
-  }
-
-  .cta-title {
-    font-size: 32px;
-  }
-}
-
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@media (max-width: 480px) {
-  .welcome-hero__title {
-    font-size: 32px;
-    white-space: normal;
-  }
-
-  .welcome-hero__subtitle {
+  .gt-home:lang(en) .gt-pick input + span {
+    padding: 0 2px;
     font-size: 14px;
   }
 
-  .welcome-section {
-    padding-left: 20px;
-    padding-right: 20px;
+  .gt-home:lang(en) .gt-intro h2 {
+    font-size: 48px;
   }
 
-  .stats-row {
-    flex-direction: column;
-    gap: 24px;
+  .gt-relation strong {
+    font-size: 16px;
+  }
+
+  .gt-home:lang(en) .gt-relation strong {
+    font-size: 15px;
+    line-height: 1.35;
+    white-space: normal;
   }
 }
+
+@media (min-width: 961px) and (max-width: 1240px) {
+  .gt-home {
+    --step: 140px;
+    --drop: 24px;
+  }
+
+  .gt-trunk em {
+    display: block;
+    margin: 0;
+  }
+
+  .gt-panel {
+    padding-left: 28px;
+  }
+
+  .gt-home:lang(en) .gt-tagged {
+    font-size: 19px;
+    line-height: 3.2;
+  }
+
+  .gt-pair,
+  .gt-relations,
+  .gt-why {
+    column-gap: 32px;
+  }
+
+  .gt-relation strong {
+    font-size: 15px;
+  }
+
+  .gt-home:lang(en) .gt-intro h2 {
+    font-size: 44px;
+  }
+
+  .gt-home:lang(en) .gt-trunk span {
+    font-size: 14px;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1120px) {
+  .gt-home {
+    --gutter: 32px;
+    --gap: 28px;
+    --c1: 318px;
+    --c3: 252px;
+    --inset: 120px;
+  }
+
+  .gt-home:lang(en) {
+    --c1: 296px;
+    --drop: 44px;
+  }
+
+  .gt-home h1 {
+    font-size: 62px;
+  }
+
+  .gt-home:lang(en) h1 {
+    font-size: 56px;
+  }
+
+  .gt-intro h2,
+  .gt-close h2 {
+    font-size: 48px;
+  }
+
+  .gt-home:lang(en) .gt-intro h2 {
+    font-size: 38px;
+  }
+
+  .gt-home:lang(en) .gt-pair strong {
+    font-size: 18px;
+  }
+
+  .gt-stops li {
+    padding-left: 42px;
+  }
+
+  .gt-stops:not(.gt-stops--all) li {
+    font-size: 18px;
+  }
+
+  .gt-source__head {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .gt-stops--all {
+    --row: 19px;
+
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .gt-stops--all li {
+    font-size: 14px;
+  }
+
+  .gt-lead,
+  .gt-back {
+    font-size: 16px;
+  }
+
+  .gt-end__text {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .gt-end__text,
+  .gt-pick {
+    margin-left: 36px;
+  }
+
+  .gt-notes__ends,
+  .gt-aside {
+    left: calc(100% - var(--c3) + 36px);
+  }
+
+  .gt-aside__cross {
+    left: -32px;
+  }
+
+  .gt-end__sign {
+    padding-inline: 30px 12px;
+  }
+
+  .gt-end__sign h2 {
+    font-size: 30px;
+  }
+
+  .gt-end__sign p {
+    font-size: 15px;
+  }
+
+  .gt-trunk strong {
+    font-size: 20px;
+  }
+
+  .gt-trunk span {
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .gt-notes {
+    font-size: 14px;
+  }
+
+  .gt-pick input + span {
+    padding: 0 2px;
+    font-size: 14px;
+  }
+
+  .gt-btn {
+    padding-inline: 18px;
+  }
+
+  .gt-say .gt-actions {
+    gap: 10px;
+  }
+
+  .gt-step__text {
+    padding-left: 100px;
+  }
+
+  .gt-step__text h3 {
+    font-size: 28px;
+  }
+
+  .gt-report h3 {
+    font-size: 36px;
+  }
+
+  .gt-slang {
+    --word: 210px;
+  }
+
+  .gt-slang__heads span:nth-child(3),
+  .gt-slang li p {
+    padding-left: 32px;
+  }
+}
+
+/* 笔记本常见的矮屏：首屏收紧，四步仍然露在第一屏里 */
+@media (min-width: 961px) and (max-height: 800px) {
+  .gt-map {
+    min-height: max(664px, calc(100svh - 72px));
+  }
+
+  .gt-source,
+  .gt-end {
+    padding-top: 36px;
+  }
+
+  .gt-end {
+    padding-bottom: 28px;
+  }
+
+  .gt-say {
+    padding: 18px 0 32px;
+  }
+
+  .gt-home h1 {
+    font-size: clamp(56px, calc(8.8vw - 40px), 78px);
+  }
+
+  .gt-home:lang(en) .gt-say {
+    padding: 14px 0 24px;
+  }
+
+  .gt-home:lang(en) h1 {
+    font-size: clamp(52px, calc(7.4vw - 36px), 66px);
+  }
+
+  .gt-stops {
+    gap: 26px;
+    margin-top: 22px;
+  }
+
+  .gt-stops--all {
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .gt-lead {
+    margin-top: 16px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .gt-role,
+  .gt-say .gt-actions {
+    margin-top: 14px;
+  }
+
+  .gt-map .gt-btn {
+    min-height: 48px;
+  }
+
+  .gt-end__text {
+    margin-block: 14px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .gt-trunk {
+    height: calc(228px + var(--drop));
+  }
+
+  .gt-trunk li {
+    padding-top: 118px;
+  }
+
+  .gt-trunk strong {
+    font-size: 20px;
+  }
+
+  .gt-notes__cache {
+    top: calc(176px + var(--drop));
+  }
+
+  .gt-aside {
+    top: 138px;
+  }
+}
+
+/* ---------- 从上往下读 ---------- */
+
+@media (max-width: 960px) {
+  .gt-home {
+    --gutter: 24px;
+    --line: 10px;
+    --drop: 0px;
+
+    font-size: 16px;
+    line-height: 1.62;
+  }
+
+  /* 英文按词换行就好，中文仍然按分句换行 */
+  .gt-home:lang(en) .gt-phrase {
+    display: inline;
+  }
+
+  .gt-intro h2,
+  .gt-close h2 {
+    font-size: min(11.2vw, 60px);
+  }
+
+  .gt-home:lang(en) .gt-intro h2 {
+    font-size: min(9.4vw, 54px);
+  }
+
+  .gt-btn {
+    min-height: 48px;
+    padding: 2px 18px;
+    border-width: 3px;
+    font-size: 17px;
+  }
+
+  .gt-actions {
+    gap: 10px;
+  }
+
+  .gt-home:lang(en) .gt-btn {
+    padding-inline: 14px;
+    font-size: 16px;
+  }
+
+  .gt-top .gt-band__in {
+    gap: 16px;
+    height: 60px;
+  }
+
+  .gt-brand {
+    gap: 8px;
+    font-size: 20px;
+  }
+
+  .gt-brand svg {
+    width: 23px;
+    height: 32px;
+  }
+
+  .gt-nav {
+    gap: 10px;
+  }
+
+  .gt-nav a {
+    justify-content: center;
+    min-width: 44px;
+    font-size: 15px;
+  }
+
+  .gt-lang a {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .gt-map {
+    display: block;
+    min-height: 0;
+    padding-bottom: 8px;
+  }
+
+  .gt-say {
+    padding: 18px 0 0;
+  }
+
+  .gt-home h1 {
+    font-size: min(14.4vw, 84px);
+    line-height: 1.14;
+  }
+
+  .gt-home:lang(en) h1 {
+    font-size: min(12.8vw, 84px);
+  }
+
+  .gt-lead {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.62;
+  }
+
+  .gt-role {
+    margin-top: 14px;
+  }
+
+  .gt-role b {
+    font-size: 18px;
+  }
+
+  .gt-role a {
+    display: inline-block;
+    padding: 10px 0;
+  }
+
+  .gt-say .gt-actions {
+    margin-top: 10px;
+  }
+
+  .gt-source {
+    padding-top: 26px;
+  }
+
+  .gt-source__head p {
+    font-size: 15px;
+  }
+
+  .gt-tag {
+    padding: 0 10px;
+    font-size: 16px;
+    line-height: 30px;
+  }
+
+  .gt-stops:not(.gt-stops--all) {
+    --row: 34px;
+
+    gap: 4px;
+    margin-top: 12px;
+  }
+
+  .gt-stops li {
+    padding-left: 36px;
+  }
+
+  .gt-stops:not(.gt-stops--all) li {
+    font-size: min(19px, 4.87vw);
+  }
+
+  .gt-stops .gt-ring {
+    top: calc((var(--row) - 26px) / 2);
+    left: 0;
+    width: 26px;
+    height: 26px;
+    border-width: 4px;
+    font-size: 13px;
+  }
+
+  .gt-stops--all {
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .gt-home:lang(en) .gt-stops--all {
+    --row: 20px;
+  }
+
+  .gt-home:lang(en) .gt-stops--all li {
+    font-size: 14px;
+  }
+
+  .gt-home:lang(en) .gt-stops:not(.gt-stops--all) {
+    --row: 26px;
+
+    gap: 12px;
+  }
+
+  .gt-home:lang(en) .gt-stops:not(.gt-stops--all) li {
+    font-size: 17px;
+  }
+
+  .gt-trunk {
+    height: 76px;
+    margin: 20px 19px 0;
+  }
+
+  .gt-trunk li {
+    width: 84px;
+    padding-top: 22px;
+  }
+
+  .gt-home .gt-trunk li:nth-child(n) .gt-pill {
+    top: -4.5px;
+    left: calc(50% - 12.5px);
+    width: 25px;
+    height: 25px;
+    border-width: 5px;
+  }
+
+  .gt-trunk strong {
+    font-size: 15px;
+  }
+
+  .gt-trunk b {
+    font-size: 14px;
+  }
+
+  .gt-home .gt-trunk em {
+    display: none;
+  }
+
+  .gt-end {
+    display: block;
+    padding: 0;
+  }
+
+  .gt-end__sign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
+    margin: 0 13px 0 0;
+    padding: 8px 32px 8px 14px;
+  }
+
+  .gt-end__sign h2 {
+    font-size: 26px;
+  }
+
+  .gt-end__sign p {
+    font-size: 16px;
+  }
+
+  .gt-terminus {
+    top: calc(50% - 15.5px);
+    right: -15.5px;
+    left: auto;
+    width: 31px;
+    height: 31px;
+    border-width: 7px;
+  }
+
+  .gt-end__text {
+    margin: 12px 0 0;
+    line-height: 1.62;
+  }
+
+  .gt-end__text > div {
+    gap: 6px;
+  }
+
+  .gt-back {
+    min-height: 44px;
+  }
+
+  .gt-pick {
+    max-width: 480px;
+    margin: 12px 0 0;
+  }
+
+  .gt-pick input + span {
+    height: 44px;
+  }
+
+  .gt-notes {
+    height: auto;
+    margin-top: 24px;
+  }
+
+  .gt-notes__others,
+  .gt-notes__ends {
+    display: none;
+  }
+
+  .gt-notes__cache {
+    position: static;
+    height: auto;
+    border: 0;
+    text-align: left;
+  }
+
+  .gt-notes__cache > span {
+    padding: 0;
+  }
+
+  .gt-aside {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin-top: 22px;
+    padding-left: 64px;
+  }
+
+  .gt-aside__cross {
+    top: 3px;
+    left: 34px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .gt-section {
+    padding-block: 64px;
+    scroll-margin-top: 0;
+  }
+
+  .gt-intro {
+    display: block;
+    margin-bottom: 36px;
+    scroll-margin-top: 64px;
+  }
+
+  .gt-intro > :last-child {
+    margin-top: 20px;
+    padding: 0;
+  }
+
+  .gt-intro > p {
+    text-wrap: pretty;
+  }
+
+  .gt-why {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin: 0 0 48px;
+  }
+
+  .gt-step,
+  .gt-report {
+    display: block;
+  }
+
+  .gt-step {
+    padding-bottom: 36px;
+  }
+
+  .gt-step .gt-rail {
+    top: 0;
+  }
+
+  .gt-step:first-child .gt-rail {
+    top: 17px;
+  }
+
+  .gt-step:first-child .gt-rail::before,
+  .gt-rail i:nth-child(n + 2) {
+    display: none;
+  }
+
+  .gt-rail i {
+    left: 8px;
+  }
+
+  .gt-step .gt-rail::after,
+  .gt-step:nth-child(-n + 2) .gt-rail::after {
+    top: 4.5px;
+    left: 0.5px;
+    width: 25px;
+    height: 25px;
+    border-width: 5px;
+  }
+
+  .gt-step:first-child .gt-rail::after {
+    top: -12.5px;
+  }
+
+  .gt-step__text {
+    padding: 0 0 16px 44px;
+  }
+
+  .gt-step__text h3 {
+    font-size: 26px;
+  }
+
+  .gt-step__time + p {
+    max-width: none;
+  }
+
+  .gt-panel {
+    min-height: 0;
+    margin-left: 44px;
+    padding: 20px 0 22px 18px;
+  }
+
+  .gt-pair,
+  .gt-relations {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .gt-pair strong {
+    font-size: 17px;
+  }
+
+  .gt-tagged,
+  .gt-home:lang(en) .gt-tagged {
+    margin-top: -10px;
+    padding-bottom: 18px;
+    font-size: 17px;
+    line-height: 3.1;
+    white-space: normal;
+  }
+
+  .gt-tagged b {
+    white-space: nowrap;
+  }
+
+  .gt-tagged small {
+    font-size: 14px;
+  }
+
+  .gt-risk {
+    font-size: 18px;
+  }
+
+  .gt-entities div,
+  .gt-home:lang(en) .gt-entities div {
+    grid-template-columns: 1fr;
+  }
+
+  .gt-entities dl {
+    gap: 8px;
+  }
+
+  .gt-relation strong {
+    font-size: 15px;
+  }
+
+  .gt-home:lang(en) .gt-relation strong {
+    font-size: 15px;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .gt-report .gt-rail {
+    height: 21px;
+  }
+
+  .gt-report .gt-rail::after {
+    top: 4.5px;
+    left: -3.5px;
+    width: 33px;
+    height: 33px;
+    border-width: 7px;
+  }
+
+  .gt-report .gt-step__text {
+    padding-block: 0;
+  }
+
+  .gt-report h3 {
+    font-size: 32px;
+  }
+
+  .gt-report__open {
+    display: block;
+    padding: 10px 0 0 44px;
+  }
+
+  .gt-report__open .gt-btn {
+    margin-top: 16px;
+  }
+
+  .gt-shot + .gt-shot {
+    margin-top: 40px;
+  }
+
+  .gt-shot figcaption b {
+    display: block;
+    font-size: 18px;
+  }
+
+  /* 横向很窄，把人来判那一站往左挪，后半段的线才看得清 */
+  .gt-slang {
+    --gate: 0.36;
+    --word: 0px;
+    --lane: 128px;
+  }
+
+  .gt-slang__heads {
+    display: block;
+  }
+
+  .gt-slang__heads span {
+    display: none;
+  }
+
+  .gt-slang__heads span:nth-child(2) {
+    display: block;
+    width: 92px;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+
+  .gt-slang li {
+    grid-template-columns: var(--lane) minmax(0, 1fr);
+    align-content: center;
+    padding: 14px 0;
+  }
+
+  .gt-slang__word {
+    grid-column: 2;
+    padding-left: 26px;
+    font-size: 28px;
+  }
+
+  .gt-lane {
+    grid-row: 1 / span 2;
+  }
+
+  .gt-slang li p {
+    grid-column: 2;
+    padding-left: 26px;
+  }
+
+  .gt-slang li p b {
+    font-size: 17px;
+  }
+
+  .gt-mine,
+  .gt-facts {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .gt-facts {
+    margin-top: 48px;
+  }
+
+  .gt-mine h3 {
+    font-size: 24px;
+  }
+
+  .gt-mine a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .gt-close .gt-band__in {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-block: 56px 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gt-nav a:nth-child(n + 2):nth-child(-n + 4) {
+    display: none;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 960px) {
+  .gt-mine {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* 一行不超过 42 个字 */
+  .gt-lead,
+  .gt-end__text p,
+  .gt-stops li,
+  .gt-why p,
+  .gt-step__time + p,
+  .gt-pair p,
+  .gt-facts li {
+    max-width: 42em;
+  }
+
+  .gt-home:lang(en) .gt-nav a:nth-child(n + 2):nth-child(-n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .gt-nav {
+    gap: 12px;
+  }
+
+  .gt-home:lang(en) .gt-nav a:first-child,
+  .gt-lang a[aria-current] {
+    display: none;
+  }
+}
+
+/* 放不下时先去掉「演示」，首屏的大按钮做的是同一件事 */
+@media (max-width: 430px) {
+  .gt-nav a:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .gt-home {
+    --gutter: 20px;
+  }
+
+  .gt-top .gt-band__in {
+    gap: 12px;
+  }
+
+  .gt-relation strong {
+    white-space: normal;
+  }
+
+  .gt-brand {
+    font-size: 18px;
+  }
+
+  .gt-trunk strong {
+    font-size: 14px;
+  }
+
+  .gt-end__sign h2 {
+    font-size: 22px;
+  }
+
+  .gt-end__sign p {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .gt-panel {
+    padding-inline: 12px;
+  }
+
+  .gt-pair strong {
+    font-size: 16px;
+  }
+
+  .gt-relation strong,
+  .gt-home:lang(en) .gt-relation strong {
+    font-size: 13px;
+  }
+}
+
+/* ---------- 动效 ----------
+   线从原文铺到结论，接不上的停在叉前面。首屏的由 motion.ts 直接播。
+   下面几节进了屏幕才由 motion.ts 加上 data-play：ready 是停在开头，run 是开始放，放完就去掉。
+   没有 data-play 时，上面各节写的就是画完的样子。缓动和 motion- 开头的几段画法在 styles/motion.css，和工作台共用。 */
+
+.gt-home [data-play='ready'] *,
+.gt-home [data-play='ready'] *::before,
+.gt-home [data-play='ready'] *::after {
+  animation-play-state: paused !important;
+}
+
+@keyframes gt-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 黑块盖住号码和链接 */
+[data-play] .gt-cut {
+  position: relative;
+  background: var(--rule);
+}
+
+[data-play] .gt-cut::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left;
+  animation: gt-grow 0.3s var(--arrive) 0.15s backwards;
+}
+
+[data-play] .gt-nb .gt-cut::after {
+  animation-delay: 0.4s;
+}
+
+/* 圈出来的词，一个接一个画上线。画的时候用色块代替下划线，下划线自己不能动。 */
+.gt-tagged[data-play] b {
+  text-decoration-color: transparent;
+}
+
+.gt-tagged[data-play] b::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 8px - 0.29em);
+  right: 0;
+  left: 0;
+  height: 8px;
+  background: currentcolor;
+  transform-origin: left;
+  animation: gt-grow 0.3s var(--arrive) calc(var(--nth) * 0.16s + 0.1s) backwards;
+}
+
+/* 关系从一个词连到另一个词，箭头指哪边就往哪边画。三个词的分成左右两段。 */
+[data-play] .gt-relation__line {
+  isolation: isolate;
+}
+
+[data-play] .gt-relation__line::before,
+[data-play] .gt-relation__line[data-arrows*=' ']::after {
+  z-index: -1;
+  transform-origin: left;
+  animation: gt-grow 0.45s var(--arrive) 0.1s backwards;
+}
+
+[data-play] .gt-relation__line[data-arrows*=' ']::before {
+  right: 50%;
+}
+
+[data-play] .gt-relation__line[data-arrows*=' ']::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  left: 50%;
+  height: var(--line);
+  background: var(--relation);
+}
+
+[data-play] .gt-relation__line[data-arrows^='-']::before,
+[data-play] .gt-relation__line[data-arrows$=' -1']::after {
+  transform-origin: right;
+}
+
+[data-play] .gt-relation__line svg {
+  animation: motion-appear 0.15s 0.25s backwards;
+}
+
+/* 接得上的通到站，接不上的停在叉前面 */
+[data-play] .gt-verdict .gt-line--source {
+  stroke-dasharray: 1 2;
+  animation: motion-draw 0.4s var(--arrive) 0.1s backwards;
+}
+
+/* 要接上的站先是灰的，线到了才着墨。接不上的没有站 */
+.gt-wait {
+  display: none;
+}
+
+[data-play] .gt-wait {
+  display: inline;
+  stroke: var(--rule);
+}
+
+[data-play] .gt-wait + circle {
+  fill: none;
+  animation: motion-close 0.3s var(--brake) 0.35s backwards;
+}
+
+[data-play] .gt-verdict--failed {
+  --rest: 30%;
+  animation: motion-reach 0.4s var(--arrive) 0.1s backwards;
+}
+
+[data-play] .gt-cross {
+  stroke-dasharray: 1 2;
+  animation: motion-draw 0.09s linear 0.5s backwards;
+}
+
+[data-play] .gt-cross + .gt-cross {
+  animation-delay: 0.59s;
+}
+
+[data-play] .gt-verdict--failed ~ strong .gt-cut::after {
+  animation-delay: 0.68s;
+}
+
+/* 四个词先到人来判的那一站停住，过一拍，人一个一个地放行 */
+.gt-slang [data-play] li {
+  --go: 0.9s;
+}
+
+.gt-slang [data-play] li:nth-child(2) {
+  --go: 1.03s;
+}
+
+.gt-slang [data-play] li:nth-child(3) {
+  --go: 1.16s;
+}
+
+.gt-slang [data-play] li:nth-child(4) {
+  --go: 1.29s;
+}
+
+.gt-slang [data-play] .gt-line--word {
+  stroke-dasharray: 1 2;
+  animation: gt-to-gate 0.5s var(--arrive) 0.1s both, gt-past-gate 0.5s var(--arrive) var(--go) forwards;
+}
+
+.gt-lane--reject {
+  --gate: 1;
+}
+
+@keyframes gt-to-gate {
+  from {
+    stroke-dashoffset: 1px;
+  }
+
+  to {
+    stroke-dashoffset: calc(1px - var(--gate) * 1px);
+  }
+}
+
+@keyframes gt-past-gate {
+  from {
+    stroke-dashoffset: calc(1px - var(--gate) * 1px);
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.gt-slang [data-play] .gt-wait + circle {
+  animation-delay: calc(var(--go) + 0.38s);
+}
+
+.gt-slang [data-play] .gt-lane--reject {
+  --from: 54%;
+  --rest: 26px;
+  animation: motion-reach 0.5s var(--arrive) var(--go) backwards;
+}
+
+.gt-slang [data-play] .gt-cross {
+  animation-delay: calc(var(--go) + 0.5s);
+}
+
+.gt-slang [data-play] .gt-cross + .gt-cross {
+  animation-delay: calc(var(--go) + 0.59s);
+}
+
+/* 四步左边的线跟着滚动往下铺，走到哪一步，那一站着墨。浏览器不支持就一直是铺好的样子。
+   铺到屏幕三分之二高的地方，和右边内容开始放的位置对齐。 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-live] .gt-rail,
+    [data-live] .gt-rail i {
+      view-timeline: --rail block;
+      view-timeline-inset: auto 34%;
+    }
+
+    [data-live] .gt-rail i::after {
+      content: '';
+      position: absolute;
+      /* 往上多盖 1px，相邻两段的接缝才不会漏出颜色 */
+      inset: -1px 0 0;
+      background: var(--rule);
+      transform: scaleY(0);
+      transform-origin: bottom;
+      animation: gt-uncover linear both;
+      animation-range: entry-crossing 0% entry-crossing 100%;
+      animation-timeline: --rail;
+    }
+
+    [data-live] .gt-rail::after {
+      /* 不是黑就是灰，停在半路也不会是中间的颜色 */
+      animation: gt-reached step-end both;
+      animation-range: entry-crossing var(--stop) entry-crossing calc(var(--stop) + 16px);
+      animation-timeline: --rail;
+    }
+
+    .gt-rail {
+      --stop: 34px;
+    }
+
+    .gt-step:first-child .gt-rail {
+      --stop: 44px;
+    }
+
+    .gt-report .gt-rail {
+      --stop: 15px;
+    }
+  }
+}
+
+@keyframes gt-uncover {
+  from {
+    transform: scaleY(1);
+  }
+
+  to {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes gt-reached {
+  from {
+    border-color: var(--rule);
+  }
+}
+
+/* 减少动态效果：共用的规则在 styles/motion.css，data-play 这时不会加上，这里只补首页自己的 */
+@media (prefers-reduced-motion: reduce) {
+  .gt-home .gt-btn {
+    transform: none;
+  }
+}
+

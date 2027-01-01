@@ -1,0 +1,443 @@
+.report-empty {
+  margin-top: 32px;
+}
+
+.report-overview {
+  margin-top: 32px;
+}
+
+/* 一句话结论，放在编号和时间前面 */
+.report-gist {
+  margin: -4px 0 14px;
+  font-size: 18px;
+  font-weight: 800;
+  text-wrap: pretty;
+}
+
+.report-template {
+  margin: -6px 0 14px;
+  text-wrap: pretty;
+}
+
+.report-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+}
+
+.report-facts dt {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+/* 只在标点后面换行 */
+.report-facts dd {
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.report-facts .ant-typography {
+  font-weight: 700;
+}
+
+.report-facts .ant-typography-copy {
+  position: relative;
+  margin-inline-start: 10px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition-property: color;
+}
+
+/* 「复制」换成「已复制」会多一个字，用负边距抵掉，右边的内容不跟着动。对勾画在字后面的空当里 */
+.report-facts .ant-typography-copy-success {
+  margin-inline-end: -1em;
+}
+
+.report-facts .ant-typography-copy .wb-tick {
+  left: calc(100% + 5px);
+}
+
+/* 字小，点按的范围放大到 44px */
+.report-facts .ant-typography-copy::after {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+
+.report-passed {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 18px;
+}
+
+/* ---------- 质检问题 ---------- */
+
+.report-issues li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+.report-issues li > p:first-child {
+  grid-column: 1 / -1;
+}
+
+.report-issues small {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.report-issues--all {
+  display: grid;
+  grid-template-columns: auto auto auto fit-content(42em) auto;
+  justify-content: start;
+}
+
+.report-issues--all li {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 9px 0;
+}
+
+.report-more {
+  margin-top: 10px;
+}
+
+/* ---------- 处置表：左边动作，右边要处理的对象 ---------- */
+
+.report-plan th:first-child {
+  width: 32%;
+  padding: 8px 40px 8px 0;
+}
+
+.report-plan tbody th:first-child {
+  padding-block: 14px 16px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.report-plan td {
+  padding: 8px 0;
+  vertical-align: top;
+}
+
+/* 能点的是「材料 N」，不是整行 */
+.report-plan tbody tr:hover {
+  background: none;
+}
+
+.report-plan__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.report-plan__name strong {
+  font-size: 16px;
+}
+
+.report-plan__targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 12px;
+}
+
+.report-plan__targets li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 7px 14px;
+}
+
+.report-plan__targets li.is-picked {
+  background: var(--blue-tint);
+}
+
+/* ---------- 章节 ---------- */
+
+/* 宽屏三栏：标题、正文、出处。出处贴着右边，不在右边留一大块空 */
+.report-chapter {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 672px) 240px;
+  gap: 16px 40px;
+  align-items: start;
+  justify-content: space-between;
+  padding: 26px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.report-chapter:first-of-type {
+  border-top: 4px solid var(--ink);
+}
+
+.report-chapter:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.report-chapter h3 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.report-chapter h3 span {
+  margin-right: 10px;
+  white-space: nowrap;
+}
+
+.report-chapter__head p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+  font-weight: 800;
+}
+
+.report-chapter h3:focus {
+  outline: none;
+}
+
+.report-chapter h3:focus-visible {
+  outline: 3px solid var(--blue);
+}
+
+.report-chapter .report-issues {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.report-chapter__body {
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+.report-chapter__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  min-height: 28px;
+  font-size: 14px;
+}
+
+.report-chapter__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.report-chapter__details {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.report-chapter__details h4 {
+  margin: 22px 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.report-chapter__details .wb-note {
+  margin-top: 14px;
+}
+
+.report-evidence th:nth-child(1) {
+  width: 46%;
+}
+
+.report-evidence th:nth-child(2) {
+  width: 26%;
+}
+
+.report-evidence tbody tr:hover {
+  background: none;
+}
+
+.report-evidence mark {
+  background: none;
+  color: var(--blue);
+  font-weight: 800;
+}
+
+.report-relations li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  align-items: center;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.report-relations small {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.report-relations__line {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* 线从站的边上开始 */
+.report-relations__line .wb-swatch {
+  margin: 0 -3px;
+}
+
+.report-relations__line .wb-ring {
+  position: relative;
+}
+
+/* 这个宽度放不下一行：按钮留在标题旁边，数字换到第二行 */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .wb-header__top:has(.report-export) > .wb-figures {
+    flex: 1 0 100%;
+    order: 1;
+  }
+}
+
+@media (max-width: 1240px) {
+  .report-chapter {
+    grid-template-columns: minmax(0, 672px) 230px;
+    gap: 10px 40px;
+  }
+
+  .report-chapter__head {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 4px 18px;
+    align-items: center;
+  }
+
+  .report-chapter__head p {
+    margin-top: 0;
+  }
+
+  .report-chapter__details {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 860px) {
+  .report-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+
+  .report-facts__wide {
+    grid-column: 1 / -1;
+  }
+
+  /* 动作在上，对象在下 */
+  .report-plan thead {
+    display: none;
+  }
+
+  .report-plan,
+  .report-plan :is(tbody, tr, td),
+  .report-plan tbody th:first-child {
+    display: block;
+    width: auto;
+  }
+
+  .report-plan {
+    border-top: 4px solid var(--ink);
+  }
+
+  .report-plan tr {
+    padding: 14px 0 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .report-plan tbody :is(th:first-child, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .report-plan__targets {
+    margin: 6px calc(var(--gutter) * -1) 0;
+  }
+
+  .report-plan__targets li {
+    padding: 4px var(--gutter);
+  }
+
+  .report-chapter {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 12px;
+    padding: 22px 0;
+  }
+
+  .report-chapter__links .wb-link {
+    min-height: 44px;
+    line-height: 44px;
+  }
+
+  .report-chapter__links {
+    margin-top: 4px;
+    font-size: 15px;
+  }
+
+  .report-issues--all {
+    grid-template-columns: 64px auto minmax(0, 1fr);
+  }
+
+  .report-issues--all li {
+    padding: 10px 0;
+  }
+
+  .report-issues--all li > :nth-child(3) {
+    justify-self: start;
+  }
+
+  .report-issues--all li > :nth-child(n + 4) {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .report-issues--all .wb-link {
+    min-height: 44px;
+  }
+
+  .report-evidence th:nth-child(1) {
+    width: 72%;
+  }
+}
+
+/* 手机上字的右边紧挨着创建时间，放不下对勾：画小一点，放到编号和字中间 */
+@media (max-width: 480px) {
+  .report-facts .ant-typography-copy-success {
+    transform: translateX(6px);
+  }
+
+  .report-facts .ant-typography-copy .wb-tick {
+    right: calc(100% + 2px);
+    left: auto;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+  }
+}

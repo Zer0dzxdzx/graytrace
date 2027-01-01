@@ -1,122 +1,55 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Spin, Typography } from 'antd';
-import { getLexiconStats } from '../../../api/lexicon';
-import type { LexiconStats } from '../../../api/lexicon';
-
-const { Text } = Typography;
+import { getLexiconStats, type LexiconStats } from '../../../api/lexicon';
 
 interface LexiconStatusCardProps {
   onOpenDrawer: () => void;
   refreshKey?: number;
 }
 
+/** 词库里有多少词、有几条等人审核。 */
 function LexiconStatusCard({ onOpenDrawer, refreshKey = 0 }: LexiconStatusCardProps) {
   const [stats, setStats] = useState<LexiconStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(false);
+    setState('loading');
     getLexiconStats()
       .then((data) => {
-        if (!cancelled) {
-          setStats(data);
-          setLoading(false);
-        }
+        if (cancelled) return;
+        setStats(data);
+        setState('ready');
       })
       .catch(() => {
-        if (!cancelled) {
-          setError(true);
-          setLoading(false);
-        }
+        if (!cancelled) setState('failed');
       });
     return () => {
       cancelled = true;
     };
   }, [refreshKey]);
 
-  if (loading) {
-    return (
-      <div className="p2i-premium-card" style={cardStyle}>
-        <div style={centerStyle}>
-          <Spin size="small" />
-        </div>
-      </div>
-    );
-  }
+  if (state === 'loading') return <p className="wb-note" role="status">正在读取词库状态…</p>;
 
-  if (error || !stats) {
+  if (state === 'failed' || !stats) {
     return (
-      <div className="p2i-premium-card" style={cardStyle}>
-        <Alert
-          type="warning"
-          showIcon
-          message="词库状态暂不可用"
-          description="请确认后端服务可用后再查看候选区。"
-        />
-        <Button
-          block
-          style={reviewButtonStyle}
-          aria-label="查看候选词审核说明"
-          onClick={onOpenDrawer}
-        >
-          查看审核说明
-        </Button>
+      <div className="wb-alert wb-alert--ink">
+        <strong>词库状态暂不可用</strong>
+        <p>请确认后端服务可用后再查看候选区。</p>
+        <button type="button" className="wb-btn" aria-label="查看候选词审核说明" onClick={onOpenDrawer}>查看审核说明</button>
       </div>
     );
   }
 
   return (
-    <div className="p2i-premium-card" style={cardStyle}>
-      <div style={rowStyle}>
-        <Text type="secondary">主词库</Text>
-        <Text strong>{stats.mainLexiconSize} 条</Text>
-      </div>
-      <div style={rowStyle}>
-        <Text type="secondary">候选区</Text>
-        <Text strong style={{ color: '#be123c' }}>{stats.pendingCount} 条待审</Text>
-      </div>
-      <div style={rowStyle}>
-        <Text type="secondary">版本</Text>
-        <Text strong>{stats.lexiconVersion}</Text>
-      </div>
-      <Button
-        type="primary"
-        block
-        style={reviewButtonStyle}
-        onClick={onOpenDrawer}
-      >
-        审核候选词
-      </Button>
-    </div>
+    <>
+      <dl className="wb-facts">
+        <div><dt>主词库</dt><dd>{stats.mainLexiconSize} 条</dd></div>
+        <div><dt>候选区</dt><dd>{stats.pendingCount} 条待审</dd></div>
+        <div><dt>版本</dt><dd>{stats.lexiconVersion}</dd></div>
+      </dl>
+      <button type="button" className="wb-btn dash-lexicon__open" onClick={onOpenDrawer}>审核候选词</button>
+    </>
   );
 }
-
-const cardStyle: React.CSSProperties = {
-  padding: '16px 20px',
-  minHeight: 120,
-};
-
-const centerStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 120,
-};
-
-const rowStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  padding: '4px 0',
-};
-
-const reviewButtonStyle: React.CSSProperties = {
-  marginTop: 12,
-  borderRadius: 8,
-  fontWeight: 700,
-};
 
 export default LexiconStatusCard;

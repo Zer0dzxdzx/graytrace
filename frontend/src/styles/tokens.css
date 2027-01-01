@@ -1,0 +1,103 @@
+/* 首页和工作台共用的颜色与字体。颜色有固定含义，每一页都一样：
+   蓝 = 选中内容的原文出处，浅蓝 = 其他材料，青绿 = 引流至，琥珀 = 交易途径，红 = 只给高危和失败。
+   constants/colors.ts 里的 COLORS 用同样的数值，画 SVG 和配置 Ant Design 时用，改颜色要两处一起改。 */
+
+/* 中文子集，400–900 可变字重，由 scripts/home_fonts.py 生成。
+   上下边界按汉字的字面重新设定，按钮和标签里的字才会居中。 */
+@font-face {
+  font-family: 'GT Hei';
+  src: url('../assets/fonts/gt-hei.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+  ascent-override: 104%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --ink: #10151c;
+  --ink-hover: #2b3642;
+  --mute: #55616e;
+  --paper: #fff;
+  --zone: #eff3f7;
+  --zone-hover: #e0e8f0;
+  --rule: #d5dbe2;
+  --blue: #0057d0;
+  --blue-tint: #dbe9fd;
+  --pale: #8fbaf2;
+  --teal: #007f74;
+  --teal-text: #006e63;
+  --amber: #ffb000;
+  --red: #d9201a;
+  --shut: #8a96a3;
+
+  /* 蓝条上的次要文字 */
+  --on-blue: #e3eefd;
+
+  /* 深色顶栏上的次要文字、不能点的文字，和还没走到的线段 */
+  --on-ink: #cfd7df;
+  --on-ink-off: #a3afbb;
+  --ahead: #5d6976;
+  --ahead-ring: #8d99a6;
+
+  --page: 1520px;
+  --gutter: 40px;
+  --font: 'Overpass', 'Overpass Fallback', 'GT Hei', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+/* 工作台代码还没下载完，或者下载失败时的整页提示。这时工作台的样式表也还没有到。 */
+.gt-boot {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.7 var(--font);
+  text-align: center;
+}
+
+.gt-boot p {
+  margin: 0;
+}
+
+.gt-boot button,
+.gt-boot a {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  margin: 0 5px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font: 800 16px/1 var(--font);
+  text-decoration: none;
+}
+
+.gt-boot button,
+.gt-boot a:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.gt-boot :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}

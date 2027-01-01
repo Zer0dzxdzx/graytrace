@@ -1,6 +1,7 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { act, render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import ImportPage from './index';
 import * as analyzeApi from '../../api/analyze';
 import type { AnalysisRunResult } from '../../api/analyze';
@@ -125,38 +126,158 @@ describe('ImportPage', () => {
     renderPage();
     const textarea = screen.getByPlaceholderText(/粘贴情报文本/) as HTMLTextAreaElement;
 
-    expect(screen.getByText('原始情报输入')).toBeInTheDocument();
-    expect(screen.getByText(/输入情报/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Agent 清洗/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/证据绑定/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/风险研判/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('粘贴一条情报')).toBeInTheDocument();
-    expect(screen.getByText('导入 JSON 文件')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '情报导入' })).toBeInTheDocument();
+    // 四步按顺序列出
+    expect(screen.getAllByText(/^(合规清洗|分类抽取|关系绑定|研判质检)$/).map((el) => el.textContent))
+      .toEqual(['合规清洗', '分类抽取', '关系绑定', '研判质检']);
+    expect(screen.getByRole('heading', { name: '粘贴一条情报' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/导入 JSON 文件/)).toHaveAttribute('accept', '.json');
     expect(screen.queryByText('提交后会发生什么')).not.toBeInTheDocument();
-    const inputSection = screen.getByText('粘贴一条情报').closest('.import-task-grid');
-    const submitSection = screen.getByLabelText('情报导入操作');
-    expect(inputSection).not.toBeNull();
-    expect(inputSection!.compareDocumentPosition(submitSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const submitSection = screen.getByRole('group', { name: '情报导入操作' });
+    expect(textarea.compareDocumentPosition(submitSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/聊天记录、群公告或线索描述/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '开始分析' })).toBeInTheDocument();
-    expect(screen.getByText('载入示例并进入分析流程')).toBeInTheDocument();
-    expect(screen.getByText('下一步')).toBeInTheDocument();
-    expect(screen.getByText('提交成功后进入 Agent 清洗，完成脱敏与实体抽取。')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '跑一遍样例' })).toBeInTheDocument();
+    expect(screen.getByText('提交成功后进入合规清洗，完成脱敏与实体抽取。')).toBeInTheDocument();
     expect(textarea).toBeInTheDocument();
     expect(textarea.placeholder).toContain('wx_****abc');
     expect(textarea.placeholder).not.toMatch(/\d{11}/);
-    expect(screen.getByText('点击上传 JSON 文件')).toBeInTheDocument();
-    expect(screen.getByText('点击选择 JSON 文件，或把 JSON 文件拖拽到此处上传。')).toBeInTheDocument();
-    expect(screen.getByText('点击选择文件')).toBeInTheDocument();
-    expect(screen.getByText('拖拽到此处')).toBeInTheDocument();
+    expect(screen.getAllByText(/或拖到这里/)).toHaveLength(2);
+    // 没有结果时没有「下一步」可去
+    expect(screen.queryByRole('link', { name: /下一步/ })).not.toBeInTheDocument();
+  });
+
+  it('previews the built-in sample before anything is entered', () => {
+    renderPage();
+
+    const preview = screen.getByRole('region', { name: '内置样例，6 条' });
+    expect(within(preview).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(preview).getByText(/先加 wx_\*\*\*\*teach31 领群内步骤/)).toBeInTheDocument();
+    expect(mockRunAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('asks for content instead of calling the API when nothing is entered', () => {
+    renderPage();
+    const start = screen.getByRole('button', { name: '开始分析' });
+    expect(start).toHaveAttribute('aria-disabled', 'true');
+    expect(start).toHaveAccessibleDescription('先粘贴文字或上传文件，才能开始分析。');
+    fireEvent.click(start);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('还没有内容');
+    expect(screen.getByPlaceholderText(/粘贴情报文本/)).toHaveFocus();
+    expect(mockRunAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('numbers the last batch like the other pages, after duplicates were taken out', () => {
+    const texts = ['加微信 13812341234 看纯C源', '加微信 13812341234 看纯C源', '正常内容 无敏感信息'];
+    useAnalysisStore.setState({
+      lastResult: { ...mockResult, cleanIntels: mockResult.cleanIntels.slice(0, 2) },
+      lastInput: texts.map((content) => ({ content, sourceType: 'simulated', createdAt: '2024-01-01T00:00:00Z' })),
+    });
+    renderPage();
+
+    const list = screen.getByRole('region', { name: '上次分析的 3 条情报' });
+    expect(within(list).getAllByRole('listitem').map((item) => item.querySelector('b')!.textContent)).toEqual(['材料 1', '已去除', '材料 2']);
+  });
+
+  it('shows the last analyzed batch and the way on after coming back', () => {
+    useAnalysisStore.setState({
+      lastResult: mockResult,
+      lastInput: [{ content: '上一批的线索', sourceType: 'simulated', createdAt: '2024-01-01T00:00:00Z' }],
+    });
+    renderPage();
+
+    expect(screen.getByRole('region', { name: '上次分析的 1 条情报' })).toHaveTextContent('上一批的线索');
+    expect(screen.getByRole('link', { name: /下一步：合规清洗/ })).toHaveAttribute('href', '/clean');
+
+    // 放进新的一批以后，「下一步」指向的还是旧结果，所以收起来
+    fireEvent.change(screen.getByPlaceholderText(/粘贴情报文本/), { target: { value: '新的线索' } });
+    expect(screen.getByRole('region', { name: '1 条情报' })).toHaveTextContent('新的线索');
+    expect(screen.queryByRole('link', { name: /下一步/ })).not.toBeInTheDocument();
+  });
+
+  it('names the items the backend would reject and blocks the submit', () => {
+    renderPage();
+    const mixed = [
+      { content: '正常的一条' },
+      { text: '字段名写错' },
+      { content: '来源不认识', sourceType: 'telegram' },
+      { content: '时间不对', createdAt: '昨天' },
+    ];
+    fireEvent.change(screen.getByPlaceholderText(/粘贴情报文本/), { target: { value: JSON.stringify(mixed) } });
+
+    const summary = screen.getByText('3 条不能分析，改好再开始').closest('div')!;
+    expect(summary).toHaveTextContent('第 2 条：没有 content');
+    expect(summary).toHaveTextContent('第 3 条：sourceType 是「telegram」');
+    expect(summary).toHaveTextContent('第 4 条：createdAt 是「昨天」');
+    expect(screen.getByRole('button', { name: '开始分析' })).toBeDisabled();
+  });
+
+  it('lists a big batch in part until asked, but never folds away a bad item', () => {
+    renderPage();
+    const batch = Array.from({ length: 60 }, (_, i) => ({ content: `线索 ${i + 1}` }));
+    const textarea = screen.getByPlaceholderText(/粘贴情报文本/);
+    fireEvent.change(textarea, { target: { value: JSON.stringify(batch) } });
+
+    const list = screen.getByRole('region', { name: '60 条情报' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: '显示全部 60 条' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(60);
+    fireEvent.click(screen.getByRole('button', { name: '只看前 8 条' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(8);
+
+    batch[59].content = '';
+    fireEvent.change(textarea, { target: { value: JSON.stringify(batch) } });
+    expect(within(screen.getByRole('region', { name: '60 条情报' })).getByText(/^不能分析：/)).toBeInTheDocument();
+  });
+
+  it('warns that broken JSON will be analyzed as one piece of text', async () => {
+    mockRunAnalysis.mockResolvedValueOnce(mockResult);
+    renderPage();
+    const broken = '[{"content": "少了引号, "sourceType": "simulated"}]';
+    fireEvent.change(screen.getByPlaceholderText(/粘贴情报文本/), { target: { value: broken } });
+
+    expect(screen.getByText('看起来是 JSON，但格式有误')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '开始分析' }));
+    await waitFor(() => expect(mockRunAnalysis.mock.calls[0][0]).toMatchObject([{ content: broken }]));
+  });
+
+  it('clears the current batch and goes back to the sample', async () => {
+    renderPage();
+    const file = new File([validJson], 'intel.json', { type: 'application/json' });
+    fireEvent.change(screen.getByLabelText(/导入 JSON 文件/), { target: { files: [file] } });
+    fireEvent.click(await screen.findByRole('button', { name: '清空' }));
+
+    expect(screen.queryByText('已加载: intel.json')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '内置样例，6 条' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/粘贴情报文本/)).toHaveFocus();
+  });
+
+  it('rejects files that are not JSON or hold no intel', async () => {
+    renderPage();
+    const input = screen.getByLabelText(/导入 JSON 文件/);
+
+    fireEvent.change(input, { target: { files: [new File(['x'], 'note.txt', { type: 'text/plain' })] } });
+    expect(await screen.findByText('请选择 .json 文件')).toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [new File(['[]'], 'none.json', { type: 'application/json' })] } });
+    expect(await screen.findByText('none.json 里没有情报')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '内置样例，6 条' })).toBeInTheDocument();
+  });
+
+  it('accepts a JSON file dropped on the upload area', async () => {
+    renderPage();
+    const file = new File([validJson], 'dropped.json', { type: 'application/json' });
+    fireEvent.drop(screen.getByText('导入 JSON 文件').closest('label')!, { dataTransfer: { files: [file] } });
+
+    expect(await screen.findByText('已加载: dropped.json')).toBeInTheDocument();
   });
 
   it('shows image OCR upload with advanced CLI usage collapsed by default', () => {
     renderPage();
 
     expect(screen.getByText('上传截图 OCR')).toBeInTheDocument();
-    expect(screen.getByText('点击上传截图')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '识别说明' })).toBeInTheDocument();
+    expect(getOcrFileInput()).toBeEnabled();
+    expect(screen.getByRole('button', { name: '识别说明' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('适合文字清晰、包含转账、联系方式、机器人指令或群公告的聊天截图。')).not.toBeInTheDocument();
     expect(screen.queryByText('低清、遮挡、多列界面，或 AI 账号售卖、邮箱账密、sk 等截图可能漏识别。')).not.toBeInTheDocument();
     expect(screen.queryByText('识别结果只是预填线索，请先核对关键对象、动作和金额。')).not.toBeInTheDocument();
@@ -170,9 +291,8 @@ describe('ImportPage', () => {
     expect(screen.getByText('不抓取远程图片 URL')).toBeInTheDocument();
     expect(screen.getByText('不保存原始图片')).toBeInTheDocument();
     expect(screen.getByText('本地图片 / 截图 → OCR → 脱敏 → /api/analyze/run payload')).toBeInTheDocument();
-    expect(screen.getByText('本地命令').parentElement?.parentElement).toHaveStyle({
-      gridTemplateColumns: '1fr',
-    });
+    expect(screen.getByText('本地命令')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '识别说明' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('uv run python scripts/ocr_image_payload.py path/to/image.png')).toBeInTheDocument();
     expect(screen.getByText('需本机安装 tesseract CLI')).toBeInTheDocument();
   });
@@ -188,7 +308,7 @@ describe('ImportPage', () => {
     await waitFor(() => {
       expect(mockUploadOcrImage).toHaveBeenCalledWith(file);
       expect(screen.getByText('OCR 识别结果')).toBeInTheDocument();
-      expect(screen.getByText('shot.png · 2 KB')).toBeInTheDocument();
+      expect(screen.getByText('shot.png，2 KB')).toBeInTheDocument();
       expect(screen.getByText('脱敏预览')).toBeInTheDocument();
       expect(screen.getByText('请先核对识别结果')).toBeInTheDocument();
       expect(screen.getByText('OCR 可能漏行或误读，确认关键信息完整后再进入分析。')).toBeInTheDocument();
@@ -259,7 +379,7 @@ describe('ImportPage', () => {
     mockRunAnalysis.mockResolvedValueOnce(mockResult);
     renderPage();
 
-    fireEvent.click(screen.getByText('载入示例并进入分析流程'));
+    fireEvent.click(screen.getByRole('button', { name: '跑一遍样例' }));
 
     const textarea = screen.getByPlaceholderText(/粘贴情报文本/) as HTMLTextAreaElement;
     expect(textarea.value).toContain('simulated');
@@ -270,6 +390,69 @@ describe('ImportPage', () => {
       expect(mockRunAnalysis).toHaveBeenCalled();
       expect(screen.getByTestId('current-path')).toHaveTextContent('/clean');
     });
+  });
+
+  function BackButton() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>后退</button>;
+  }
+
+  function renderDemo(result: Promise<AnalysisRunResult>) {
+    mockRunAnalysis.mockReturnValueOnce(result);
+    return render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/', '/import?demo=1']} initialIndex={1}>
+          <Routes>
+            <Route path="/import" element={<ImportPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+          <LocationProbe />
+          <BackButton />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+  }
+
+  it('runs the built-in sample once from the home page and opens its report', async () => {
+    renderDemo(Promise.resolve({ ...mockResult, report: { ...mockResult.report!, id: 'r-demo' } }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('current-path')).toHaveTextContent('/report/r-demo');
+    }, { timeout: 3000 });
+    expect(mockRunAnalysis).toHaveBeenCalledTimes(1);
+    expect(mockRunAnalysis.mock.calls[0][0]).toHaveLength(6);
+
+    // 后退到导入页时不能再跑一遍
+    fireEvent.click(screen.getByText('后退'));
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/import');
+    expect(mockRunAnalysis).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays long enough to be read when the sample comes back at once, but shows a failure right away', async () => {
+    const pause = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 300); }); });
+    const { unmount } = renderDemo(Promise.resolve({ ...mockResult, report: { ...mockResult.report!, id: 'r-demo' } }));
+    await pause();
+    expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/import$/);
+    expect(screen.getByText('请求中')).toBeInTheDocument();
+    unmount();
+
+    renderDemo(Promise.reject(new Error('断网了')));
+    await pause();
+    expect(screen.getByText('断网了')).toBeInTheDocument();
+  });
+
+  it('does not pull the visitor back after they leave while the sample is running', async () => {
+    let finish: (value: AnalysisRunResult) => void = () => undefined;
+    renderDemo(new Promise((resolve) => { finish = resolve; }));
+
+    fireEvent.click(screen.getByText('后退'));
+    expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/$/);
+
+    await act(async () => {
+      finish(mockResult);
+      await new Promise((resolve) => { setTimeout(resolve, 1000); });
+    });
+    expect(screen.getByTestId('current-path')).toHaveTextContent(/^\/$/);
   });
 
   it('calls runAnalysis on submit with parsed TextArea content', async () => {
@@ -443,6 +626,16 @@ describe('ImportPage', () => {
     expect(screen.queryByText('加微信 138****1234 看纯C源')).not.toBeInTheDocument();
   });
 
+  it('no longer counts the batch as waiting once it has been analyzed', async () => {
+    mockRunAnalysis.mockResolvedValueOnce(mockResult);
+    renderPage();
+    fillAndSubmit();
+
+    expect(await screen.findByRole('heading', { name: '上次分析的 1 条情报' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 }).closest('header')).toHaveTextContent('1条已分析');
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
   it('writes result to analysis store on success', async () => {
     mockRunAnalysis.mockResolvedValueOnce(mockResult);
     renderPage();
@@ -463,6 +656,22 @@ describe('ImportPage', () => {
     await waitFor(() => {
       expect(screen.getByText('分析请求失败，请稍后重试')).toBeInTheDocument();
     });
+
+    // 内容还在，点重试就用同一批再发一次
+    mockRunAnalysis.mockResolvedValueOnce(mockResult);
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/clean'));
+    expect(mockRunAnalysis.mock.calls[1]).toEqual(mockRunAnalysis.mock.calls[0]);
+  });
+
+  it('keeps the earlier result when a later analysis fails', async () => {
+    useAnalysisStore.getState().setResult([], mockResult);
+    mockRunAnalysis.mockRejectedValueOnce(new Error('分析请求失败（500）'));
+    renderPage();
+    fillAndSubmit();
+
+    expect(await screen.findByText('分析请求失败（500）')).toBeInTheDocument();
+    expect(useAnalysisStore.getState().lastResult).toEqual(mockResult);
   });
 
   it('auto-wraps plain text as simulated intel on submit', async () => {
@@ -491,8 +700,10 @@ describe('ImportPage', () => {
     fillAndSubmit();
 
     await waitFor(() => {
-      const button = screen.getByRole('button', { name: /开始分析/ });
+      const button = screen.getByRole('button', { name: /正在分析/ });
       expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByRole('button', { name: '跑一遍样例' })).toBeDisabled();
     });
 
     await act(async () => {
@@ -501,7 +712,7 @@ describe('ImportPage', () => {
     });
   });
 
-  it('renders skeleton-style agent progress while loading', async () => {
+  it('lists the agents as not started yet while the request is running', async () => {
     let resolve: (value: typeof mockResult) => void;
     const promise = new Promise<typeof mockResult>((r) => {
       resolve = r;
@@ -511,17 +722,40 @@ describe('ImportPage', () => {
     fillAndSubmit();
 
     await waitFor(() => {
-      expect(screen.getByText('分析链路预热中')).toBeInTheDocument();
       expect(screen.getByText(/仅展示预计链路顺序/)).toBeInTheDocument();
       expect(screen.getByText('请求中')).toBeInTheDocument();
-      expect(screen.getAllByText('合规清洗').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText('报告质检').length).toBeGreaterThanOrEqual(1);
-      expect(document.querySelector('.ant-tag-processing')).toBeNull();
+      // 后端没有回传进度，所以四步都是「还没轮到」，不能有一步假装在跑
+      expect(screen.getByText('合规清洗').closest('li')).toHaveAttribute('data-state', 'pending');
+      expect(screen.getByText('研判质检').closest('li')).toHaveAttribute('data-state', 'pending');
+      expect(document.querySelector('[data-state="running"]')).toBeNull();
     });
 
     await act(async () => {
       resolve!(mockResult);
       await promise;
     });
+  });
+
+  it('moves the line along the steps only while a request is really running', async () => {
+    const moving = () => document.querySelector('.wb-steps--running');
+    // 手机上四步在屏幕下面，滚到了才走
+    let top = 2000;
+    const place = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 300, 200));
+    let reject: (error: Error) => void;
+    mockRunAnalysis.mockReturnValueOnce(new Promise((_, r) => {
+      reject = r;
+    }));
+    renderPage();
+    expect(moving()).toBeNull();
+    fillAndSubmit();
+    await waitFor(() => expect(screen.getByRole('button', { name: /正在分析/ })).toHaveAttribute('aria-busy', 'true'));
+    expect(moving()).toBeNull();
+    top = 300;
+    fireEvent.scroll(window);
+    expect(moving()).toBeInTheDocument();
+
+    await act(async () => reject!(new Error('连不上')));
+    expect(moving()).toBeNull();
+    place.mockRestore();
   });
 });
