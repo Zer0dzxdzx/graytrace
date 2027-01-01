@@ -4,12 +4,13 @@
 #
 # 默认行为：
 #   - LLM_MODEL=deepseek-v4-flash（cache 文件就是这个 model 生成的，model 名必须一致）
-#   - LLM_CACHE_DIR=data/demo/llm_cache（440 个 cached LLM 响应在这里）
-#   - LLM_ALLOW_NETWORK=false（D-007 离线优先，不真打 LLM API）
+#   - LLM_CACHE_DIR=data/demo/llm_cache（预存的模型回复在这里）
+#   - LLM_ALLOW_NETWORK=false（不联网，不调用大模型 API）
 #   - BATCH_REPORT_SOURCE_SPLIT_LIMIT 不设（默认 10）
 #
-# 如果需要演示真 LLM（PR-A2 hook 在 cache miss 时不 fire 的场景），临时 export
-# LLM_ALLOW_NETWORK=true + 设 API key 后再跑本脚本。
+# 要用真实大模型：先在 .env 里填好 API Key，再把开关写在命令前面：
+#   LLM_ALLOW_NETWORK=true ./scripts/start-demo.sh
+# 上面三个变量由脚本先设好，写在 .env 里不起作用，要改也这样写在命令前面。
 
 set -euo pipefail
 
@@ -39,7 +40,7 @@ echo "  LLM_CACHE_DIR=${LLM_CACHE_DIR}  ($(ls "${LLM_CACHE_DIR}" 2>/dev/null | w
 echo "  LLM_ALLOW_NETWORK=${LLM_ALLOW_NETWORK}"
 echo "  PORT=${PORT}"
 echo
-echo "前端启动命令（让 vite 代理打到本后端，避免 mock fallback）："
+echo "前端启动命令（端口要和后端一致，否则页面连不上后端）："
 echo "  cd frontend && VITE_BACKEND_PORT=${PORT} pnpm dev"
 echo
 

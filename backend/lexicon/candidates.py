@@ -31,6 +31,7 @@ MAX_CONTEXTS_PER_CANDIDATE = 3
 # 已并行调用 register_candidate,且 FastAPI 同步端点会把并发请求放进线程池——
 # 两条路径都会并发触发。原子写只防写半截文件,防不住"各读同一份、各自追加、
 # 后写覆盖前写"的丢更新。用进程内锁把整个读改写串行化(写很快,LLM 仍并行)。
+# 人工审核（review.py）也改同一个文件，所以两边用同一把锁。
 _REGISTER_LOCK = threading.Lock()
 
 
@@ -48,7 +49,9 @@ def register_candidate(slang: str, context: str, source_intel_id: str) -> None:
         if not slang:
             return
 
-        # 1. 主词库已有则跳过
+        # 1. 人驳回过的词不再送回候选区；主词库已有的也跳过
+        if slang in _load_rejected_slangs():
+            return
         main_terms = _load_main_lexicon_terms()
         for term in main_terms:
             if SequenceMatcher(None, slang, term).ratio() >= SIMILARITY_THRESHOLD:
@@ -161,6 +164,24 @@ def _load_main_lexicon_terms() -> set[str]:
         for alias in item.get("aliases", []) or []:
             terms.add(alias)
     return terms
+
+
+def rejected_path() -> Path:
+    return PENDING_PATH.with_name("_rejected.json")
+
+
+def _load_rejected_slangs() -> set[str]:
+    path = rejected_path()
+    if not path.exists():
+        return set()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        logger.warning("_rejected.json corrupted, treating as empty: %s", exc)
+        return set()
+    if not isinstance(payload, list):
+        return set()
+    return {item["slang"] for item in payload if isinstance(item, dict) and item.get("slang")}
 
 
 def _load_pending() -> list[dict]:

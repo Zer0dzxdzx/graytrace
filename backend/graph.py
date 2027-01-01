@@ -4,13 +4,19 @@ import importlib
 import logging
 import os
 import time
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from backend.agents import cluster_link, compliance_clean
-from backend.agents.report_generate import BATCH_REPORT_TITLE, FALLBACK_REPORT_TITLE
+from backend.agents.report_generate import (
+    BATCH_REPORT_TITLE,
+    DETAIL_HEADING_SUFFIX,
+    FALLBACK_REPORT_TITLE,
+    rule_note,
+)
 from contracts.enums import AgentName, AgentStatus
 from contracts.models import (
     AgentStep,
@@ -192,7 +198,8 @@ def _cluster_link_node(state: Any) -> dict[str, Any]:
     relations, clusters = cluster_link.run(
         entities,
         evidence_items,
-        embedding_enabled=True,
+        # 向量聚类默认不开：界面上还没有地方看，样例也没用到
+        embedding_enabled=False,
         embedding_allow_network=False,
         embedding_cache_dir=DEFAULT_EMBEDDING_CACHE_DIR,
     )
@@ -322,6 +329,28 @@ def _merge_reports(reports: list[Report]) -> Report:
     )
 
 
+def _group_by_source(
+    *,
+    entities: list[Entity],
+    risk_findings: list[RiskFinding],
+    evidence_items: list[EvidenceItem],
+) -> dict[str, tuple[list[Entity], list[RiskFinding], list[EvidenceItem]]]:
+    """One pass over a large batch, instead of one _items_for_source scan per intel."""
+    groups: dict[str, tuple[list[Entity], list[RiskFinding], list[EvidenceItem]]] = (
+        defaultdict(lambda: ([], [], []))
+    )
+    evidence_sources = _evidence_source_map(evidence_items)
+    for entity in entities:
+        for source_id in _source_ids_for_evidence_ids(entity.evidence_ids, evidence_sources):
+            groups[source_id][0].append(entity)
+    for finding in risk_findings:
+        for source_id in _source_ids_for_evidence_ids(finding.evidence_ids, evidence_sources):
+            groups[source_id][1].append(finding)
+    for evidence in evidence_items:
+        groups[evidence.source_intel_id][2].append(evidence)
+    return groups
+
+
 def _per_source_section(
     *,
     clean_intel: CleanIntel,
@@ -333,30 +362,13 @@ def _per_source_section(
 
     Previously returned None for 0-evidence sources, but that made the section
     count silently diverge from the input intel count (10 intels → 9 明细) and
-    confused demo viewers. Now always emit one section per intel; 0-evidence
-    case body explicitly says "未识别到风险实体或证据" so the absence is visible.
+    confused demo viewers. Now always emit one section per intel; the 0-evidence
+    body says plainly that nothing was found, so the absence is visible.
     """
-    source_ids = {clean_intel.id, clean_intel.raw_intel_id}
-    source_entities, source_risks, source_evidence = _items_for_source(
-        source_ids=source_ids,
-        entities=entities,
-        risk_findings=risk_findings,
-        evidence_items=evidence_items,
-    )
-    if not source_evidence:
-        return ReportSection(
-            heading=f"情报 {clean_intel.raw_intel_id} 明细",
-            body="该情报源未识别到风险实体或证据。",
-            evidence_ids=[],
-        )
     return ReportSection(
-        heading=f"情报 {clean_intel.raw_intel_id} 明细",
-        body=(
-            f"该情报源涉及 {len(source_entities)} 个实体、"
-            f"{len(source_risks)} 个风险点、"
-            f"{len(source_evidence)} 条证据。"
-        ),
-        evidence_ids=[item.id for item in source_evidence],
+        heading=f"情报 {clean_intel.raw_intel_id}{DETAIL_HEADING_SUFFIX}",
+        body=rule_note(entities, risk_findings, evidence_items, clean_intel),
+        evidence_ids=[item.id for item in evidence_items],
     )
 
 
@@ -368,26 +380,31 @@ def _expand_collapsed_report(
     risk_findings: list[RiskFinding],
     evidence_items: list[EvidenceItem],
 ) -> Report:
-    """Re-shape single-LLM-call report to preserve per-source sectioning.
+    """Re-shape the single-call report to preserve per-source sectioning.
 
     The ≥threshold path only invokes report_generate once for cost reasons;
-    the LLM returns one综合 section. To keep parity with the ≤threshold path
-    (one section per source), we append a 明细 section per source after the
-    LLM's narrative. Fallback reports are not expanded — only real LLM output.
+    it returns one 综合 section, written by the LLM or, when the LLM gives
+    nothing usable, by rules. To keep parity with the ≤threshold path (one
+    section per source), we append a rule-written 明细 section per source.
     """
-    if report.title == FALLBACK_REPORT_TITLE:
-        return report
-    # _per_source_section 现在每条 intel 都返回一个 section（0-evidence 时显示
-    # "未识别到风险实体或证据"），保证 N intels → 1 LLM 综合 + N 明细。
-    per_source_sections = [
-        _per_source_section(
-            clean_intel=clean_intel,
-            entities=entities,
-            risk_findings=risk_findings,
-            evidence_items=evidence_items,
+    # _per_source_section 每条 intel 都返回一个 section，保证 N intels → 1 综合 + N 明细。
+    groups = _group_by_source(
+        entities=entities,
+        risk_findings=risk_findings,
+        evidence_items=evidence_items,
+    )
+    per_source_sections = []
+    for clean_intel in clean_intels:
+        # 证据的来源可能记成清洗后的 id，也可能记成原始 id；两个 id 相同时只取一次
+        own = [groups[item] for item in _unique_ordered([clean_intel.id, clean_intel.raw_intel_id])]
+        per_source_sections.append(
+            _per_source_section(
+                clean_intel=clean_intel,
+                entities=[entity for group in own for entity in group[0]],
+                risk_findings=[finding for group in own for finding in group[1]],
+                evidence_items=[evidence for group in own for evidence in group[2]],
+            )
         )
-        for clean_intel in clean_intels
-    ]
     # LLM 实际 cited 的 evidence 可能只是输入子集；per-source 明细引用的 evidence
     # 也要 union 进 report.evidence_ids，否则前端渲染引用列表会 miss。
     merged_evidence_ids = _unique_ordered(
@@ -410,7 +427,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
     # resolve_llm_model() picked up here. The title constants imported at the
     # top of this module (FALLBACK_REPORT_TITLE / BATCH_REPORT_TITLE) are
     # captured at import time — that is intentional, since they are content
-    # contract strings, not behavior we want tests to swap.
+    # contract strings, not behavior we want tests to swap. Same for rule_note.
     report_generate = importlib.import_module("backend.agents.report_generate")
     entities = list(state.get("entities", []))
     risk_findings = list(state.get("risk_findings", []))
@@ -432,6 +449,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
                 entities=entities,
                 risk_findings=risk_findings,
                 evidence_items=evidence_items,
+                clean_intel=clean_intels[0] if clean_intels else None,
                 **report_kwargs,
             )
         ]
@@ -444,6 +462,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
             entities=entities,
             risk_findings=risk_findings,
             evidence_items=evidence_items,
+            source_count=len(source_id_groups),
             **report_kwargs,
         )
         reports = [
@@ -457,7 +476,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
         ]
     else:
         reports = []
-        for source_ids in source_id_groups:
+        for clean_intel, source_ids in zip(clean_intels, source_id_groups):
             source_entities, source_risks, source_evidence = _items_for_source(
                 source_ids=source_ids,
                 entities=entities,
@@ -469,6 +488,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
                     entities=source_entities,
                     risk_findings=source_risks,
                     evidence_items=source_evidence,
+                    clean_intel=clean_intel,
                     **report_kwargs,
                 )
             )

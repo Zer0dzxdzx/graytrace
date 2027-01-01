@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
@@ -18,13 +20,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from backend.main import app
 from backend.agents import classify_extract, report_generate
-from backend.agents.report_generate import FALLBACK_REPORT_TITLE
+from backend.agents.report_generate import DETAIL_HEADING_SUFFIX, is_rule_report
+from backend.lexicon import candidates
 
 DEFAULT_SAMPLES_PATH = PROJECT_ROOT / "data" / "samples" / "v0" / "v0.json"
 DEFAULT_CACHE_DIR = PROJECT_ROOT / "data" / "demo" / "llm_cache"
-# Single source of truth lives in backend.agents.report_generate.
-STUB_REPORT_TITLE = FALLBACK_REPORT_TITLE
-STUB_REPORT_BODY_MARKERS = ("共发现 ", " 个实体、", " 个风险点。")
 
 
 def load_samples(samples_path: Path) -> list[dict[str, Any]]:
@@ -40,19 +40,6 @@ def request_payload(sample: dict[str, Any]) -> dict[str, Any]:
         "sourceType": sample.get("sourceType", "simulated"),
         "createdAt": sample.get("createdAt", "2026-05-26T10:00:00Z"),
     }
-
-
-def is_stub_report(report: dict[str, Any] | None) -> bool:
-    if not report:
-        return False
-    if report.get("title") == STUB_REPORT_TITLE:
-        return True
-    sections = report.get("sections") or []
-    return any(
-        all(marker in str(section.get("body", "")) for marker in STUB_REPORT_BODY_MARKERS)
-        for section in sections
-        if isinstance(section, dict)
-    )
 
 
 def _sorted_values(items: list[dict[str, Any]], field: str) -> list[str]:
@@ -79,6 +66,11 @@ def _evidence_keys(
         evidence_by_id.get(str(evidence_id), str(evidence_id))
         for evidence_id in evidence_ids
     )
+
+
+def _stable_heading(heading: str) -> str:
+    """「情报 <id> 明细」里的 id 每次运行都是新的，比较时去掉。"""
+    return DETAIL_HEADING_SUFFIX.strip() if heading.endswith(DETAIL_HEADING_SUFFIX) else heading
 
 
 def result_signature(data: dict[str, Any]) -> dict[str, Any]:
@@ -115,7 +107,7 @@ def result_signature(data: dict[str, Any]) -> dict[str, Any]:
         ),
         "sectionSummaries": [
             {
-                "heading": str(section.get("heading")),
+                "heading": _stable_heading(str(section.get("heading"))),
                 "body": str(section.get("body")),
                 "evidenceKeys": _evidence_keys(
                     section.get("evidenceIds", []),
@@ -141,7 +133,8 @@ def llm_models_summary() -> dict[str, str]:
 
 def run_once(client: TestClient, samples: list[dict[str, Any]]) -> dict[str, Any]:
     failures: list[str] = []
-    stub_reports: list[str] = []
+    # 没有可用的大模型回答、改由规则写的报告。只报数，不算检查失败
+    rule_reports: list[str] = []
     signatures: dict[str, dict[str, Any]] = {}
     for index, sample in enumerate(samples, start=1):
         sample_id = str(sample.get("id") or f"sample-{index:03d}")
@@ -158,12 +151,12 @@ def run_once(client: TestClient, samples: list[dict[str, Any]]) -> dict[str, Any
         if not report or not report.get("sections"):
             failures.append(f"{sample_id}: missing report sections")
             continue
-        if is_stub_report(report):
-            stub_reports.append(sample_id)
+        if is_rule_report(report):
+            rule_reports.append(sample_id)
         signatures[sample_id] = result_signature(data)
     return {
         "failures": failures,
-        "stubReports": stub_reports,
+        "ruleReports": rule_reports,
         "signatures": signatures,
     }
 
@@ -176,12 +169,12 @@ def run_batch_once(client: TestClient, samples: list[dict[str, Any]]) -> dict[st
     if response.status_code != 200:
         return {
             "failures": [f"batch: HTTP {response.status_code}"],
-            "stubReports": [],
+            "ruleReports": [],
             "signature": {},
         }
     body = response.json()
     if body.get("ok") is not True:
-        return {"failures": ["batch: ok=false"], "stubReports": [], "signature": {}}
+        return {"failures": ["batch: ok=false"], "ruleReports": [], "signature": {}}
     data = body["data"]
     report = data.get("report")
     failures = (
@@ -191,7 +184,7 @@ def run_batch_once(client: TestClient, samples: list[dict[str, Any]]) -> dict[st
     )
     return {
         "failures": failures,
-        "stubReports": ["batch"] if is_stub_report(report) else [],
+        "ruleReports": ["batch"] if report and is_rule_report(report) else [],
         "signature": result_signature(data),
     }
 
@@ -224,10 +217,10 @@ def stability_summary(
         for result in [*run_results, *batch_results]
         for failure in result["failures"]
     ]
-    stub_reports = [
+    rule_reports = [
         sample_id
         for result in [*run_results, *batch_results]
-        for sample_id in result["stubReports"]
+        for sample_id in result["ruleReports"]
     ]
     return {
         "samples": len(samples),
@@ -240,7 +233,8 @@ def stability_summary(
         "stable": stable,
         "batchStable": batch_stable,
         "failures": failures,
-        "stubReports": stub_reports,
+        "ruleReports": rule_reports,
+        "ruleReportCount": len(rule_reports),
         "runResults": run_results,
         "batchResults": batch_results,
     }
@@ -256,16 +250,20 @@ def main() -> int:
     parser.add_argument("--no-batch", action="store_true")
     args = parser.parse_args()
 
-    summary = stability_summary(
-        samples_path=args.samples,
-        cache_dir=args.cache_dir,
-        runs=args.runs,
-        include_batch=not args.no_batch,
-    )
+    # 检查会真跑抽取，新词记到临时文件里，不进待审词库
+    with (
+        tempfile.TemporaryDirectory() as scratch,
+        patch.object(candidates, "PENDING_PATH", Path(scratch) / "_pending.json"),
+    ):
+        summary = stability_summary(
+            samples_path=args.samples,
+            cache_dir=args.cache_dir,
+            runs=args.runs,
+            include_batch=not args.no_batch,
+        )
     print(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True))
     checks_pass = (
         not summary["failures"]
-        and not summary["stubReports"]
         and summary["stable"]
         and summary["batchStable"]
     )

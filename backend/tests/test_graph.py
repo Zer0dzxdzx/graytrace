@@ -16,12 +16,14 @@ from contracts.enums import (
     QualityIssueType,
     RiskLevel,
     RiskType,
+    RedactionStatus,
     RelationType,
     Severity,
     SourcePolicy,
     SourceType,
 )
 from contracts.models import (
+    CleanIntel,
     Entity,
     EvidenceItem,
     IntelCluster,
@@ -33,7 +35,18 @@ from contracts.models import (
     RiskFinding,
 )
 
-from backend.graph import build_graph, initial_graph_state, run_empty_pipeline
+from backend.agents.report_generate import (
+    BATCH_REPORT_TITLE,
+    FALLBACK_REPORT_TITLE,
+    RULE_NOTE,
+    rule_note,
+)
+from backend.graph import (
+    _expand_collapsed_report,
+    build_graph,
+    initial_graph_state,
+    run_empty_pipeline,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -91,9 +104,10 @@ def test_empty_pipeline_preserves_analysis_state() -> None:
     assert result["risk_findings"] == []
     assert result["clusters"] == []
     assert result["report"] is not None
-    assert result["report"].title == "Day 5 试运行报告"
+    assert result["report"].title == FALLBACK_REPORT_TITLE
     assert len(result["report"].sections) == 1
     assert result["report"].sections[0].heading == "风险摘要"
+    assert result["report"].sections[0].body.startswith("没有判出风险")
     assert result["quality_issues"] == []
     assert result["external_trace_id"] == "trace-001"
     assert result["unexpected_passthrough"] == {"owner": "backend"}
@@ -406,6 +420,7 @@ def test_report_qa_node_passes_llm_cache_options(
     assert captured["risk_findings"] == result["risk_findings"]
     assert captured["evidence_items"] == result["evidence_items"]
     assert captured["kwargs"] == {
+        "clean_intel": result["clean_intels"][0],
         "llm_enabled": True,
         "llm_allow_network": False,
         "llm_cache_dir": str(tmp_path),
@@ -609,12 +624,13 @@ def test_report_qa_node_splits_batch_by_source_intel(
     assert [item.id for item in captured_calls[1]["risk_findings"]] == ["risk-002"]
     assert all(
         call["kwargs"] == {
+            "clean_intel": clean_intel,
             "llm_enabled": True,
             "llm_allow_network": False,
             "llm_cache_dir": str(tmp_path),
             "llm_model": "report-model",
         }
-        for call in captured_calls
+        for call, clean_intel in zip(captured_calls, result["clean_intels"], strict=True)
     )
     assert result["report"] is not None
     assert result["report"].title == "批量情报风险分析报告"
@@ -627,7 +643,7 @@ def test_report_qa_node_splits_batch_by_source_intel(
         "section-001",
         "section-002",
     ]
-    assert result["report"].title != "Day 5 试运行报告"
+    assert result["report"].title != FALLBACK_REPORT_TITLE
 
 
 def test_report_qa_collapse_below_threshold_splits_per_source(
@@ -831,6 +847,7 @@ def test_report_qa_collapse_at_threshold_makes_single_llm_call(
         "llm_allow_network": False,
         "llm_cache_dir": str(tmp_path),
         "llm_model": "report-model",
+        "source_count": 10,
     }
     assert result["report"] is not None
     assert result["report"].title == "批量情报风险分析报告"
@@ -933,7 +950,7 @@ def test_report_qa_collapse_emits_section_for_zero_evidence_source(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """0-evidence intel 也要产 1 个 section（标记"未识别"），保证 N intels = N 明细。"""
+    """0-evidence intel 也要产 1 个 section（写明没有判出风险），保证 N intels = N 明细。"""
     raw_intels = [
         RawIntelInternal(
             id=f"intel-{index:03d}",
@@ -974,6 +991,8 @@ def test_report_qa_collapse_emits_section_for_zero_evidence_source(
         evidence_items: list[EvidenceItem],
         **kwargs: object,
     ) -> Report:
+        # 没有证据的两条也要算进总数
+        assert kwargs["source_count"] == 10
         evidence_ids = [item.id for item in evidence_items]
         return Report(
             id="report-zero-evidence",
@@ -1000,12 +1019,12 @@ def test_report_qa_collapse_emits_section_for_zero_evidence_source(
     # 1 LLM 综合 + 10 per-source 明细 sections（含 2 个 0-evidence 的）
     sections = result["report"].sections
     assert len(sections) == 11
-    # 最后 2 个明细 section 应是 0-evidence 的占位
+    # 最后 2 个明细 section 没有证据，要直说什么都没找到
     assert sections[-2].heading == "情报 intel-009 明细"
-    assert sections[-2].body == "该情报源未识别到风险实体或证据。"
+    assert sections[-2].body == rule_note([], [], [])
     assert sections[-2].evidence_ids == []
     assert sections[-1].heading == "情报 intel-010 明细"
-    assert sections[-1].body == "该情报源未识别到风险实体或证据。"
+    assert sections[-1].body == rule_note([], [], [])
     assert sections[-1].evidence_ids == []
 
 
@@ -1027,7 +1046,7 @@ def test_report_qa_collapse_threshold_warns_when_unusually_large(
     )
 
 
-def test_report_qa_collapse_fallback_preserves_title_and_masks_raw(
+def test_report_qa_collapse_rule_report_keeps_details_and_masks_raw(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("LLM_CACHE_DIR", raising=False)
@@ -1090,10 +1109,18 @@ def test_report_qa_collapse_fallback_preserves_title_and_masks_raw(
 
     report = result["report"]
     assert report is not None
-    assert report.title == "Day 5 试运行报告"
-    assert len(report.sections) == 1
+    # 1 段规则总述 + 每条材料 1 段明细
+    assert report.title == BATCH_REPORT_TITLE
+    assert [section.heading for section in report.sections] == [
+        "风险摘要",
+        *(f"情报 intel-{index:03d} 明细" for index in range(1, 11)),
+    ]
     assert report.evidence_ids == [f"evidence-{index:03d}" for index in range(1, 11)]
-    assert "共发现 10 个实体、10 个风险点。" in report.sections[0].body
+    assert report.sections[0].body.startswith(
+        "10 条材料都判出了风险。共判出 10 条中危，都是诈骗引流。"
+    )
+    assert "「原始手机号 **** 联系 wx_****003」" in report.sections[3].body
+    assert all(section.body.endswith(RULE_NOTE) for section in report.sections)
     assert report.quality_issues == []
     report_json = report.model_dump_json()
     assert "1381234" not in report_json
@@ -1484,7 +1511,7 @@ def test_cluster_link_node_uses_cluster_link_agent_and_writes_clusters(
 
     assert captured["entities"] == [account, group]
     assert captured["evidence_items"] == [evidence]
-    assert captured["kwargs"]["embedding_enabled"] is True
+    assert captured["kwargs"]["embedding_enabled"] is False
     assert captured["kwargs"]["embedding_allow_network"] is False
     assert Path(captured["kwargs"]["embedding_cache_dir"]).as_posix().endswith(
         "data/demo/embedding_cache"
@@ -1719,3 +1746,66 @@ def test_build_graph_compiles_and_invokes_minimal_state() -> None:
 
     assert len(result["agent_steps"]) == 4
     assert result["agent_steps"][-1].agent_name == AgentName.REPORT_QA
+
+
+@pytest.mark.parametrize("count", [1, 3, 10])
+def test_report_says_an_account_was_masked_however_many_messages(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, count: int
+) -> None:
+    """一条、几条、十条以上走三条不同的路，每条材料都要说明账号被脱敏了。"""
+    monkeypatch.setenv("LLM_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("LLM_ALLOW_NETWORK", "false")
+    raw_intels = [
+        RawIntelInternal(
+            content=f"第 {index} 批，加微信 abc12345",
+            source_type=SourceType.SIMULATED,
+            source_policy=SourcePolicy.NEEDS_REDACTION,
+        )
+        for index in range(count)
+    ]
+
+    bodies = [
+        section.body
+        for section in run_empty_pipeline(initial_graph_state("run", raw_intels))["report"].sections
+    ]
+
+    details = bodies[1:] if count == 10 else bodies
+    assert len(details) == count
+    for body in details:
+        assert "联系方式已整段脱敏" in body
+        assert "回原始材料核对联系方式" in body
+
+
+def test_detail_section_is_not_doubled_when_clean_and_raw_ids_match() -> None:
+    evidence = EvidenceItem(
+        id="evidence-001",
+        source_intel_id="intel-001",
+        quote_masked="老师带单，先加 wx_****abc 进群",
+        evidence_type=EvidenceType.SOURCE_QUOTE,
+        created_at="2026-05-20T10:00:00Z",
+    )
+    finding = RiskFinding(
+        id="risk-001",
+        risk_type=RiskType.FRAUD_TRAFFIC,
+        risk_level=RiskLevel.MEDIUM,
+        confidence=0.8,
+        evidence_ids=[evidence.id],
+    )
+    report = _expand_collapsed_report(
+        Report(title="批量研判", sections=[], evidence_ids=[], quality_issues=[]),
+        clean_intels=[
+            CleanIntel(
+                id="intel-001",
+                raw_intel_id="intel-001",
+                clean_text_masked=evidence.quote_masked,
+                redaction_status=RedactionStatus.NOT_REQUIRED,
+                pii_flags=[],
+            )
+        ],
+        entities=[],
+        risk_findings=[finding],
+        evidence_items=[evidence],
+    )
+
+    assert report.sections[0].evidence_ids == ["evidence-001"]
+    assert report.sections[0].body.count("判为诈骗引流") == 1

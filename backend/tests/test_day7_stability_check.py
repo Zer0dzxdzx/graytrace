@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from backend.agents import report_generate
+from backend.lexicon import candidates
 from scripts import day7_stability_check
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -91,26 +96,94 @@ def test_signature_ignores_volatile_ids_and_keeps_counts() -> None:
     }
 
 
-def test_count_stub_reports_detects_day5_title() -> None:
-    assert day7_stability_check.is_stub_report({"title": "Day 5 试运行报告"})
-    assert not day7_stability_check.is_stub_report(
-        {"title": "疑似诈骗引流风险分析报告"}
+def test_signature_ignores_the_message_id_in_detail_headings() -> None:
+    def signature(heading: str) -> dict[str, object]:
+        section = {"heading": heading, "body": "没有判出风险。", "evidenceIds": []}
+        return day7_stability_check.result_signature({"report": {"sections": [section]}})
+
+    assert signature("情报 a1 明细") == signature("情报 b2 明细")
+    assert signature("风险摘要 1") != signature("风险摘要 2")
+
+
+def _rule_body() -> str:
+    return report_generate.run([], [], []).sections[0].body
+
+
+def test_rule_report_is_told_apart_from_model_report() -> None:
+    rule_report = report_generate.run([], [], []).model_dump(by_alias=True)
+
+    assert report_generate.is_rule_report(rule_report)
+    assert not report_generate.is_rule_report(
+        {
+            "title": "疑似诈骗引流风险分析报告",
+            "sections": [{"heading": "风险摘要", "body": "发现风险。"}],
+        }
     )
 
 
-def test_count_stub_reports_detects_merged_day5_section_body() -> None:
-    report = {
-        "title": "批量情报风险分析报告",
-        "sections": [
-            {
-                "heading": "风险摘要",
-                "body": "共发现 1 个实体、1 个风险点。",
-                "evidenceIds": ["evidence-001"],
-            }
-        ],
-    }
+def test_merged_report_with_one_rule_section_counts_as_rule_report() -> None:
+    assert report_generate.is_rule_report(
+        {
+            "title": report_generate.BATCH_REPORT_TITLE,
+            "sections": [
+                {"heading": "风险摘要 1", "body": "发现风险。"},
+                {"heading": "风险摘要 2", "body": _rule_body()},
+            ],
+        }
+    )
 
-    assert day7_stability_check.is_stub_report(report)
+
+def test_rule_written_details_do_not_make_a_model_report_a_rule_report() -> None:
+    assert not report_generate.is_rule_report(
+        {
+            "title": "批量风险研判",
+            "sections": [
+                {"heading": "风险摘要", "body": "发现风险。"},
+                {"heading": "情报 intel-001 明细", "body": _rule_body()},
+            ],
+        }
+    )
+
+
+def test_stability_run_lists_samples_without_a_model_report(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.delenv("LLM_CACHE_DIR", raising=False)
+    monkeypatch.delenv("LLM_ALLOW_NETWORK", raising=False)
+    samples_path = tmp_path / "samples.json"
+    samples_path.write_text(
+        json.dumps([{"id": "sample-a", "content": "老师带单，先加 wx_****abc 进群"}]),
+        encoding="utf-8",
+    )
+
+    summary = day7_stability_check.stability_summary(
+        samples_path=samples_path, cache_dir=tmp_path, runs=1
+    )
+
+    assert summary["failures"] == []
+    assert summary["ruleReports"] == ["sample-a", "batch"]
+    assert summary["ruleReportCount"] == 2
+
+
+def test_script_keeps_sample_words_out_of_the_review_queue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_path = candidates.PENDING_PATH
+    used: list[Path] = []
+
+    def fake_summary(**kwargs: object) -> dict[str, object]:
+        used.append(candidates.PENDING_PATH)
+        # 有规则写的报告不算检查失败
+        return {"failures": [], "ruleReports": ["sample-a"], "stable": True, "batchStable": True}
+
+    monkeypatch.setattr(day7_stability_check, "load_dotenv", lambda *args: None)
+    monkeypatch.setattr(day7_stability_check, "stability_summary", fake_summary)
+    monkeypatch.setattr(sys, "argv", ["day7_stability_check.py"])
+
+    assert day7_stability_check.main() == 0
+    assert used != [real_path]
+    assert candidates.PENDING_PATH == real_path
 
 
 def test_llm_models_summary_reports_runtime_models() -> None:
