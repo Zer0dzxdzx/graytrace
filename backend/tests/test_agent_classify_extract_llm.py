@@ -193,7 +193,7 @@ def test_llm_fallback_does_not_create_risk_without_rule_finding(
     monkeypatch.setattr(classify_extract, "call_llm", fake_call_llm)
 
     entities, findings, _ = run(
-        [_clean("加微信 **** 看内部资料", pii_flags=["phone"])],
+        [_clean("加微信 **** 看会议资料", pii_flags=["phone"])],
         llm_enabled=True,
         llm_allow_network=True,
         llm_model="test-model",
@@ -205,6 +205,31 @@ def test_llm_fallback_does_not_create_risk_without_rule_finding(
         (EntityType.CONTACT, "****")
     ]
     assert findings == []
+
+
+def test_only_used_llm_answers_are_reported(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    replies = iter(["不是 JSON", LLMCacheMissError("没有存过")])
+
+    def fake_call_llm(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return {"result": {"text": reply}}
+
+    monkeypatch.setattr(classify_extract, "call_llm", fake_call_llm)
+    answered: list[str] = []
+    for _ in range(2):
+        run(
+            [_clean("加微信 **** 了解轻松兼职")],
+            llm_enabled=True,
+            llm_cache_dir=tmp_path,
+            on_llm_answer=answered.append,
+        )
+
+    assert answered == []
 
 
 def test_llm_cache_miss_falls_back_to_rule_result(
@@ -363,7 +388,7 @@ def test_llm_same_level_other_risk_does_not_override_rule_fraud_type(
     )
 
     _, findings, _ = run(
-        [_clean("体验群")],
+        [_clean("今晚八点老师带着做首单体验")],
         llm_enabled=True,
         llm_model="test-model",
         llm_cache_dir=tmp_path,
@@ -397,7 +422,7 @@ def test_llm_raises_the_level_but_the_rule_risk_type_stays(
     )
 
     _, findings, _ = run(
-        [_clean("体验群")],
+        [_clean("今晚八点老师带着做首单体验")],
         llm_enabled=True,
         llm_model="test-model",
         llm_cache_dir=tmp_path,
@@ -412,7 +437,7 @@ def test_llm_cannot_lower_confidence_or_change_type_of_a_low_finding(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    text = "打开 **** 领体验资料，再加 wx_****。"
+    text = "群里老师每天讲机会，你进来看看。"
     _, rule_findings, _ = run([_clean(text)])
     monkeypatch.setattr(
         classify_extract,
@@ -542,7 +567,7 @@ def test_llm_high_other_does_not_override_rule_specific_risk_type(
     )
 
     _, findings, _ = run(
-        [_clean("体验群")],
+        [_clean("今晚八点老师带着做首单体验")],
         llm_enabled=True,
         llm_model="test-model",
         llm_cache_dir=tmp_path,
@@ -576,7 +601,7 @@ def test_llm_low_confidence_cross_type_does_not_override_rule_medium(
     )
 
     _, findings, _ = run(
-        [_clean("体验群")],
+        [_clean("今晚八点老师带着做首单体验")],
         llm_enabled=True,
         llm_model="test-model",
         llm_cache_dir=tmp_path,
@@ -780,12 +805,14 @@ def test_llm_fallback_runs_multiple_intels_in_parallel_preserving_order(
         pii_flags=[],
     )
 
+    answered: list[str] = []
     entities, findings, _ = run(
         [intel_a, intel_b],
         llm_enabled=True,
         llm_allow_network=True,
         llm_model="test-model",
         llm_cache_dir=tmp_path,
+        on_llm_answer=answered.append,
     )
 
     # Both finding-intels each fire exactly one LLM call.
@@ -798,6 +825,7 @@ def test_llm_fallback_runs_multiple_intels_in_parallel_preserving_order(
         if entity.type == EntityType.SLANG and entity.value_masked in {"甲", "乙"}
     ]
     assert injected_slang == ["甲", "乙"]
+    assert sorted(answered) == ["clean-a", "clean-b"]
 
 
 def test_llm_entities_absent_from_the_message_are_dropped(
@@ -888,3 +916,67 @@ def test_llm_value_cut_from_a_longer_number_or_account_is_dropped(
         for entity in entities
         if entity.type in {EntityType.AMOUNT, EntityType.ACCOUNT}
     ] == ["wx_****abc", "1500 元", "2380 元", "7.5 元", "300"]
+
+
+def test_llm_never_sees_codes_and_its_masks_are_matched_by_kind(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """发给模型的是没有代号的文字；模型说有个链接 ****，要对到链接那一处，不是前面的账号。"""
+    prompts: list[str] = []
+
+    def fake_call_llm(prompt: str, model: str, **kwargs: Any) -> dict[str, Any]:
+        prompts.append(prompt)
+        found = [
+            {"type": "link", "valueMasked": "****", "confidence": 0.9},
+            {"type": "slang", "valueMasked": "星河代跑", "confidence": 0.9},
+        ]
+        return {"result": {"text": json.dumps({"entities": found})}}
+
+    monkeypatch.setattr(classify_extract, "call_llm", fake_call_llm)
+    entities, _findings, evidence = run(
+        [_clean("联系 ****mfmt 了解轻松兼职和星河代跑，打开 ****tvwx 注册")],
+        llm_enabled=True,
+        llm_model="test-model",
+        llm_cache_dir=tmp_path,
+    )
+
+    assert "联系 **** 了解轻松兼职和星河代跑，打开 **** 注册" in prompts[0]
+    values = {(item.type, item.value_masked) for item in entities}
+    assert (EntityType.LINK, "****tvwx") in values
+    assert (EntityType.CONTACT, "****mfmt") in values
+    assert (EntityType.LINK, "****mfmt") not in values
+    assert all("****mfmt" in item.quote_masked or "****tvwx" in item.quote_masked for item in evidence)
+    pending = candidates.PENDING_PATH.read_text(encoding="utf-8")
+    assert "星河代跑" in pending and "mfmt" not in pending
+
+
+def test_one_broken_message_does_not_stop_the_ones_asked_at_the_same_time(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(classify_extract, "call_llm", lambda *args, **kwargs: {"result": {"text": "{}"}})
+    real = classify_extract.judge
+
+    def judge(text: str, *args: Any) -> Any:
+        if "会出错" in text:
+            raise IndexError(text)
+        return real(text, *args)
+
+    monkeypatch.setattr(classify_extract, "judge", judge)
+    texts = ["高价收银行卡，一张五百", "这条会出错", "高价收四件套，当面结清"]
+    intels = [
+        _clean(text, raw_intel_id=f"raw-{n}").model_copy(update={"id": f"clean-{n}"})
+        for n, text in enumerate(texts)
+    ]
+    options: dict[str, Any] = {
+        "llm_enabled": True, "llm_allow_network": True, "llm_model": "m", "llm_cache_dir": tmp_path,
+    }  # fmt: skip
+    failed: list[str] = []
+
+    _, findings, evidence = run(intels, on_failure=failed.append, **options)
+
+    assert failed == ["clean-1"]
+    assert len(findings) == 2
+    assert list(dict.fromkeys(item.source_intel_id for item in evidence)) == ["clean-0", "clean-2"]
+    with pytest.raises(IndexError):
+        run(intels, **options)

@@ -14,6 +14,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from backend.core.amounts import split_price_lists
+from backend.core.pseudonym import CodedText
 from contracts.enums import EntityType, EvidenceType, RiskLevel, RiskType
 
 
@@ -341,7 +342,7 @@ def _split_tokens(text: str) -> tuple[str, list[str]]:
 
 def _value_found(token: str, source: str) -> bool:
     if BARE_MASK_RE.fullmatch(token):
-        return BARE_MASK_RE.search(source) is not None
+        return BARE_MASK_RE.search(CodedText(source).plain) is not None
     # 脱敏段有长有短，星号多少都算同一段；以星号开头或结尾的写法本来就不完整，那一侧不比
     token = SCHEME_RE.sub("", token)
     start = "" if token.startswith("*") else r"(?<![a-z0-9])"

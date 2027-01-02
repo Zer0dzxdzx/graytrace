@@ -135,6 +135,7 @@ export interface RiskFinding {
   riskLevel: RiskLevel;
   confidence: number;
   evidenceIds: string[];
+  quotesMasked?: string[];
 }
 
 export interface IntelCluster {
@@ -152,6 +153,7 @@ export interface AgentStep {
   inputSummary: string;
   outputSummary: string;
   durationMs: number;
+  llmAnswers?: number | null;
   createdAt: string;
 }
 

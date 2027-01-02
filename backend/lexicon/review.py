@@ -241,12 +241,13 @@ def _load_main_lexicon_strict() -> list[dict]:
 def _load_pending_strict() -> list[dict]:
     if not candidates.PENDING_PATH.exists():
         return []
-    return _load_json_list_strict(
+    pending = _load_json_list_strict(
         candidates.PENDING_PATH,
         missing_error="pending file is missing",
         corrupted_error="pending file is corrupted",
         type_error="pending file must be a JSON list",
     )
+    return candidates.without_quotes(pending)
 
 
 def _load_rejected_strict() -> list[dict]:

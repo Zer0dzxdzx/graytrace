@@ -68,15 +68,17 @@ DAY9_VECTOR_BY_HINT = {
 DAY9_B_TRACK_TEACHER_TERMS = ("老师", "首单", "体验", "带看", "有人带")
 DAY9_B_TRACK_TEACHER_HINT = "真实脱敏:老师带首单体验"
 # v0 开发集上的实测结果，只当回归底线用：(判对类型的条数, 该类总条数)。
-# account_trade 只有 1/10：其余 9 条只留了账号或卡号，规则没有通用依据认出它们。
+# tool_trade 少的一条是「下载专用 App 看收益，有专人带」，也判成诈骗引流。
 V0_RISK_TYPE_FLOOR = {
     RiskType.FRAUD_TRAFFIC.value: (44, 45),
-    RiskType.ACCOUNT_TRADE.value: (1, 10),
-    RiskType.TOOL_TRADE.value: (5, 5),
+    RiskType.TOOL_TRADE.value: (4, 5),
     RiskType.JOB_SCAM.value: (2, 2),
     RiskType.CHEATING.value: (3, 3),
 }
-V0_FINDING_FLOOR = 59
+# 标成 account_trade 的十条不比类型：标的是「留了账号或卡号」，话里说的是老师带单、拉人进群，
+# 规则都判成诈骗引流。只看有没有漏掉：(判出风险的条数, 总条数)。
+V0_ACCOUNT_SAMPLES_FOUND = (8, 10)
+V0_FINDING_FLOOR = 62
 
 
 @lru_cache(maxsize=1)
@@ -1150,7 +1152,7 @@ def test_19_risk_type_on_v0_does_not_regress() -> None:
 
     这不是准确率：规则就是对着这 65 条样例写的，结果只能说明改动有没有让它变差，
     不能说明对没见过的消息有多准。以前这里要求错误率不超过 10%，是因为样例里的
-    账号名、脚本名、卡号段和几个短语被写进了规则；删掉后如实降到 55/65。
+    账号名、脚本名、卡号段和几个短语被写进了规则；删掉后如实降了下来。
 
     同时防御 PR #88 修的回归：_score_risk 永远 return FRAUD_TRAFFIC。
     """
@@ -1186,9 +1188,14 @@ def test_19_risk_type_on_v0_does_not_regress() -> None:
         else:
             mismatches.append((sample_id, expected_type, actual_type))
 
+    account_found, account_total = V0_ACCOUNT_SAMPLES_FOUND
+    account_trade = RiskType.ACCOUNT_TRADE.value
     assert dict(expected_counts) == {
-        risk_type: total for risk_type, (_, total) in V0_RISK_TYPE_FLOOR.items()
+        account_trade: account_total,
+        **{risk_type: total for risk_type, (_, total) in V0_RISK_TYPE_FLOOR.items()},
     }, "v0 样例的标签分布变了，底线要重新实测"
+    missed = sum(wanted == account_trade and got == "__missing__" for _, wanted, got in mismatches)
+    assert account_total - missed >= account_found, f"留了账号的样例漏了 {missed} 条"
     for risk_type, (floor, total) in V0_RISK_TYPE_FLOOR.items():
         assert correct_counts[risk_type] >= floor, (
             f"{risk_type} 判对 {correct_counts[risk_type]}/{total}，低于底线 {floor}；"

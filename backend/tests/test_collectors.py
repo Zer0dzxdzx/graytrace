@@ -221,6 +221,21 @@ def test_telegram_export_collects_authorized_messages(tmp_path: Path) -> None:
     assert "授权导出" in items[0].collection.compliance_ref
 
 
+def test_telegram_export_keeps_the_address_hidden_under_the_words(tmp_path: Path) -> None:
+    export_path = tmp_path / "result.json"
+    text = [
+        "日结刷单，",
+        {"type": "text_link", "text": "点这里领取", "href": "https://evil-88.com/pay"},
+        {"type": "text_link", "text": "https://demo.example/a", "href": "https://demo.example/a"},
+    ]
+    export_path.write_text(json.dumps({"messages": [{"id": 1, "type": "message", "text": text}]}), encoding="utf-8")
+
+    [item] = TelegramExportCollector(export_path=export_path).collect(limit=5)
+
+    # 网址照样打码，但看得出这里有一个；字本身就是网址的不重复写
+    assert item.content.endswith("日结刷单，点这里领取（****）****")
+
+
 def test_forum_rss_collects_public_feed_items() -> None:
     client = _client(
         {

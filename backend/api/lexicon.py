@@ -56,7 +56,7 @@ def _bearer_token(request: Request) -> str | None:
 def _require_server_review_token(request: Request, expected_token: str) -> None:
     supplied_token = _bearer_token(request)
     if supplied_token is None or not secrets.compare_digest(supplied_token, expected_token):
-        raise HTTPException(status_code=403, detail="词库审核写操作缺少或无效审核令牌")
+        raise HTTPException(status_code=403, detail="审核口令没填，或者不对")
 
 
 @router.get(
@@ -110,22 +110,22 @@ def _require_local_review_client(request: Request) -> None:
 
     host = request.client.host if request.client else ""
     if host not in LOCAL_REVIEW_CLIENTS:
-        raise HTTPException(status_code=403, detail="词库审核写操作仅允许本机访问")
+        raise HTTPException(status_code=403, detail="没设审核口令时，只能在运行后端的电脑上审词")
     if request.headers.get(LOCAL_REVIEW_HEADER) != "1":
-        raise HTTPException(status_code=403, detail="词库审核写操作缺少本地审核标记")
+        raise HTTPException(status_code=403, detail="这个请求不是词库页面发来的")
     if any(header in request.headers for header in PROXY_HEADERS):
-        raise HTTPException(status_code=403, detail="词库审核写操作不允许通过代理发起")
+        raise HTTPException(status_code=403, detail="没设审核口令时，不能隔着代理审词")
 
     request_host = urlparse(f"//{request.headers.get('host', '')}").hostname
     if request_host not in LOCAL_REVIEW_CLIENTS:
-        raise HTTPException(status_code=403, detail="词库审核写操作仅允许本机 Host")
+        raise HTTPException(status_code=403, detail="没设审核口令时，要用 localhost 的地址打开页面才能审词")
 
     origin = request.headers.get("origin")
     if not origin:
-        raise HTTPException(status_code=403, detail="词库审核写操作缺少本地页面 Origin")
+        raise HTTPException(status_code=403, detail="这个请求不是从网页发来的")
     origin_host = urlparse(origin).hostname
     if origin_host not in LOCAL_REVIEW_CLIENTS:
-        raise HTTPException(status_code=403, detail="词库审核写操作仅允许本机页面发起")
+        raise HTTPException(status_code=403, detail="没设审核口令时，要用 localhost 的地址打开页面才能审词")
 
 
 @router.post(

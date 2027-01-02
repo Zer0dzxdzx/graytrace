@@ -14,7 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from backend.agents.report_grounding import ClaimKind, find_unsupported
 from backend.core.llm import call_llm
 from backend.core.amounts import split_price_lists
+from backend.core.pseudonym import CodedText, CodeKind, code_in, kind_of, same_number_keys
 from backend.core.safety import contains_unmasked_sensitive_value, mask_sensitive_text
+from backend.core.spelling import PlainText
 from contracts.enums import EntityType, QualityIssueType, RiskLevel, RiskType, Severity
 from contracts.models import (
     CleanIntel,
@@ -34,6 +36,10 @@ BATCH_REPORT_TITLE = "批量情报风险分析报告"
 # 规则写的正文都以这句收尾，读者据此分得清哪段不是大模型写的。不放进标题：
 # 前端按「风险摘要」这个标题把章节对应到材料，标题一改就对不上。
 RULE_NOTE = "（本段由规则写成，不是大模型写的）"
+# 这条材料没有结果时，说明里就写这句。不能写成「没有判出风险」，那是看过才能说的
+FAILED_NOTE = f"这条材料分析时出了错，没有结果，要人工看一遍。没有结果不等于没有风险。{RULE_NOTE}"
+# 有结果，只是说明没写出来
+UNWRITTEN_NOTE = f"写这段说明时出了错，没写出来。判断结果和证据都还在，可以照常看。{RULE_NOTE}"
 # 材料多时每条材料补的一章，标题是「情报 <id> 明细」，本来就由规则写
 DETAIL_HEADING_SUFFIX = " 明细"
 ABSOLUTE_CLAIM_RE = re.compile(r"(必定|绝对|确认是诈骗|一定是诈骗|百分百)")
@@ -286,11 +292,11 @@ _CLAUSE_MARK = r"(?:[，。；！？;!?\n]|(?<!\d),|,(?!\d))"
 _CLAUSE_SPLIT_RE = re.compile(rf"{_CLAUSE_MARK}+")
 _MAX_QUOTE_LENGTH = 40
 _ID_TOKEN_RE = re.compile(r"[A-Za-z0-9_@.-]*(?:\*{2,}|\d|_)[A-Za-z0-9_@.*-]*")
-# 这条和 _CUT_TAIL_RE 前面的 (?<!…) 让每段英文只从头试一次，几万个字母连写也不会越算越慢
+# 前面的 (?<!…) 让每段英文只从头试一次，几万个字母连写也不会越算越慢
 _MASK_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_@.-])[A-Za-z0-9_@.-]*\*{2,}[A-Za-z0-9_@.*-]*")
 _MASKED_ACCOUNT_RE = re.compile(r"[A-Za-z]+[_-]?\*{2,}\w*", re.ASCII)
-_CUT_HEAD_RE = re.compile(r"^[A-Za-z0-9_@.*/:-]+")
-_CUT_TAIL_RE = re.compile(r"(?<![A-Za-z0-9_@.*/:-])[A-Za-z0-9_@.*/:-]+$")
+# 账号、网址、英文词和数字，「1,980」算一个
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_@*]+(?:(?:[.:/-]+|(?<=\d),(?=\d))[A-Za-z0-9_@*]+)*")
 _CARD_RE = re.compile(r"\d{4}\*{2,}\d{4}")
 # 「进群」「群公告」「微信群」只说明有群，不是群名
 _UNNAMED_GROUP_RE = re.compile(
@@ -298,13 +304,42 @@ _UNNAMED_GROUP_RE = re.compile(
 )
 # 抽到的链接可能只是「这个链接」几个字，带掩码或以 / 开头的才是地址
 _LINK_ADDRESS_RE = re.compile(r"\*{2,}|^/\w")
-# 没抽到线索时列出缺哪几样；原文里看得见的那样不列，免得和引文对不上
+_AMOUNT_HINT = (
+    r"[\d一二两三四五六七八九十百千万]\s*(?:元|块|美元|刀|(?i:usdt))|[¥￥$]\s*\d|"
+    # 「一个月给 800」「押金 50」「先投五千」「充一百送一百」也是说了钱，只是没写单位
+    r"(?:[给交付充投转垫送赚返借价费金薪结入]|一[天单人次个条张趟月])\s*(?:\d{2,}|[一二两三四五六七八九几]+[十百千万])"
+)
+# 没抽到线索时列出缺哪几样；原文里看得见的那样不列，免得和引文对不上。
+# 金额的写法太多，没抽到不等于没写，所以不列
 _LEAD_HINTS = (
     ("账号", r"\*{2,}"),
     ("链接", r"链接|网址|域名|入口"),
     ("群", r"群"),
-    ("金额", r"[\d一二两三四五六七八九十百千万]\s*(?:元|块|美元|刀|(?i:usdt))|[¥￥$]\s*\d"),
 )
+# 整句只是在叫人，不能当依据
+_GREETING_RE = re.compile(
+    r"(?:各位|大家|尊敬的|亲爱的?|你好|您好|哈喽|嗨|在吗|"
+    r"(?:小|大|老)?(?:叔叔?|阿姨|哥哥?|姐姐?|弟弟?|妹妹?|兄弟|姐妹|宝宝|宝贝|宝子|宝妈|家人|家长|"
+    r"铁子|老铁|老板|朋友|同学|美女|帅哥|客户|用户)们?)+[呀啊哦~～\s]*"
+)
+# 没留下账号、群、金额这些线索时，按类型说先弄清什么
+_FIRST_QUESTIONS = {
+    RiskType.FRAUD_TRAFFIC: "弄清对方要把人带到哪里、用什么联系",
+    RiskType.TOOL_TRADE: "弄清工具在哪里卖、怎么付款",
+    RiskType.ACCOUNT_TRADE: "弄清号和卡交给谁、钱走哪个账户",
+    RiskType.JOB_SCAM: "弄清活在哪里派、钱先交给谁",
+    RiskType.CHEATING: "弄清刷的是哪个平台、谁在派单",
+    RiskType.OTHER: "弄清对方是谁、用什么联系",
+}
+_SECRET_RE = re.compile(r"验证码|校验码|动态码|密码|口令")
+_SECRET_QUESTION = "弄清要的是哪个账号的验证码或密码，有没有给出去"
+# 判定用到的话里在要钱：「先付一笔手续费」「钱转到」「扫码缴」「打我个人账户」
+_PAY_RE = re.compile(
+    r"先.{0,4}[交付转垫款投放]|缴|转(?:[到给我账]|钱)|[交付垫汇打].{0,6}(?:[费金款税]|账户|卡上)|"
+    r"只[收付]|定金|押金|保证金"
+)
+_PAY_QUESTION = "弄清钱要转给谁、用什么联系"
+_AMOUNT_CHECK = "核实这笔钱对应哪笔交易"
 # 脱敏标记里哪几种算联系方式，写法见 backend/core/safety.py
 _CONTACT_FLAGS = {"account", "phone", "email"}
 _ID_FLAGS = {"bank_card": "银行卡号", "id_card": "身份证号"}
@@ -335,23 +370,34 @@ def _grounded(entity: Entity, quotes: dict[str, str]) -> bool:
     )
 
 
-def _clauses(quote: str, whole_tokens: set[str]) -> list[str]:
-    """按标点拆成分句。证据是从原文截出来的一段，两头截断的账号或英文词不要。"""
-    head, tail = _CUT_HEAD_RE.search(quote), _CUT_TAIL_RE.search(quote)
-    if tail and tail.group(0) not in whole_tokens:
-        quote = quote[: tail.start()]
-    if head and head.group(0) not in whole_tokens:
-        quote = quote[head.end() :]
-    return [clause.strip() for clause in _CLAUSE_SPLIT_RE.split(quote) if clause.strip()]
+def _clauses(quote: str, clean_text: str) -> list[str]:
+    """按标点拆成分句，光是叫人的那种不要。
+
+    证据是从 clean_text 截出来的一段，两头截断的账号、数字或英文词也不要。
+    在 clean_text 里找不到，就当它没被截断。
+    """
+    if quote not in clean_text:
+        clean_text = quote
+    start = clean_text.index(quote)
+    end = start + len(quote)
+    for token in _TOKEN_RE.finditer(clean_text):
+        if token.start() < start < token.end():
+            start = token.end()
+        if token.start() < end < token.end():
+            end = token.start()
+    clauses = (clause.strip() for clause in _CLAUSE_SPLIT_RE.split(clean_text[start:end]))
+    return [clause for clause in clauses if clause and not _GREETING_RE.fullmatch(clause)]
 
 
 def _related_quotes(
     finding: RiskFinding,
     entities: list[Entity],
     quotes: dict[str, str],
+    clean_text: str,
 ) -> list[str]:
     """和这条结论有关的原文分句，最多两句。先取话术、金额、工具，不够再用账号和链接补。
 
+    结论带着 quotes_masked（判定用到的那几个字）时，只引有这些字的分句。
     定级看的是整条材料，单凭这两句不一定得出同样的结论，所以报告里只说「相关」。
     """
     cited = set(finding.evidence_ids)
@@ -364,9 +410,27 @@ def _related_quotes(
         ),
     )
     values = [_safe_text(entity.value_masked) for entity in related]
-    # 「微信 ****」「微信：****」贴着证据末尾时，末尾那段是 ****
-    whole_tokens = {match.group(0) for value in values if (match := _CUT_TAIL_RE.search(value))}
-    clauses = [clause for quote in quotes.values() for clause in _clauses(quote, whole_tokens)]
+    # 「vip16加我微信」换行再写号，截到微信为止就像一个没打码的号，案件存不进去，不引
+    clauses = [
+        clause
+        for quote in quotes.values()
+        for clause in _clauses(quote, clean_text)
+        if not contains_unmasked_sensitive_value(clause)
+    ]
+    decisive = [
+        words
+        for words in map(_safe_text, finding.quotes_masked)
+        if not _GREETING_RE.fullmatch(words) or any(words in clause for clause in clauses)
+    ]
+    if decisive:
+        clauses = [clause for clause in clauses if any(words in clause for words in decisive)]
+        # 依据多的分句先引，一样多就先引说到钱的
+        weight = {clause: _weight(clause, decisive) for clause in clauses}
+        decisive.sort(
+            key=lambda words: max((weight[item] for item in clauses if words in item), default=(0, False)),
+            reverse=True,
+        )
+        values = [value for value in values if any(value in clause for clause in clauses)] + decisive
     picked: list[str] = []
     for value in values:
         # 同一分句可能在不同证据里被切短，先看最长的一份；太长就只引这个词
@@ -381,12 +445,17 @@ def _related_quotes(
             break
     if not picked and clauses:
         short = [clause for clause in clauses if len(clause) <= _MAX_QUOTE_LENGTH]
-        picked = [max(short, key=len)] if short else [clauses[0][:_MAX_QUOTE_LENGTH]]
+        longest = CodedText(clauses[0]).slice(0, _MAX_QUOTE_LENGTH)
+        picked = [max(short, key=len)] if short else [longest]
     return picked
 
 
+def _weight(clause: str, words: Sequence[str]) -> tuple[int, bool]:
+    return sum(word in clause for word in words), bool(re.search(_AMOUNT_HINT, clause))
+
+
 def _next_clause(clause: str, quotes: Sequence[str]) -> str | None:
-    """紧挨着的下一句或上一句。两头都有标点才用，否则可能是被截断的半句。"""
+    """紧挨着的下一句或上一句，光是叫人的不算。两头都有标点才用，否则可能是被截断的半句。"""
     mark, text = _CLAUSE_MARK, rf"((?:(?!{_CLAUSE_MARK}).){{2,{_MAX_QUOTE_LENGTH}}})"
     for pattern in (
         # 次数要封顶，不然遇到几万个换行会越算越慢
@@ -395,8 +464,8 @@ def _next_clause(clause: str, quotes: Sequence[str]) -> str | None:
     ):
         for quote in quotes:
             match = re.search(pattern, quote)
-            if match:
-                return match.group(1).strip()
+            if match and not _GREETING_RE.fullmatch(beside := match.group(1).strip()):
+                return beside
     return None
 
 
@@ -408,6 +477,24 @@ def _join(items: Sequence[str], lead: str = "") -> str:
     return f"{lead}{'、'.join([spaced[0], *items[1:-1]])}{' 和' if items[-2][-1].isascii() else '和'}{spaced[-1]}"
 
 
+def _unique_ids(tokens: Sequence[str]) -> list[str]:
+    """同一个号的写法可能不同，wx_****kfmt 和 ****kfmt 只留前一个。"""
+    keys = same_number_keys(tokens)
+    first: dict[str, str] = {}
+    for token in tokens:
+        first.setdefault(keys[token], token)
+    return list(first.values())
+
+
+def _has_kind(token: str, kind: CodeKind) -> bool:
+    code = code_in(token)
+    return code is not None and kind_of(code) == kind
+
+
+def _is_card(token: str) -> bool:
+    return _CARD_RE.fullmatch(token) is not None or _has_kind(token, CodeKind.CARD)
+
+
 def _id_tokens(entities: list[Entity], *types: EntityType) -> list[str]:
     """账号、联系方式、链接里能认的那一段，例如「微信 wx_****k27」只留 wx_****k27。"""
     tokens = []
@@ -416,7 +503,7 @@ def _id_tokens(entities: list[Entity], *types: EntityType) -> list[str]:
             match = _ID_TOKEN_RE.search(_safe_text(entity.value_masked).split("://")[-1])
             if match:
                 tokens.append(match.group(0))
-    return _unique(tokens)
+    return _unique_ids(tokens)
 
 
 def _leads(
@@ -437,21 +524,19 @@ def _leads(
     ]
     # 整段脱敏的可能离每份证据都远，到全文里找。只用来说明有东西被脱敏，不引出来
     masks += [token for token in _MASK_TOKEN_RE.findall(clean_text) if token.endswith("*")]
-    contacts = _unique(
+    contacts = _unique_ids(
         _id_tokens(entities, EntityType.ACCOUNT, EntityType.CONTACT)
-        + [
-            mask
-            for mask in masks
-            if _CARD_RE.fullmatch(mask) or _MASKED_ACCOUNT_RE.fullmatch(mask)
-        ]
+        + [mask for mask in masks if _is_card(mask) or _MASKED_ACCOUNT_RE.fullmatch(mask)]
     )
-    cards = [token for token in contacts if _CARD_RE.fullmatch(token)]
-    # wx_**** 这样尾部全没了的认不出是谁，没法拿去别处查，和整段脱敏一样处理
-    hidden_contact = bool(pii_flags & _CONTACT_FLAGS) or any(
-        token.endswith("*") for token in contacts
-    )
+    cards = [token for token in contacts if _is_card(token)]
     accounts = [token for token in contacts if token not in cards and not token.endswith("*")]
     bare_mask = any(not mask.strip("*") for mask in masks)
+    # 有代号就能拿去和别的材料对，不算整段脱敏。
+    # wx_**** 这样尾部全没了的认不出是谁，没法拿去别处查，和整段脱敏一样处理
+    coded = any(code_in(text) for text in (clean_text, *quotes))
+    hidden_contact = (
+        bool(pii_flags & _CONTACT_FLAGS) and (bare_mask or not coded)
+    ) or any(token.endswith("*") for token in contacts)
     links = [
         _safe_text(entity.value_masked) for entity in entities if entity.type == EntityType.LINK
     ]
@@ -463,11 +548,12 @@ def _leads(
             if entity.type == EntityType.GROUP
         ]
     )
-    hidden_group = "group" in pii_flags or any(group.endswith("*") for group in groups)
+    masked_groups = [group for group in groups if group.endswith("*") or code_in(group)]
+    hidden_group = "group" in pii_flags or bool(masked_groups)
     named_groups = [
         group
         for group in groups
-        if not (group.endswith("*") or _UNNAMED_GROUP_RE.fullmatch(group))
+        if not (group in masked_groups or _UNNAMED_GROUP_RE.fullmatch(group))
     ]
     amounts = _unique(
         [
@@ -494,16 +580,23 @@ def _leads(
     if cards:
         found.append(_join(cards, "提到的卡号是"))
         checks.append("核实卡号的持有人")
+    noun = "账号"
+    if all(_has_kind(token, CodeKind.CONTACT) for token in accounts):
+        noun = "联系方式"  # 只留了电话或邮箱
     if len(accounts) == 1:
-        found.append(_join(accounts, "留下的账号是"))
-        checks.append("查这个账号在其他材料里有没有出现过")
+        found.append(_join(accounts, f"留下的{noun}是"))
+        checks.append(f"查这个{noun}在其他材料里有没有出现过")
     elif accounts:
-        found.append(_join(accounts, "留下的账号有"))
-        checks.append("查这几个账号是不是同一个人在用")
+        found.append(_join(accounts, f"留下的{noun}有"))
+        checks.append(f"查这几个{noun}是不是同一个人在用")
     if hidden_contact:
         found.append(f"{'另有' if accounts else ''}联系方式已整段脱敏")
         checks.append("回原始材料核对联系方式")
-    hidden_ids = "和".join(name for flag, name in _ID_FLAGS.items() if flag in pii_flags)
+    hidden_ids = "和".join(
+        name
+        for flag, name in _ID_FLAGS.items()
+        if flag in pii_flags and not (flag == "bank_card" and cards)
+    )
     if hidden_ids:
         found.append(f"{hidden_ids}已整段脱敏")
         checks.append(f"{'' if hidden_contact else '回原始材料'}核对{hidden_ids}")
@@ -532,7 +625,7 @@ def _leads(
         checks.append("弄清进的是哪个群")
     if amounts:
         found.append(_join(amounts, "提到的金额是"))
-        checks.append("核实这笔钱对应哪笔交易")
+        checks.append(_AMOUNT_CHECK)
     if tools:
         found.append(_join(tools, "提到的工具是"))
         checks.append("弄清这个工具从哪里来")
@@ -542,9 +635,9 @@ def _leads(
 def _nothing_found(quotes: Sequence[str]) -> str:
     if not quotes:
         return "没有提取到任何线索"
-    text = "".join(quotes)
-    names = [name for name, hint in _LEAD_HINTS if not re.search(hint, text)]
-    return f"没有提取到{'、'.join(names[:-1])}或{names[-1]}" if len(names) > 1 else "没有提取到具体线索"
+    text = PlainText("".join(quotes)).text  # 「进裙」也是说到了群
+    *names, last = [name for name, hint in _LEAD_HINTS if not re.search(hint, text)] or ["具体线索"]
+    return f"没有提取到{'、'.join(names)}或{last}" if names else f"没有提取到{last}"
 
 
 def rule_note(
@@ -577,7 +670,7 @@ def rule_note(
             f"{'另' if sentences else ''}判为{RISK_TYPE_LABELS[finding.risk_type]}，"
             f"{RISK_LEVEL_LABELS[finding.risk_level]}"
         )
-        related = _related_quotes(finding, entities, quotes)
+        related = _related_quotes(finding, entities, quotes, clean_text)
         if len(related) == 1 and (beside := _next_clause(related[0], texts)):
             # 只有一句时补上挨着的一句，读者才看得出上下文
             related.append(beside)
@@ -591,7 +684,14 @@ def rule_note(
         if related:
             sentence += f"，相关原文有{_join([f'「{clause}」' for clause in related])}"
         sentences.append(sentence)
-    steps = f"先{'，再'.join(checks[:2]) if checks else '找到这条材料的上下文再往下查'}"
+    asked = "，".join(quote for finding in risk_findings for quote in finding.quotes_masked)
+    if _SECRET_RE.search(asked):
+        checks.insert(0, _SECRET_QUESTION)
+    elif set(checks) <= {_AMOUNT_CHECK}:
+        # 光知道钱数查不下去，按这条在做什么来问
+        kind = risk_findings[0].risk_type
+        checks = [_PAY_QUESTION if _PAY_RE.search(asked) else _FIRST_QUESTIONS[kind]]
+    steps = f"先{'，再'.join(checks[:2])}"
     if found:
         sentences.extend(["，".join(found), steps])
     else:
@@ -616,12 +716,17 @@ def _batch_note(
     risk_findings: list[RiskFinding],
     evidence_items: list[EvidenceItem],
     source_count: int,
+    clean_intels: Sequence[CleanIntel],
 ) -> str:
     """多条材料的规则总述：几条判出了风险、各等级有多少、先看哪几条、哪些账号反复出现。"""
     if not risk_findings:
         return f"{source_count} 条材料都没有判出风险。{_RULES_MAY_MISS}{RULE_NOTE}"
     quotes = {item.id: _safe_text(item.quote_masked) for item in evidence_items}
     sources = {item.id: item.source_intel_id for item in evidence_items}
+    # 证据的来源可能记成清洗后的 id，也可能记成原始 id
+    texts = {
+        source: item.clean_text_masked for item in clean_intels for source in (item.id, item.raw_intel_id)
+    }
     entities = _as_written(entities, quotes)
 
     judged = _judged_count(risk_findings, sources)
@@ -648,8 +753,11 @@ def _batch_note(
     ):
         own = {sources[item] for item in finding.evidence_ids if item in sources}
         own_quotes = {item: quote for item, quote in quotes.items() if sources[item] in own}
+        clean_text = _safe_text(next((texts[item] for item in own if item in texts), ""))
         related = [
-            item for item in _related_quotes(finding, entities, own_quotes) if item not in used
+            item
+            for item in _related_quotes(finding, entities, own_quotes, clean_text)
+            if item not in used
         ]
         if related:
             used.append(related[0])
@@ -665,7 +773,11 @@ def _batch_note(
     repeated = _repeated_accounts(entities, sources)
     if repeated:
         seen = "，".join(f"{token} 在 {count} 条材料里出现" for token, count in repeated[:2])
-        sentences.append(f"{seen}，脱敏后写法相同，先查是不是同一个账号")
+        sentences.append(
+            f"{seen}，代号相同就是同一个号，先从这里查起"
+            if all(code_in(token) for token, _ in repeated[:2])
+            else f"{seen}，脱敏后写法相同，先查是不是同一个账号"
+        )
     return f"{'。'.join(sentences)}。{RULE_NOTE}"
 
 
@@ -673,15 +785,19 @@ def _repeated_accounts(
     entities: list[Entity],
     sources: dict[str, str],
 ) -> list[tuple[str, int]]:
+    names: dict[str, str] = {}
     seen: dict[str, set[str]] = {}
+    keys = same_number_keys([entity.value_masked for entity in entities])
     for entity in entities:
         for token in _id_tokens([entity], EntityType.ACCOUNT, EntityType.CONTACT):
             # 尾部全被脱敏的 wx_**** 认不出是谁，不能算同一个
             if not token.endswith("*"):
-                seen.setdefault(token, set()).update(
+                key = keys[entity.value_masked] if code_in(token) else token
+                names.setdefault(key, token)
+                seen.setdefault(key, set()).update(
                     sources[item] for item in entity.evidence_ids if item in sources
                 )
-    counts = [(token, len(ids)) for token, ids in seen.items() if len(ids) > 1]
+    counts = [(names[key], len(ids)) for key, ids in seen.items() if len(ids) > 1]
     return sorted(counts, key=lambda item: -item[1])
 
 
@@ -695,7 +811,7 @@ def _rule_report(
     risk_findings: list[RiskFinding],
     evidence_items: list[EvidenceItem],
     source_count: int,
-    clean_intel: CleanIntel | None,
+    clean_intels: Sequence[CleanIntel],
 ) -> Report:
     """大模型没有给出可用结果时用的报告，只由结论、实体和证据拼成。"""
     evidence_ids = [item.id for item in evidence_items]
@@ -704,9 +820,9 @@ def _rule_report(
         sections=[
             ReportSection(
                 heading="风险摘要",
-                body=_batch_note(entities, risk_findings, evidence_items, source_count)
+                body=_batch_note(entities, risk_findings, evidence_items, source_count, clean_intels)
                 if source_count > 1
-                else rule_note(entities, risk_findings, evidence_items, clean_intel),
+                else rule_note(entities, risk_findings, evidence_items, next(iter(clean_intels), None)),
                 evidence_ids=evidence_ids,
             )
         ],
@@ -971,14 +1087,10 @@ def run(
     llm_cache_dir: str | Path | None = None,
     llm_client: Any | None = None,
     llm_params: dict[str, Any] | None = None,
-    source_count: int | None = None,
-    clean_intel: CleanIntel | None = None,
+    clean_intels: Sequence[CleanIntel] = (),
 ) -> Report:
-    """source_count 是材料总数。没抽到证据的材料不在 evidence_items 里，只有调用方数得清。
-
-    clean_intel 只有一条材料时才给，规则报告用它看全文。
-    """
-    source_count = source_count or _source_count(evidence_items)
+    """clean_intels 是这份报告要写的每一条材料，没抽到证据的也算。规则报告用它看全文、数条数。"""
+    source_count = len(clean_intels) or _source_count(evidence_items)
 
     def rule_report() -> Report:
         report = _rule_report(
@@ -986,7 +1098,7 @@ def run(
             risk_findings=risk_findings,
             evidence_items=evidence_items,
             source_count=source_count,
-            clean_intel=clean_intel,
+            clean_intels=clean_intels,
         )
         # 一条证据都没有时，正文只说「没有判出风险」，没有结论可供追溯，不必报「无证据」
         return check(report) if evidence_items else report

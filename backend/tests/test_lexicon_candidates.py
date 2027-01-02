@@ -11,7 +11,7 @@ from contracts.models import CleanIntel
 
 @pytest.fixture
 def lexicon_paths(tmp_path, monkeypatch):
-    """重定向 lexicon 模块的 3 个路径到 tmp_path。"""
+    """重定向 lexicon 模块的 3 个路径到 tmp_path，大家共用一份案件。"""
     pending = tmp_path / "_pending.json"
     version = tmp_path / "_version.json"
     main = tmp_path / "jargon_v0.json"
@@ -20,6 +20,7 @@ def lexicon_paths(tmp_path, monkeypatch):
         {"word": "纯C源", "aliases": ["C源", "纯c源"]},
         {"word": "进群", "aliases": ["拉群", "入群"]},
     ], ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("P2I_SHARED_CASES", "1")
     monkeypatch.setattr(candidates, "PENDING_PATH", pending)
     monkeypatch.setattr(candidates, "VERSION_PATH", version)
     monkeypatch.setattr(candidates, "MAIN_LEXICON_PATH", main)
@@ -249,3 +250,53 @@ def test_reviewing_and_registering_at_the_same_time_lose_nothing(lexicon_paths):
             job.result()
 
     assert sorted(item["slang"] for item in candidates.list_pending()) == sorted(new)
+
+
+SENTENCE = "老师姓王，专人带你做单，晚上八点见"
+
+
+@pytest.fixture
+def separate_visitors(lexicon_paths, monkeypatch):
+    """案件按访客分开，默认就是这样。"""
+    monkeypatch.delenv("P2I_SHARED_CASES")
+    return lexicon_paths
+
+
+def test_separate_visitors_leave_only_the_word_the_count_and_the_dates(separate_visitors):
+    candidates.register_candidate("专人带", SENTENCE, "intel-001")
+    candidates.register_candidate("专人带", SENTENCE, "intel-002")
+
+    [item] = json.loads(separate_visitors["pending"].read_text(encoding="utf-8"))
+    dates = (item.pop("first_seen"), item.pop("last_seen"))
+    assert all(dates)
+    assert item == {"slang": "专人带", "frequency": 2, "source_intels": [], "contexts": []}
+
+
+def test_sentence_kept_while_cases_were_shared_is_hidden_and_then_dropped(
+    separate_visitors, monkeypatch
+):
+    monkeypatch.setenv("P2I_SHARED_CASES", "1")
+    candidates.register_candidate("专人带", SENTENCE, "intel-001")
+    assert candidates.list_pending()[0]["contexts"] == [SENTENCE]
+
+    monkeypatch.setenv("P2I_SHARED_CASES", "0")
+    assert candidates.list_pending()[0]["contexts"] == []
+
+    candidates.register_candidate("接码", "...接码平台...", "intel-002")
+    assert SENTENCE not in separate_visitors["pending"].read_text(encoding="utf-8")
+
+
+def test_rejecting_a_word_does_not_keep_its_sentence_either(separate_visitors, monkeypatch):
+    monkeypatch.setenv("P2I_SHARED_CASES", "1")
+    candidates.register_candidate("专人带", SENTENCE, "intel-001")
+    monkeypatch.setenv("P2I_SHARED_CASES", "0")
+
+    review.reject_candidate("专人带")
+
+    assert SENTENCE not in candidates.rejected_path().read_text(encoding="utf-8")
+
+
+def test_whole_sentence_is_not_taken_for_a_word(lexicon_paths):
+    candidates.register_candidate(SENTENCE, SENTENCE, "intel-001")
+
+    assert candidates.list_pending() == []

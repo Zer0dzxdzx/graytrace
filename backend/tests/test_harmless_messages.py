@@ -120,6 +120,4 @@ def test_phrase_glued_to_the_text_hides_only_the_known_samples() -> None:
         if _finding(text) is None
     }
 
-    assert hidden <= {
-        "intel-008", "intel-027", "intel-047", "intel-048", "intel-050", "intel-071"
-    }
+    assert hidden <= {"intel-071"}

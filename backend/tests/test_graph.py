@@ -143,7 +143,7 @@ def test_compliance_clean_step_reports_dedup_and_redaction_metrics() -> None:
     step = result["agent_steps"][0]
     assert step.agent_name == AgentName.COMPLIANCE_CLEAN
     assert step.output_summary == (
-        "cleanIntels=2, exactDuplicates=1, nearDuplicates=1, piiFlags=2"
+        "cleanIntels=3, exactDuplicates=0, nearDuplicates=2, piiFlags=2"
     )
 
 
@@ -226,6 +226,8 @@ def test_classify_extract_node_passes_llm_cache_options(
         **kwargs: object,
     ) -> tuple[list[Entity], list[RiskFinding], list[EvidenceItem]]:
         captured["clean_intels"] = clean_intels
+        kwargs.pop("on_llm_answer")("intel-001")  # type: ignore[operator]
+        del kwargs["on_failure"]
         captured["kwargs"] = kwargs
         return [], [], []
 
@@ -237,6 +239,7 @@ def test_classify_extract_node_passes_llm_cache_options(
     result = run_empty_pipeline(initial_graph_state("run-001", [raw_intel]))
 
     assert captured["clean_intels"] == result["clean_intels"]
+    assert [step.llm_answers for step in result["agent_steps"]] == [None, 1, None, None]
     assert captured["kwargs"] == {
         "llm_enabled": True,
         "llm_allow_network": False,
@@ -264,6 +267,7 @@ def test_classify_extract_node_uses_env_cache_dir(
         clean_intels: object,
         **kwargs: object,
     ) -> tuple[list[Entity], list[RiskFinding], list[EvidenceItem]]:
+        del kwargs["on_llm_answer"], kwargs["on_failure"]
         captured["kwargs"] = kwargs
         return [], [], []
 
@@ -420,14 +424,15 @@ def test_report_qa_node_passes_llm_cache_options(
     assert captured["risk_findings"] == result["risk_findings"]
     assert captured["evidence_items"] == result["evidence_items"]
     assert captured["kwargs"] == {
-        "clean_intel": result["clean_intels"][0],
+        "clean_intels": result["clean_intels"],
         "llm_enabled": True,
         "llm_allow_network": False,
         "llm_cache_dir": str(tmp_path),
         "llm_model": "report-model",
     }
     assert result["report"] == report
-    assert result["agent_steps"][-1].output_summary == "report=report-001"
+    # 报告编号是随机的，偶尔像一串手机号，写进步骤说明会让案件存不了
+    assert result["agent_steps"][-1].output_summary == f"sections={len(report.sections)}, failed=0"
 
 
 def test_report_qa_node_respects_llm_allow_network_env(
@@ -624,7 +629,7 @@ def test_report_qa_node_splits_batch_by_source_intel(
     assert [item.id for item in captured_calls[1]["risk_findings"]] == ["risk-002"]
     assert all(
         call["kwargs"] == {
-            "clean_intel": clean_intel,
+            "clean_intels": [clean_intel],
             "llm_enabled": True,
             "llm_allow_network": False,
             "llm_cache_dir": str(tmp_path),
@@ -847,7 +852,7 @@ def test_report_qa_collapse_at_threshold_makes_single_llm_call(
         "llm_allow_network": False,
         "llm_cache_dir": str(tmp_path),
         "llm_model": "report-model",
-        "source_count": 10,
+        "clean_intels": result["clean_intels"],
     }
     assert result["report"] is not None
     assert result["report"].title == "批量情报风险分析报告"
@@ -992,7 +997,7 @@ def test_report_qa_collapse_emits_section_for_zero_evidence_source(
         **kwargs: object,
     ) -> Report:
         # 没有证据的两条也要算进总数
-        assert kwargs["source_count"] == 10
+        assert len(kwargs["clean_intels"]) == 10
         evidence_ids = [item.id for item in evidence_items]
         return Report(
             id="report-zero-evidence",

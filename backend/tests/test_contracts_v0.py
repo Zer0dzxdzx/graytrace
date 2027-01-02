@@ -9,6 +9,8 @@ from pydantic import ValidationError
 
 from contracts import CONTRACT_VERSION
 from contracts.enums import (
+    AgentName,
+    AgentStatus,
     QualityIssueType,
     RedactionStatus,
     RiskType,
@@ -18,6 +20,7 @@ from contracts.enums import (
 )
 from contracts.errors import ErrResponse, OkResponse
 from contracts.models import (
+    AgentStep,
     CleanIntel,
     PageData,
     QualityIssue,
@@ -123,6 +126,23 @@ def test_generated_types_export_quality_issue_section_metadata() -> None:
 
     assert "sectionId?: string | null;" in types
     assert "evidenceId?: string | null;" in types
+
+
+def test_agent_step_says_how_many_answers_came_from_the_model() -> None:
+    step = AgentStep(
+        agent_name=AgentName.CLASSIFY_EXTRACT,
+        status=AgentStatus.SUCCESS,
+        input_summary="",
+        output_summary="",
+        duration_ms=1,
+    )
+    types = importlib.resources.files("contracts").joinpath(
+        "generated/types.ts"
+    ).read_text(encoding="utf-8")
+
+    # 以前存的案件没有这一项
+    assert step.llm_answers is None
+    assert "llmAnswers?: number | null;" in types
 
 
 def test_raw_intel_import_request_does_not_accept_source_policy() -> None:

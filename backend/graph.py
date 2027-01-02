@@ -5,8 +5,10 @@ import logging
 import os
 import time
 from collections import defaultdict
+from collections.abc import Callable, Collection
+from functools import partial
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, TypedDict, TypeVar
 
 from langgraph.graph import END, START, StateGraph
 
@@ -14,9 +16,13 @@ from backend.agents import cluster_link, compliance_clean
 from backend.agents.report_generate import (
     BATCH_REPORT_TITLE,
     DETAIL_HEADING_SUFFIX,
+    FAILED_NOTE,
     FALLBACK_REPORT_TITLE,
+    UNWRITTEN_NOTE,
     rule_note,
 )
+from backend.core.failures import where_it_broke
+from backend.core.safety import mask_sensitive_text
 from contracts.enums import AgentName, AgentStatus
 from contracts.models import (
     AgentStep,
@@ -40,10 +46,13 @@ class PipelineState(TypedDict, total=False):
     raw_intel_ids: list[str]
     raw_intels: list[RawIntelInternal]
     clean_intels: list[CleanIntel]
+    material_numbers: list[int | None]
     evidence_items: list[EvidenceItem]
     entities: list[Entity]
     relations: list[Relation]
     risk_findings: list[RiskFinding]
+    # 分析时出了错、没有结果的材料，写的是清洗后的 id
+    failed_intel_ids: list[str]
     clusters: list[IntelCluster]
     report: Report | None
     quality_issues: list[QualityIssue]
@@ -58,6 +67,7 @@ PIPELINE_ORDER = (
     AgentName.REPORT_QA,
 )
 LOGGER = logging.getLogger(__name__)
+_Text = TypeVar("_Text", str, Report)
 
 # Collapse per-source LLM report calls into one when batch size hits this
 # threshold. Default 10 keeps ≤9 batches sectioned per source (existing
@@ -128,14 +138,17 @@ def _append_step(
     agent_name: AgentName,
     started_at: float,
     output_summary: str = "state passed through without analysis output",
+    llm_answers: int | None = None,
+    status: AgentStatus = AgentStatus.SUCCESS,
 ) -> PipelineState:
     duration_ms = int((time.perf_counter() - started_at) * 1000)
     step = AgentStep(
         agent_name=agent_name,
-        status=AgentStatus.SUCCESS,
+        status=status,
         input_summary=_summarize_state(state),
         output_summary=output_summary,
         duration_ms=max(duration_ms, 0),
+        llm_answers=llm_answers,
     )
     next_state: PipelineState = dict(state)
     next_state["agent_steps"] = [*state.get("agent_steps", []), step]
@@ -153,6 +166,7 @@ def _compliance_clean_node(state: Any) -> dict[str, Any]:
     clean_intels, stats = compliance_clean.run_with_stats(raw_intels)
     next_state: PipelineState = dict(state)
     next_state["clean_intels"] = clean_intels
+    next_state["material_numbers"] = stats.material_numbers
     return _append_step(
         next_state,
         AgentName.COMPLIANCE_CLEAN,
@@ -167,18 +181,23 @@ def _classify_extract_node(state: Any) -> dict[str, Any]:
     # without importing the concrete implementation at backend.graph import time.
     classify_extract = importlib.import_module("backend.agents.classify_extract")
     clean_intels = list(state.get("clean_intels", []))
+    llm_answered: list[str] = []
+    failed: list[str] = []
     entities, risk_findings, evidence_items = classify_extract.run(
         clean_intels,
         llm_enabled=True,
         llm_allow_network=_llm_allow_network_from_env(),
         llm_cache_dir=_llm_cache_dir_from_env(),
         llm_model=classify_extract.resolve_llm_model(),
+        on_llm_answer=llm_answered.append,
+        on_failure=failed.append,
     )
 
     next_state: PipelineState = dict(state)
     next_state["entities"] = list(entities)
     next_state["risk_findings"] = list(risk_findings)
     next_state["evidence_items"] = list(evidence_items)
+    next_state["failed_intel_ids"] = failed
     return _append_step(
         next_state,
         AgentName.CLASSIFY_EXTRACT,
@@ -186,8 +205,12 @@ def _classify_extract_node(state: Any) -> dict[str, Any]:
         output_summary=(
             f"entities={len(next_state['entities'])}, "
             f"riskFindings={len(next_state['risk_findings'])}, "
-            f"evidenceItems={len(next_state['evidence_items'])}"
+            f"evidenceItems={len(next_state['evidence_items'])}, "
+            f"failed={len(failed)}"
         ),
+        llm_answers=len(llm_answered),
+        # 有一条没分析成就算这一步没做成，页面会提醒结果可能不完整
+        status=AgentStatus.FAILED if failed else AgentStatus.SUCCESS,
     )
 
 
@@ -195,14 +218,20 @@ def _cluster_link_node(state: Any) -> dict[str, Any]:
     started_at = time.perf_counter()
     entities = list(state.get("entities", []))
     evidence_items = list(state.get("evidence_items", []))
-    relations, clusters = cluster_link.run(
-        entities,
-        evidence_items,
-        # 向量聚类默认不开：界面上还没有地方看，样例也没用到
-        embedding_enabled=False,
-        embedding_allow_network=False,
-        embedding_cache_dir=DEFAULT_EMBEDDING_CACHE_DIR,
-    )
+    status = AgentStatus.SUCCESS
+    try:
+        relations, clusters = cluster_link.run(
+            entities,
+            evidence_items,
+            # 向量聚类默认不开：界面上还没有地方看，样例也没用到
+            embedding_enabled=False,
+            embedding_allow_network=False,
+            embedding_cache_dir=DEFAULT_EMBEDDING_CACHE_DIR,
+        )
+    except Exception as error:
+        # 只少了对象之间的连线，判断和证据照样交出去
+        LOGGER.error("cluster_link failed: %s", where_it_broke(error))
+        relations, clusters, status = [], [], AgentStatus.FAILED
 
     next_state: PipelineState = dict(state)
     next_state["relations"] = relations
@@ -212,6 +241,7 @@ def _cluster_link_node(state: Any) -> dict[str, Any]:
         AgentName.CLUSTER_LINK,
         started_at,
         output_summary=f"relations={len(relations)}, clusters={len(clusters)}",
+        status=status,
     )
 
 
@@ -287,6 +317,26 @@ def _items_for_source(
     return source_entities, source_risks, source_evidence
 
 
+def _placeholder_report(body: str, evidence_items: Collection[EvidenceItem] = ()) -> Report:
+    """没有结果或没写出来的，照样占一章，不然后面的章节会对错材料。"""
+    evidence_ids = [item.id for item in evidence_items]
+    return Report(
+        title=FALLBACK_REPORT_TITLE,
+        sections=[ReportSection(heading="风险摘要", body=body, evidence_ids=evidence_ids)],
+        evidence_ids=evidence_ids,
+        quality_issues=[],
+    )
+
+
+def _written_or(otherwise: _Text, write: Callable[[], _Text]) -> _Text:
+    """写一段说明。出了错只少这一段：记日志，换成 otherwise，判断和证据照样交出去。"""
+    try:
+        return write()
+    except Exception as error:
+        LOGGER.error("report_qa failed for one text: %s", where_it_broke(error))
+        return otherwise
+
+
 def _merge_reports(reports: list[Report]) -> Report:
     if not reports:
         return Report(
@@ -357,6 +407,7 @@ def _per_source_section(
     entities: list[Entity],
     risk_findings: list[RiskFinding],
     evidence_items: list[EvidenceItem],
+    failed: bool,
 ) -> ReportSection:
     """Build a per-source 明细 section, always emit one per intel.
 
@@ -367,7 +418,15 @@ def _per_source_section(
     """
     return ReportSection(
         heading=f"情报 {clean_intel.raw_intel_id}{DETAIL_HEADING_SUFFIX}",
-        body=rule_note(entities, risk_findings, evidence_items, clean_intel),
+        # 和总述一样再过一遍打码：「留下的账号是 kf_****9vx」这样写，kf_ 就像个没遮的号，整批会存不上
+        body=FAILED_NOTE
+        if failed
+        else mask_sensitive_text(
+            _written_or(
+                UNWRITTEN_NOTE,
+                partial(rule_note, entities, risk_findings, evidence_items, clean_intel),
+            )
+        ),
         evidence_ids=[item.id for item in evidence_items],
     )
 
@@ -379,6 +438,7 @@ def _expand_collapsed_report(
     entities: list[Entity],
     risk_findings: list[RiskFinding],
     evidence_items: list[EvidenceItem],
+    failed: Collection[str] = (),
 ) -> Report:
     """Re-shape the single-call report to preserve per-source sectioning.
 
@@ -403,6 +463,7 @@ def _expand_collapsed_report(
                 entities=[entity for group in own for entity in group[0]],
                 risk_findings=[finding for group in own for finding in group[1]],
                 evidence_items=[evidence for group in own for evidence in group[2]],
+                failed=clean_intel.id in failed,
             )
         )
     # LLM 实际 cited 的 evidence 可能只是输入子集；per-source 明细引用的 evidence
@@ -411,10 +472,15 @@ def _expand_collapsed_report(
         list(report.evidence_ids)
         + [eid for section in per_source_sections for eid in section.evidence_ids]
     )
+    sections = [*report.sections, *per_source_sections]
+    if failed:
+        # 总述只数了有结果的，先说清楚少了几条
+        note = f"有 {len(failed)} 条材料没分析成，不在下面的数里，要人工看。"
+        sections[0] = sections[0].model_copy(update={"body": note + sections[0].body})
     return report.model_copy(
         update={
             "title": BATCH_REPORT_TITLE,
-            "sections": list(report.sections) + per_source_sections,
+            "sections": sections,
             "evidence_ids": merged_evidence_ids,
         }
     )
@@ -433,6 +499,7 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
     risk_findings = list(state.get("risk_findings", []))
     evidence_items = list(state.get("evidence_items", []))
     clean_intels = list(state.get("clean_intels", []))
+    failed = set(state.get("failed_intel_ids", []))
     source_id_groups = [
         {clean_intel.id, clean_intel.raw_intel_id} for clean_intel in clean_intels
     ]
@@ -443,28 +510,33 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
         "llm_model": report_generate.resolve_llm_model(),
     }
 
-    if len(source_id_groups) <= 1:
-        reports = [
-            report_generate.run(
+    def write_report(
+        messages: list[CleanIntel],
+        entities: list[Entity],
+        risk_findings: list[RiskFinding],
+        evidence_items: list[EvidenceItem],
+    ) -> Report:
+        return _written_or(
+            _placeholder_report(UNWRITTEN_NOTE, evidence_items),
+            partial(
+                report_generate.run,
                 entities=entities,
                 risk_findings=risk_findings,
                 evidence_items=evidence_items,
-                clean_intel=clean_intels[0] if clean_intels else None,
+                clean_intels=messages,
                 **report_kwargs,
-            )
-        ]
+            ),
+        )
+
+    if len(source_id_groups) <= 1:
+        reports = [write_report(clean_intels, entities, risk_findings, evidence_items)]
     elif len(source_id_groups) >= _batch_report_source_split_limit():
         LOGGER.info(
             "report_qa: collapsing %d sources into single LLM report call",
             len(source_id_groups),
         )
-        report = report_generate.run(
-            entities=entities,
-            risk_findings=risk_findings,
-            evidence_items=evidence_items,
-            source_count=len(source_id_groups),
-            **report_kwargs,
-        )
+        analyzed = [item for item in clean_intels if item.id not in failed]
+        report = write_report(analyzed, entities, risk_findings, evidence_items)
         reports = [
             _expand_collapsed_report(
                 report,
@@ -472,34 +544,33 @@ def _report_qa_node(state: Any) -> dict[str, Any]:
                 entities=entities,
                 risk_findings=risk_findings,
                 evidence_items=evidence_items,
+                failed=failed,
             )
         ]
     else:
         reports = []
         for clean_intel, source_ids in zip(clean_intels, source_id_groups):
-            source_entities, source_risks, source_evidence = _items_for_source(
+            if clean_intel.id in failed:
+                reports.append(_placeholder_report(FAILED_NOTE))
+                continue
+            own = _items_for_source(
                 source_ids=source_ids,
                 entities=entities,
                 risk_findings=risk_findings,
                 evidence_items=evidence_items,
             )
-            reports.append(
-                report_generate.run(
-                    entities=source_entities,
-                    risk_findings=source_risks,
-                    evidence_items=source_evidence,
-                    clean_intel=clean_intel,
-                    **report_kwargs,
-                )
-            )
+            reports.append(write_report([clean_intel], *own))
 
     next_state: PipelineState = dict(state)
-    next_state["report"] = _merge_reports(reports)
+    report = _merge_reports(reports)
+    unwritten = sum(section.body.endswith(UNWRITTEN_NOTE) for section in report.sections)
+    next_state["report"] = report
     return _append_step(
         next_state,
         AgentName.REPORT_QA,
         started_at,
-        output_summary=f"report={next_state['report'].id}",
+        output_summary=f"sections={len(report.sections)}, failed={unwritten}",
+        status=AgentStatus.FAILED if unwritten else AgentStatus.SUCCESS,
     )
 
 
@@ -528,10 +599,12 @@ def initial_graph_state(
         "raw_intel_ids": [item.id for item in raw_intels],
         "raw_intels": list(raw_intels),
         "clean_intels": [],
+        "material_numbers": [],
         "evidence_items": [],
         "entities": [],
         "relations": [],
         "risk_findings": [],
+        "failed_intel_ids": [],
         "clusters": [],
         "report": None,
         "quality_issues": [],

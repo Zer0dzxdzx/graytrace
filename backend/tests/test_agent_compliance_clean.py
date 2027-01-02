@@ -5,7 +5,9 @@ import pytest
 from contracts.enums import RedactionStatus, SourcePolicy, SourceType
 from contracts.models import RawIntelInternal
 
+from backend.agents import compliance_clean
 from backend.agents.compliance_clean import run, run_with_stats
+from backend.core.pseudonym import codes_for_visitor
 
 
 def _raw(
@@ -93,17 +95,98 @@ def test_skips_rejected_source_policy() -> None:
     assert clean == []
 
 
-def test_filters_duplicate_items_after_masking() -> None:
-    clean = run(
+def test_filters_items_with_exactly_the_same_original_text() -> None:
+    clean, stats = run_with_stats(
         [
             _raw("加微信 13812341234 看纯C源", id="intel-001"),
-            _raw("加微信 13956785678 看纯C源", id="intel-002"),
+            _raw("  加微信 13812341234 看纯C源\n", id="intel-002"),
         ]
     )
 
     assert len(clean) == 1
     assert clean[0].clean_text_masked == "加微信 **** 看纯C源"
     assert clean[0].pii_flags == ["phone"]
+    assert stats.duplicate_ids == ("intel-002",)
+    assert stats.material_numbers == [1, 1]
+    assert stats.exact_duplicates == 1
+
+
+def test_same_wording_with_different_numbers_is_two_pieces_of_evidence() -> None:
+    with codes_for_visitor("visitor-a"):
+        clean, stats = run_with_stats(
+            [
+                _raw("加微信 13812341234 看纯C源", id="intel-001"),
+                _raw("加微信 13956785678 看纯C源", id="intel-002"),
+                _raw("加微信 138-1234-1234 看纯C源", id="intel-003"),
+            ]
+        )
+
+    first, second, third = (item.clean_text_masked for item in clean)
+    assert first != second
+    assert first == third
+    assert stats.duplicate_ids == ()
+    assert stats.near_duplicates == 2
+
+
+def test_every_item_knows_which_message_it_became() -> None:
+    _, stats = run_with_stats(
+        [
+            _raw("加微信 wx_demoaa01 进群", id="intel-001"),
+            _raw("加微信 wx_demoaa01 进群", id="intel-002"),
+            # 打码以后和前两条一个样子，号却是另一个
+            _raw("加微信 wx_demobb02 进群", id="intel-003"),
+            _raw("不收的来源", id="intel-004", source_policy=SourcePolicy.REJECTED),
+            _raw(" 加微信 wx_demoaa01 进群 ", id="intel-005"),
+        ]
+    )
+
+    assert stats.material_numbers == [1, 1, 2, None, 1]
+
+
+@pytest.mark.parametrize(
+    "blank",
+    [" \n\u3000", "\x00", "\u200b", "\u200d\u2060\ufeff", "\ufe0f", "\u2800"],
+    ids=["只有空白", "空字符", "零宽空格", "几种连在一起", "单独的变体符", "盲文空格"],
+)
+def test_message_without_a_visible_character_is_left_out(blank: str) -> None:
+    """没有东西可以分析，就不算一条材料，写 None。别的照样编号。"""
+    clean, stats = run_with_stats(
+        [
+            _raw("加微信 wx_demoaa01 进群", id="intel-001"),
+            _raw(blank, id="intel-002"),
+            _raw("加微信 wx_demoaa01 进群", id="intel-003"),
+            _raw("？", id="intel-004"),
+            _raw("👍", id="intel-005"),
+        ]
+    )
+
+    assert [item.raw_intel_id for item in clean] == ["intel-001", "intel-004", "intel-005"]
+    assert stats.material_numbers == [1, None, 1, 2, 3]
+    assert stats.duplicate_ids == ("intel-003",)
+
+
+def test_a_failure_while_masking_stops_the_whole_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """打码出了错，就说不准哪条还带着号码，不能接着往下走。"""
+
+    def broken(*_: object) -> object:
+        raise RuntimeError("打码坏了")
+
+    monkeypatch.setattr(compliance_clean, "mask_sensitive_text_with_flags", broken)
+
+    with pytest.raises(RuntimeError):
+        run_with_stats([_raw("加微信 wx_demoaa01 进群")])
+
+
+def test_hidden_characters_do_not_make_a_second_message() -> None:
+    clean, stats = run_with_stats(
+        [
+            _raw("加微信 wx_demo7788", id="intel-001"),
+            _raw("加微\u200b信 wx_de\u200bmo7788\u202c", id="intel-002"),
+        ]
+    )
+
+    assert [item.clean_text_masked for item in clean] == ["加微信 ****"]
+    assert stats.material_numbers == [1, 1]
 
 
 def test_run_with_stats_counts_near_duplicates_without_dropping_evidence_sources() -> None:
@@ -116,14 +199,19 @@ def test_run_with_stats_counts_near_duplicates_without_dropping_evidence_sources
         ]
     )
 
-    assert [item.raw_intel_id for item in clean] == ["intel-001", "intel-003", "intel-004"]
+    assert [item.raw_intel_id for item in clean] == [
+        "intel-001",
+        "intel-002",
+        "intel-003",
+        "intel-004",
+    ]
     assert stats.raw_count == 4
-    assert stats.clean_count == 3
-    assert stats.exact_duplicates == 1
-    assert stats.near_duplicates == 1
+    assert stats.clean_count == 4
+    assert stats.exact_duplicates == 0
+    assert stats.near_duplicates == 2
     assert stats.pii_flags == 2
     assert stats.to_output_summary() == (
-        "cleanIntels=3, exactDuplicates=1, nearDuplicates=1, piiFlags=2"
+        "cleanIntels=4, exactDuplicates=0, nearDuplicates=2, piiFlags=2"
     )
 
 

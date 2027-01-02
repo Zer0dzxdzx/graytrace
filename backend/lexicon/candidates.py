@@ -1,6 +1,9 @@
 """
 候选黑话管理：Agent 发现新疑似黑话 → 写入 _pending.json 候选区。
-后续由人工通过 scripts/review-lexicon.py CLI accept/reject/merge。
+后续由人工在词库页面或 scripts/review-lexicon.py CLI accept/reject/merge。
+
+候选区谁都能读，也不跟着案件一起删。所以案件按访客分开时只记词、次数和日期，
+不记前后文和出自哪条材料；大家共用一份案件时才记。
 """
 
 from __future__ import annotations
@@ -14,6 +17,8 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from backend.core.sharing import shared_cases
+
 logger = logging.getLogger(__name__)
 
 # Anchor lexicon paths to project root so register_candidate works regardless
@@ -26,6 +31,8 @@ VERSION_PATH = _LEXICON_DIR / "_version.json"
 MAIN_LEXICON_PATH = _LEXICON_DIR / "jargon_v0.json"
 SIMILARITY_THRESHOLD = 0.85
 MAX_CONTEXTS_PER_CANDIDATE = 3
+# 词库里最长的词 7 个字。比这还长的是一句话，不是词，不收
+MAX_SLANG_LENGTH = 12
 
 # _pending.json 是 read-modify-write 共享文件。classify_extract 在线多条 intel
 # 已并行调用 register_candidate,且 FastAPI 同步端点会把并发请求放进线程池——
@@ -43,10 +50,11 @@ def register_candidate(slang: str, context: str, source_intel_id: str) -> None:
     - 与主词库 (word + aliases) ratio >= 0.85 → 视为已收，直接 return
     - 与 pending 已有 slang ratio >= 0.85 → frequency += 1，source_intels 去重追加，contexts 追加保留最近 3 条，bump last_seen
     - 否则追加新项
+    - 案件按访客分开时，写盘前去掉 source_intels 和 contexts
     """
     try:
         slang = slang.strip()
-        if not slang:
+        if not slang or len(slang) > MAX_SLANG_LENGTH:
             return
 
         # 1. 人驳回过的词不再送回候选区；主词库已有的也跳过
@@ -82,7 +90,7 @@ def register_candidate(slang: str, context: str, source_intel_id: str) -> None:
                     if len(contexts) > MAX_CONTEXTS_PER_CANDIDATE:
                         item["contexts"] = contexts[-MAX_CONTEXTS_PER_CANDIDATE:]
                     item["last_seen"] = now_iso
-                    _atomic_write_json(PENDING_PATH, pending)
+                    _save_pending(pending)
                     return
 
             # 4. 全新候选词
@@ -94,7 +102,7 @@ def register_candidate(slang: str, context: str, source_intel_id: str) -> None:
                 "first_seen": now_iso,
                 "last_seen": now_iso,
             })
-            _atomic_write_json(PENDING_PATH, pending)
+            _save_pending(pending)
 
     except Exception as exc:
         logger.warning("register_candidate failed for %r: %s", slang, exc)
@@ -103,7 +111,7 @@ def register_candidate(slang: str, context: str, source_intel_id: str) -> None:
 def list_pending() -> list[dict]:
     """返回当前 pending 列表（不存在或损坏返回 []）。"""
     try:
-        return _load_pending()
+        return without_quotes(_load_pending())
     except Exception as exc:
         logger.warning("list_pending failed: %s", exc)
         return []
@@ -200,6 +208,17 @@ def _load_pending() -> list[dict]:
         )
         return []
     return [item for item in payload if isinstance(item, dict)]
+
+
+def without_quotes(pending: list[dict]) -> list[dict]:
+    """案件按访客分开时去掉原话和出处。读的时候也去：共用时存下的，改成分开以后不能再露出来。"""
+    if shared_cases():
+        return pending
+    return [{**item, "source_intels": [], "contexts": []} for item in pending]
+
+
+def _save_pending(pending: list[dict]) -> None:
+    _atomic_write_json(PENDING_PATH, without_quotes(pending))
 
 
 def _atomic_write_json(path: Path, data: object) -> None:

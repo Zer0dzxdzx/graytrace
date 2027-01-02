@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.agents.relation_rules import build_relations
+from backend.core.pseudonym import code_in, same_number_keys
 from backend.core.safety import ACCOUNT_WORD, ADD_Q_LABEL, CHAT_APP_LABEL
 from contracts.enums import ClusterType, EntityType, RelationType
 from contracts.models import Entity, EvidenceItem, IntelCluster, Relation
@@ -34,7 +35,11 @@ def _is_fully_masked(value: str) -> bool:
     return "*" in value and not MASK_ONLY_RE.sub("", value)
 
 
-def _dedupe_key_for(entity: Entity) -> tuple[str, str]:
+def _dedupe_key_for(entity: Entity, number_keys: dict[str, str]) -> tuple[str, str]:
+    if code_in(entity.value_masked):
+        # 群号和 QQ 号可能是同一串数字，群单独算
+        kind = entity.type if entity.type == EntityType.GROUP else EntityType.ACCOUNT
+        return (kind.value, number_keys[entity.value_masked])
     # 整段脱敏的值认不出是谁，不同材料里的两个 **** 不能当成同一个
     if _is_fully_masked(entity.value_masked):
         return (entity.type.value, entity.id)
@@ -64,9 +69,10 @@ def merge_duplicate_entities(
     canonical_order: list[tuple[str, str]] = []
     evidence_ids_by_id: dict[str, list[str]] = defaultdict(list)
     id_map: dict[str, str] = {}
+    number_keys = same_number_keys([item.value_masked for item in entities])
 
     for item in entities:
-        key = _dedupe_key_for(item)
+        key = _dedupe_key_for(item, number_keys)
         if key not in canonical_by_key:
             canonical_by_key[key] = item
             canonical_order.append(key)

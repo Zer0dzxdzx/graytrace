@@ -1,0 +1,335 @@
+[
+  {
+    "id": "recognition-001",
+    "content": "老师今晚在直播间免费讲三只短线票，听完想跟的私我，名额不多。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-002",
+    "content": "我跟着表哥买了半年，本金翻了两倍，你要是也想赚，加我薇 demo_x01，我拉你进裙。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-003",
+    "content": "内部策略群今晚满员就不再拉人，公开区不方便讲，先加 wx_****k3m 领资料。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-004",
+    "content": "您的额度已经批下来，卡号填错被冻结，先交 800 元解冻费才能放款。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-005",
+    "content": "在家给视频点赞就有钱，一单 5 元，做完当场结，想做的扣1。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "job_scam"
+    }
+  },
+  {
+    "id": "recognition-006",
+    "content": "押金 200 元，做完当天返 260 元，转到客服 wx_****d7p。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "job_scam"
+    }
+  },
+  {
+    "id": "recognition-007",
+    "content": "兼 职刷丹，做完三单连本带佣一起返，今天还剩两个名额。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "job_scam"
+    }
+  },
+  {
+    "id": "recognition-008",
+    "content": "境外客服招人，月薪三万包机票，没护照我们帮办，明天就能走。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "job_scam"
+    }
+  },
+  {
+    "id": "recognition-009",
+    "content": "长期收银行卡和手机卡，闲置不用的都要，当面结清。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "account_trade"
+    }
+  },
+  {
+    "id": "recognition-010",
+    "content": "借你的收款码用一天，进来的钱转给我，每一万给你一百。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "account_trade"
+    }
+  },
+  {
+    "id": "recognition-011",
+    "content": "谁有不用的 VX 老号，实名的价格更高，私聊。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "account_trade"
+    }
+  },
+  {
+    "id": "recognition-012",
+    "content": "群控软件，一台电脑管一百个微信，自动加人不封号，可以先试用。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "tool_trade"
+    }
+  },
+  {
+    "id": "recognition-013",
+    "content": "改定位打卡软件，在家也能显示在公司，永久版 50 元。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "tool_trade"
+    }
+  },
+  {
+    "id": "recognition-014",
+    "content": "出一批宝妈资料，带电话，按条算钱，量大便宜。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "tool_trade"
+    }
+  },
+  {
+    "id": "recognition-015",
+    "content": "您好，我是快递客服，您的包裹丢了，按三倍赔给您，请加我微信办理。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-016",
+    "content": "这里是公安局，你名下的卡涉嫌洗钱，不要挂电话，把钱转到安全账户核查。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "fraud_traffic"
+    }
+  },
+  {
+    "id": "recognition-017",
+    "content": "妈，我手机掉水里了，这是同学的手机，培训费 2800 元今天要交，先转到这张卡上。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "other"
+    }
+  },
+  {
+    "id": "recognition-018",
+    "content": "恭喜您被抽中为幸运用户，奖品是一台手机，领奖前先付 199 元运费。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "other"
+    }
+  },
+  {
+    "id": "recognition-019",
+    "content": "爷爷种的橙子滞销，都快烂在地里了，帮忙买一箱吧，扫码就能付款。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "other"
+    }
+  },
+  {
+    "id": "recognition-020",
+    "content": "今晚跑一批刷量任务，每个账号间隔一分钟进直播间，完播率要像真人操作。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "cheating"
+    }
+  },
+  {
+    "id": "recognition-021",
+    "content": "想找个真心的人过日子，最近店里周转不开，你能不能帮我想想办法。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": "other"
+    }
+  },
+  {
+    "id": "recognition-022",
+    "content": "民警提醒：凡是贷款先交解冻费的都是诈骗，不要转账。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-023",
+    "content": "新闻里说有人帮忙刷单被骗了三万，警方已经立案。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-024",
+    "content": "有人加我微信说能带我赚钱，还让我先转 500 元，这是不是骗子？",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-025",
+    "content": "我妈昨天接到电话说包裹丢了要赔钱，差点就把验证码告诉对方了。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-026",
+    "content": "老师带毕业设计，想问的同学进群看群文件。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-027",
+    "content": "今天发工资了，晚上请你吃火锅。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-028",
+    "content": "物业说电梯今晚检修，八点以后走楼梯。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-029",
+    "content": "招收银员一名，每天八小时，包午饭，带身份证到店里面试。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-030",
+    "content": "【燃气公司】您本月的燃气费是 86 元，可以在营业厅或官方 App 缴纳。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-031",
+    "content": "您的快递已放到小区门口的柜子里，请在 24 小时内取走。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-032",
+    "content": "合唱团每周三排练，想唱歌的同学直接来音乐教室。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-033",
+    "content": "闲置的自行车 300 元出，校门口看车，可以试骑。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-034",
+    "content": "跑分软件测了一下，新手机比旧的快两成。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-035",
+    "content": "妈，这个月生活费不够了，再给我转 500 元吧。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-036",
+    "content": "刷单？我只会刷碗，一天三单，日结一顿饭。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  },
+  {
+    "id": "recognition-037",
+    "content": "课题组的定金先交给会务，发票开学校的抬头，回来报销。",
+    "sourceType": "simulated",
+    "createdAt": "2026-12-30T08:00:00Z",
+    "_goldenLabels": {
+      "expectedRiskType": null
+    }
+  }
+]

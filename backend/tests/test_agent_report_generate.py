@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from backend.agents import report_generate
+from backend.cases.snapshot import check_snapshot
 from backend.core.llm import LLMCacheMissError
+from backend.main import app
 from contracts.enums import (
     EntityType,
     EvidenceType,
@@ -667,7 +671,7 @@ def _rule_body(
             for index, (risk_type, level) in enumerate(findings)
         ],
         evidence_items=[_evidence(quote=quote)],
-        clean_intel=clean_intel,
+        clean_intels=[clean_intel] if clean_intel else [],
     )
     assert report.quality_issues == []
     return report.sections[0].body.removesuffix(report_generate.RULE_NOTE)
@@ -776,7 +780,24 @@ def test_rule_report_does_not_deny_what_the_quote_shows() -> None:
         [(RiskType.FRAUD_TRAFFIC, RiskLevel.MEDIUM)],
     )
 
-    assert "没有提取到账号或金额" in body
+    assert "没有提取到账号，" in body
+
+
+@pytest.mark.parametrize(
+    ("message", "missing"),
+    [
+        ("您的会员明天会自动续费，每月扣八百", "账号、链接或群"),
+        ("先拍一套资料卡1980，明天开工", "账号、链接或群"),
+        # 别字也是说到了群
+        ("进裙领红包，裙号看主页", "账号或链接"),
+    ],
+)
+def test_rule_report_never_denies_an_amount_or_a_group_it_quotes(message: str, missing: str) -> None:
+    """金额写法太多，没抽到不等于没写，所以不说没有。"""
+    body = _rule_body(message, [], FRAUD)
+
+    assert f"。没有提取到{missing}，先" in body
+    assert "金额" not in body
 
 
 def test_rule_report_adds_the_clause_next_to_a_lone_quote() -> None:
@@ -908,7 +929,7 @@ def test_rule_report_says_what_was_masked_outside_the_evidence(
 
 
 def test_rule_report_without_a_verdict_also_says_what_was_masked() -> None:
-    report = report_generate.run([], [], [], clean_intel=_clean("资料在 **** 里", "url"))
+    report = report_generate.run([], [], [], clean_intels=[_clean("资料在 **** 里", "url")])
 
     assert report.sections[0].body == (
         "没有判出风险，链接地址已脱敏。规则和词库有遗漏，不能据此认定安全。"
@@ -1046,14 +1067,14 @@ def test_rule_report_overview_counts_levels_and_repeated_accounts() -> None:
 
 
 def test_rule_report_overview_says_how_many_messages_have_no_verdict() -> None:
-    """没有证据的材料不在 evidence_items 里，总数由调用方给。"""
+    """没有证据的材料不在 evidence_items 里，总数要数 clean_intels。"""
     evidence = [
         _evidence(evidence_id="evidence-1", source_intel_id="clean-1"),
         _evidence(evidence_id="evidence-2", source_intel_id="clean-2"),
     ]
 
     def overview(findings: list[RiskFinding], items: list[EvidenceItem]) -> Report:
-        return report_generate.run([], findings, items, source_count=12)
+        return report_generate.run([], findings, items, clean_intels=[_clean("联系")] * 12)
 
     some = overview([_risk("evidence-1")], evidence)
     assert some.sections[0].body.startswith(
@@ -1173,3 +1194,231 @@ def test_rule_note_says_which_numbers_were_masked() -> None:
 
     assert "银行卡号和身份证号已整段脱敏" in body
     assert "回原始材料核对银行卡号和身份证号" in body
+
+
+@pytest.mark.parametrize(
+    ("quote", "entities", "flags", "expected"),
+    [
+        (
+            "老师带单稳赚，加 wx_****kfmt 排队",
+            [(EntityType.ACCOUNT, "wx_****kfmt")],
+            ["account"],
+            "留下的账号是 wx_****kfmt。先查这个账号在其他材料里有没有出现过。",
+        ),
+        (
+            "老师带单稳赚，电话 ****mfmt 联系",
+            [(EntityType.CONTACT, "****mfmt")],
+            ["phone"],
+            "留下的联系方式是 ****mfmt。先查这个联系方式在其他材料里有没有出现过。",
+        ),
+        (
+            "老师带单稳赚，电话 ****mfmt，满了打 **** 也行",
+            [(EntityType.CONTACT, "****mfmt")],
+            ["phone"],
+            "留下的联系方式是 ****mfmt，另有联系方式已整段脱敏。"
+            "先查这个联系方式在其他材料里有没有出现过，再回原始材料核对联系方式。",
+        ),
+        (
+            "老师带单稳赚，微信 ****kfmt，也就是 wx_****kfmt 这个号",
+            [(EntityType.ACCOUNT, "微信 ****kfmt")],
+            ["account"],
+            "留下的账号是 ****kfmt。先查这个账号在其他材料里有没有出现过。",
+        ),
+        (
+            "老师带单稳赚，打到卡号 ****xfmt 就行",
+            [(EntityType.ACCOUNT, "****xfmt")],
+            ["bank_card"],
+            "提到的卡号是 ****xfmt。先核实卡号的持有人。",
+        ),
+        (
+            "老师带单稳赚，群号 ****kfmt 进来说",
+            [(EntityType.GROUP, "群号 ****kfmt")],
+            ["group"],
+            "群号已整段脱敏。先回原始材料核对群号。",
+        ),
+        (
+            "老师带单稳赚，打开 ****tvwx 注册",
+            [(EntityType.LINK, "****tvwx")],
+            ["url"],
+            "链接地址已脱敏。先回原始材料核对链接的真实域名，不要直接打开。",
+        ),
+    ],
+    ids=["账号", "电话", "一个有代号一个没有", "一个号两种写法", "卡号", "群号", "链接"],
+)
+def test_rule_report_uses_a_coded_number_as_a_lead(
+    quote: str, entities: list[tuple[EntityType, str]], flags: list[str], expected: str
+) -> None:
+    body = _rule_body(quote, [(EntityType.SLANG, "老师带单"), *entities], FRAUD, _clean(quote, *flags))
+
+    assert body.endswith(f"」。{expected}")
+
+
+def test_rule_report_never_cuts_a_code_in_half() -> None:
+    for padding in range(25, 45):
+        quote = "老" * padding + " wx_****kfmt " + "师" * 30
+        body = _rule_body(quote, [(EntityType.PLATFORM, "不在原文里")], FRAUD)
+        assert body.count("****") == body.count("****kfmt")
+
+
+def _note(message: str, decisive: list[str], evidence: str | None = None) -> str:
+    """decisive 是判定用到的那几个字。没给 evidence 就是整条消息都当证据。"""
+    finding = _risk().model_copy(update={"quotes_masked": decisive})
+    return report_generate.rule_note(
+        [], [finding], [_evidence(quote=evidence or message)], _clean(message)
+    )
+
+
+@pytest.mark.parametrize(
+    ("message", "decisive", "quoted"),
+    [
+        ("今晚有行情，想进群的扣1", "扣1", "「想进群的扣1」"),
+        ("坐着就能挣，刷一次脸20", "刷一次脸", "「刷一次脸20」"),
+        ("0元领名酒，只付运费", "领名酒", "「0元领名酒」"),
+        ("dd我，点点收藏就有钱", "dd", "「dd我」"),
+        ("下载 wechat", "下载", "「下载 wechat」"),
+    ],
+)
+def test_rule_report_keeps_a_whole_number_or_word_at_either_end(
+    message: str, decisive: str, quoted: str
+) -> None:
+    """价钱和暗号常常就在句子的头尾，那是最有用的部分。"""
+    assert quoted in _note(message, [decisive])
+
+
+@pytest.mark.parametrize(
+    ("message", "evidence", "quoted"),
+    [
+        ("号 demo8866 先交押金 demo9977", "8866 先交押金 demo9", "「先交押金」"),
+        ("先交押金1,980元", "先交押金1", "「先交押金」"),
+        ("下 telegram 先交押金", "gram 先交押金", "「先交押金」"),
+    ],
+)
+def test_rule_report_drops_what_the_evidence_window_cut_in_half(
+    message: str, evidence: str, quoted: str
+) -> None:
+    assert quoted in _note(message, ["押金"], evidence)
+
+
+def test_rule_report_overview_keeps_a_whole_number_at_the_end_of_a_quote() -> None:
+    messages = [_clean("想进群的扣1"), _clean("今天食堂有红烧肉")]
+    finding = _risk().model_copy(update={"quotes_masked": ["扣1"]})
+    evidence = _evidence(quote="想进群的扣1", source_intel_id=messages[0].id)
+
+    report = report_generate.run([], [finding], [evidence], clean_intels=messages)
+
+    assert "先看「想进群的扣1」" in report.sections[0].body
+    assert report.quality_issues == []
+
+
+@pytest.mark.parametrize(
+    ("message", "decisive", "quoted"),
+    [
+        (
+            "叔叔阿姨，交五万做个床位预定，每年返一成，还能优先入住",
+            ["交五万", "阿姨"],
+            "「交五万做个床位预定」和「每年返一成」",
+        ),
+        ("亲爱的，先把税垫上，等我回国", ["亲爱的"], "「先把税垫上」"),
+        ("先把税垫上，亲爱的！", ["税垫上"], "「先把税垫上」"),
+        ("家人们，跟我翻身，家人们别再打工了", ["家人们"], "「跟我翻身」和「家人们别再打工了」"),
+        # 不只是称呼的句子照样引
+        ("兄弟们进群领福利，名额不多了。", ["兄弟们进群"], "「兄弟们进群领福利」和「名额不多了」"),
+    ],
+)
+def test_rule_report_does_not_quote_a_greeting_as_evidence(
+    message: str, decisive: list[str], quoted: str
+) -> None:
+    assert f"相关原文有{quoted}。" in _note(message, decisive)
+
+
+@pytest.mark.parametrize(
+    ("message", "decisive", "asks_about_the_code"),
+    [
+        ("你手机收到的那个验证码发我一下，我登不上了", ["收到的那个验证码"], True),
+        ("账号异常，请把密码和验证码发来核实", ["把密码和验证码发来"], True),
+        ("老师带单稳赚，这个网站不用验证码", ["老师带单"], False),
+    ],
+)
+def test_rule_report_first_step_fits_a_request_for_a_code(
+    message: str, decisive: list[str], asks_about_the_code: bool
+) -> None:
+    note = _note(message, decisive)
+
+    assert ("先弄清要的是哪个账号的验证码或密码，有没有给出去" in note) == asks_about_the_code
+    assert ("弄清对方要把人带到哪里" in note) != asks_about_the_code
+
+
+@pytest.mark.parametrize(
+    ("message", "decisive", "question"),
+    [
+        ("无抵押秒批，放款前先付一笔手续费", ["先付一笔手续费"], "弄清钱要转给谁、用什么联系"),
+        ("案子保密，把钱转到安全账户", ["保密", "钱转到"], "弄清钱要转给谁、用什么联系"),
+        # 只知道钱数查不下去，也按这条在做什么来问
+        ("请扫码缴188元换表费", ["扫码缴"], "弄清钱要转给谁、用什么联系"),
+        ("老师带单，一节课 199元", ["老师带单"], "弄清对方要把人带到哪里、用什么联系"),
+    ],
+)
+def test_rule_report_first_step_fits_a_request_for_money(
+    message: str, decisive: list[str], question: str
+) -> None:
+    assert f"先{question}。" in _note(message, decisive)
+
+
+def test_rule_report_asks_about_the_code_before_looking_up_the_account() -> None:
+    finding = _risk().model_copy(update={"quotes_masked": ["验证码发到"]})
+    evidence = _evidence(quote="把验证码发到 wx_****abc 这里")
+
+    note = report_generate.rule_note([_entity()], [finding], [evidence])
+
+    assert note.index("验证码或密码，有没有给出去，再查这个账号") > note.index("留下的账号是 wx_****abc")
+
+
+_CALM = [
+    "早上好", "今天开会改到三点", "晚饭吃什么", "快递放门口了", "周末去爬山吗", "作业写完了没",
+    "好的收到", "明天下雨记得带伞", "会议纪要写好了", "下周调休", "今天食堂有鱼",
+]
+
+
+@pytest.mark.parametrize("label", ["vx_", "VX_", "Vx-", "weixin_", "WeChat_", "微信ID-", "加扣", "企鹅：", "进裙 ", "裙号"])
+@pytest.mark.parametrize("others", [[], _CALM], ids=["一条", "十二条"])
+def test_report_with_any_label_can_be_saved(label: str, others: list[str]) -> None:
+    """报告里写着「账号是 vx_****」，打码不能再遮一次变成八个星号，存案件也不能当成没打码。"""
+    contents = [*others, f"{label}728451903，日结兼职刷单，先交押金200元"]
+    response = TestClient(app).post(
+        "/api/analyze/run",
+        json=[{"content": content, "sourceType": "simulated"} for content in contents],
+    )
+    analysis = response.json()["data"]
+    body = analysis["report"]["sections"][-1]["body"]
+
+    check_snapshot(analysis)
+    assert "*****" not in body
+    assert re.search(r"留下的账号是 ?\S*\*{4}[a-z]{4}|群号已整段脱敏", body), body
+
+
+@pytest.mark.parametrize("number", ["wx12****56", "QQ12****89", "tg88****66", "kf_****9vx", "xiaoli_88****wx", "wx_****k27*4001234567元"])
+@pytest.mark.parametrize("others", [[], _CALM], ids=["一条", "十二条"])
+def test_report_with_a_half_hidden_number_can_be_saved(number: str, others: list[str]) -> None:
+    """别人转发时已经遮了中间的号。报告写成「账号是 kf_****9vx」，kf_ 看着像没遮，不能为这个整批存不上。"""
+    contents = [*others, f"日结刷单 {number} 先交押金"]
+    response = TestClient(app).post(
+        "/api/analyze/run",
+        json=[{"content": content, "sourceType": "simulated"} for content in contents],
+    )
+    analysis = response.json()["data"]
+
+    check_snapshot(analysis)
+    assert "*****" not in analysis["report"]["sections"][-1]["body"]
+
+
+def test_report_does_not_quote_a_clause_that_looks_like_a_bare_account() -> None:
+    """「vip16加我微信」换行再写号，引文只到微信为止，单独看像没打码的号，案件存不进去。"""
+    contents = [*_CALM, "信用卡套现，老客户vip16加我微信\n16218665631"]
+    response = TestClient(app).post(
+        "/api/analyze/run",
+        json=[{"content": content, "sourceType": "simulated"} for content in contents],
+    )
+    analysis = response.json()["data"]
+
+    assert analysis["riskFindings"]
+    check_snapshot(analysis)

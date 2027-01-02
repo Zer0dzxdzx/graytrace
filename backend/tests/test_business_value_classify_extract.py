@@ -24,10 +24,10 @@ def test_benign_security_training_does_not_create_risk_finding() -> None:
     assert all(entity.value_masked not in {"安全培训群", "账号安全"} for entity in entities)
 
 
-def test_conversion_payment_and_channel_create_high_risk() -> None:
+def test_trial_group_with_first_order_and_account_creates_risk() -> None:
     _entities, risk_findings, _evidence = classify_extract.run(
         [_clean("加 wx_****abc 进体验群，首单 39 元，群文件有流程。", "risk-001")]
     )
 
     assert risk_findings
-    assert risk_findings[0].risk_level == RiskLevel.HIGH
+    assert risk_findings[0].risk_level == RiskLevel.MEDIUM

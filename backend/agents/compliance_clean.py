@@ -1,25 +1,35 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hashlib
 import logging
+import unicodedata
 
 from backend.agents.dedup import near_duplicate_groups
-from backend.core.safety import mask_sensitive_text_with_flags
+from backend.core.pseudonym import CodedText, current_code_book
+from backend.core.safety import mask_sensitive_text_with_flags, visible_text
 from contracts.enums import RedactionStatus, SourcePolicy
 from contracts.models import CleanIntel, RawIntelInternal
 
-PiiFlag = str
 LOGGER = logging.getLogger(__name__)
+# 空白、控制符、不显示的格式符、单独出现的附加符号，都不算看得见的字
+_BLANK_CATEGORIES = {"Zs", "Zl", "Zp", "Cc", "Cf", "Mn", "Me"}
+_BRAILLE_BLANK = "\u2800"
 
 
 @dataclass(frozen=True)
 class ComplianceCleanStats:
     raw_count: int
     clean_count: int
-    exact_duplicates: int
+    # 因为和前面某条一字不差而合并掉的材料
+    duplicate_ids: tuple[str, ...]
+    # 放进来的第 k 条成了第几条材料，从 1 起。合并掉的和留下的那条写同一个数，没收的是 None
+    material_numbers: list[int | None]
     near_duplicates: int
     pii_flags: int
+
+    @property
+    def exact_duplicates(self) -> int:
+        return len(self.duplicate_ids)
 
     def to_output_summary(self) -> str:
         return (
@@ -30,12 +40,12 @@ class ComplianceCleanStats:
         )
 
 
-def _mask(text: str) -> tuple[str, list[PiiFlag]]:
-    return mask_sensitive_text_with_flags(text)
-
-
-def _dedupe_hash(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+def has_visible_text(text: str) -> bool:
+    """人能不能看见字。看不见就没有东西可以分析，也谈不上有没有风险。"""
+    return any(
+        unicodedata.category(char) not in _BLANK_CATEGORIES and char != _BRAILLE_BLANK
+        for char in visible_text(text)
+    )
 
 
 def _count_near_duplicates(clean_intels: list[CleanIntel]) -> int:
@@ -44,7 +54,8 @@ def _count_near_duplicates(clean_intels: list[CleanIntel]) -> int:
 
     try:
         groups = near_duplicate_groups(
-            [intel.clean_text_masked for intel in clean_intels]
+            # 只是号不同的同一段话术也算相近，所以不看代号
+            [CodedText(intel.clean_text_masked).plain for intel in clean_intels]
         )
         LOGGER.info(
             "compliance_clean dedup: found %d near-duplicate groups: %s",
@@ -63,22 +74,27 @@ def _count_near_duplicates(clean_intels: list[CleanIntel]) -> int:
 
 def run_with_stats(intels: list[RawIntelInternal]) -> tuple[list[CleanIntel], ComplianceCleanStats]:
     """Clean and redact raw intel without calling an LLM or external network."""
-    seen: dict[str, str] = {}
+    number_of: dict[str, int] = {}
     clean_intels: list[CleanIntel] = []
-    exact_duplicates = 0
+    duplicate_ids: list[str] = []
+    material_numbers: list[int | None] = []
     pii_flags = 0
+    code_book = current_code_book()
 
     for raw in intels:
-        if raw.source_policy == SourcePolicy.REJECTED:
+        if raw.source_policy == SourcePolicy.REJECTED or not has_visible_text(raw.content):
+            material_numbers.append(None)
             continue
 
-        clean_text, flags = _mask(raw.content)
+        clean_text, flags = mask_sensitive_text_with_flags(raw.content, code_book)
         pii_flags += len(flags)
-        dedupe_key = _dedupe_hash(clean_text)
-        if dedupe_key in seen:
-            exact_duplicates += 1
+        # 比原文，不比打码后的：同一句话术留了两个不同的号，是两条证据
+        original = visible_text(raw.content).strip()
+        is_repeat = original in number_of
+        material_numbers.append(number_of.setdefault(original, len(clean_intels) + 1))
+        if is_repeat:
+            duplicate_ids.append(raw.id)
             continue
-        seen[dedupe_key] = raw.id
 
         clean_intels.append(
             CleanIntel(
@@ -97,7 +113,8 @@ def run_with_stats(intels: list[RawIntelInternal]) -> tuple[list[CleanIntel], Co
     stats = ComplianceCleanStats(
         raw_count=len(intels),
         clean_count=len(clean_intels),
-        exact_duplicates=exact_duplicates,
+        duplicate_ids=tuple(duplicate_ids),
+        material_numbers=material_numbers,
         near_duplicates=near_duplicates,
         pii_flags=pii_flags,
     )

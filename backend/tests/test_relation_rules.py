@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from backend.agents.relation_rules import build_relations
+from backend.agents.relation_rules import MAX_NUMBERS_TO_PAIR, MAX_RELATIONS, build_relations
 from contracts.enums import EntityType, EvidenceType, RelationType
 from contracts.models import Entity, EvidenceItem
 
@@ -60,3 +60,38 @@ def test_slang_context_keeps_existing_uses_tool_behavior() -> None:
     assert [(r.source_entity_id, r.target_entity_id, r.relation_type) for r in relations] == [
         (slang.id, tool.id, RelationType.USES_TOOL)
     ]
+
+
+def _account_and_link_list(pairs: int, source_id: str = "intel-1") -> tuple[list[Entity], list[EvidenceItem]]:
+    """一条材料里写了 pairs 个账号和 pairs 个链接。"""
+    evidence = _evidence(f"ev-{source_id}", source_id, "一份名单")
+    entities = [
+        Entity(type=kind, value_masked=f"****{at}", confidence=0.9, evidence_ids=[evidence.id])
+        for at in range(pairs)
+        for kind in (EntityType.ACCOUNT, EntityType.LINK)
+    ]
+    return entities, [evidence]
+
+
+def test_long_list_of_numbers_is_not_paired_up() -> None:
+    at_most, over = MAX_NUMBERS_TO_PAIR // 2, MAX_NUMBERS_TO_PAIR // 2 + 1
+
+    assert len(build_relations(*_account_and_link_list(at_most))) == at_most**2
+    assert build_relations(*_account_and_link_list(over)) == []
+
+
+def test_long_list_does_not_hide_relations_of_other_messages() -> None:
+    entities, evidence = _account_and_link_list(MAX_NUMBERS_TO_PAIR)
+    others, other_evidence = _account_and_link_list(1, "intel-2")
+
+    relations = build_relations([*entities, *others], [*evidence, *other_evidence])
+
+    assert [(item.source_entity_id, item.target_entity_id) for item in relations] == [(others[0].id, others[1].id)]
+
+
+def test_relations_of_a_whole_batch_are_capped() -> None:
+    lists = [_account_and_link_list(MAX_NUMBERS_TO_PAIR // 2, f"intel-{at}") for at in range(40)]
+    entities = [item for one, _ in lists for item in one]
+    evidence = [item for _, one in lists for item in one]
+
+    assert len(build_relations(entities, evidence)) == MAX_RELATIONS

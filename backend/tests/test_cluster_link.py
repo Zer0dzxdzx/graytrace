@@ -69,6 +69,32 @@ def relation(
     )
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "merged"),
+    [
+        ((EntityType.ACCOUNT, "wx_****kfmt"), (EntityType.ACCOUNT, "微信 ****kfmt"), True),
+        ((EntityType.CONTACT, "****mfmt"), (EntityType.ACCOUNT, "微信 ****mfmt"), True),
+        ((EntityType.ACCOUNT, "wx_****kfmt"), (EntityType.ACCOUNT, "wx_****kfmx"), False),
+        ((EntityType.ACCOUNT, "wx_****"), (EntityType.ACCOUNT, "wx_****"), False),
+        ((EntityType.ACCOUNT, "wx_****"), (EntityType.ACCOUNT, "wx_****kfmt"), False),
+        ((EntityType.GROUP, "群号 ****kfmt"), (EntityType.ACCOUNT, "QQ ****kfmt"), False),
+        ((EntityType.ACCOUNT, "wx_****bcdf"), (EntityType.ACCOUNT, "tg_****bcdf"), False),
+    ],
+    ids=["写法不同代号相同", "种类叫法不同", "代号不同", "都没有代号", "一个没有代号", "群号和QQ号同一串数字",
+         "两个应用的账号"],
+)
+def test_entities_are_merged_by_code(
+    first: tuple[EntityType, str], second: tuple[EntityType, str], merged: bool
+) -> None:
+    entities = [
+        entity(f"entity-{at}", kind, value, 0.9, [f"evidence-{at}"])
+        for at, (kind, value) in enumerate((first, second))
+    ]
+    shown, _relations = merge_duplicate_entities(entities, [])
+    assert len(shown) == (1 if merged else 2)
+    assert {item for one in shown for item in one.evidence_ids} == {"evidence-0", "evidence-1"}
+
+
 def test_defaults_define_local_embedding_design() -> None:
     assert (
         DEFAULT_EMBEDDING_MODEL

@@ -133,6 +133,24 @@ def test_pending_endpoint_descending_by_frequency(
     assert slangs == ["完整步骤", "专人带", "资料群"]
 
 
+@pytest.mark.parametrize(("shared", "kept"), [("1", ["加 wx_****abc 进资料群"]), ("0", [])])
+def test_pending_endpoint_shows_sentences_only_to_one_team(
+    lexicon_paths: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    shared: str,
+    kept: list[str],
+) -> None:
+    """词库页大家都能看。案件按访客分开时，别人的原话不能从这里露出去。"""
+    monkeypatch.setenv("P2I_SHARED_CASES", "1")
+    candidates.register_candidate("资料群", "加 wx_****abc 进资料群", "intel-1")
+
+    monkeypatch.setenv("P2I_SHARED_CASES", shared)
+    [item] = TestClient(app).get("/api/lexicon/pending").json()["data"]
+
+    assert (item["slang"], item["frequency"]) == ("资料群", 1)
+    assert item["contexts"] == kept
+
+
 def test_endpoints_when_pending_missing(lexicon_paths: dict[str, Path]) -> None:
     client = TestClient(app)
 
@@ -342,7 +360,7 @@ def test_review_endpoint_rejects_non_local_write_clients(
     response = client.post("/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept")
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作仅允许本机访问"
+    assert response.json()["detail"] == "没设审核口令时，只能在运行后端的电脑上审词"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -377,7 +395,7 @@ def test_review_endpoint_requires_local_review_header(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作缺少本地审核标记"
+    assert response.json()["detail"] == "这个请求不是词库页面发来的"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -412,7 +430,7 @@ def test_review_endpoint_requires_browser_origin_from_local_page(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作缺少本地页面 Origin"
+    assert response.json()["detail"] == "这个请求不是从网页发来的"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -444,7 +462,7 @@ def test_review_endpoint_rejects_forwarded_proxy_headers(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作不允许通过代理发起"
+    assert response.json()["detail"] == "没设审核口令时，不能隔着代理审词"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -476,7 +494,7 @@ def test_review_endpoint_rejects_cross_site_origin_from_local_browser(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作仅允许本机页面发起"
+    assert response.json()["detail"] == "没设审核口令时，要用 localhost 的地址打开页面才能审词"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -542,7 +560,7 @@ def test_review_endpoint_rejects_missing_server_review_token(
     response = client.post("/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept")
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作缺少或无效审核令牌"
+    assert response.json()["detail"] == "审核口令没填，或者不对"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -576,7 +594,7 @@ def test_review_endpoint_rejects_wrong_server_review_token(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作缺少或无效审核令牌"
+    assert response.json()["detail"] == "审核口令没填，或者不对"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]
 
@@ -610,6 +628,6 @@ def test_review_endpoint_requires_server_token_even_for_local_review_header(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "词库审核写操作缺少或无效审核令牌"
+    assert response.json()["detail"] == "审核口令没填，或者不对"
     pending = json.loads(lexicon_paths["pending"].read_text(encoding="utf-8"))
     assert [item["slang"] for item in pending] == ["资料群"]

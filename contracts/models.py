@@ -74,7 +74,8 @@ class RawIntelImportRequest(BaseSchema):
     SourcePolicy is assigned by the backend compliance step, not by callers.
     """
 
-    content: str = Field(min_length=1)
+    # 空的也收：和只有空格的一样，不分析，也不拦着同一批里别的
+    content: str
     source_type: SourceType
     created_at: datetime = Field(default_factory=_now)
 
@@ -86,7 +87,7 @@ class RawIntelInternal(BaseSchema):
     """
 
     id: str = Field(default_factory=_id)
-    content: str = Field(min_length=1)
+    content: str
     source_type: SourceType
     source_policy: SourcePolicy
     created_at: datetime = Field(default_factory=_now)
@@ -157,6 +158,8 @@ class RiskFinding(BaseSchema):
     risk_level: RiskLevel
     confidence: float = Field(ge=0.0, le=1.0)
     evidence_ids: list[str] = Field(default_factory=list)
+    # The exact words of the message that led to this finding, as written there.
+    quotes_masked: list[str] = Field(default_factory=list)
 
 
 class IntelCluster(BaseSchema):
@@ -178,6 +181,8 @@ class AgentStep(BaseSchema):
     input_summary: str
     output_summary: str
     duration_ms: int = Field(ge=0)
+    # How many messages an LLM answer was used for. None when the step does not record it.
+    llm_answers: int | None = Field(default=None, ge=0)
     created_at: datetime = Field(default_factory=_now)
 
 

@@ -297,3 +297,18 @@ def test_quote_with_ellipses_needs_every_part_in_order() -> None:
     assert find_unsupported("原文称「返现…先付」。", [source]) != []
     # 重复的字多也要马上有结果
     assert find_unsupported("原文称「返…返…返…返…返…返…赚」。", ["返" * 5_000]) != []
+
+
+@pytest.mark.parametrize(
+    ("claim", "supported"),
+    [
+        ("联系账号是 wx_****kfmt。", True),
+        ("联系账号是 ****kfmt。", True),
+        ("联系账号是 wx_****kfmx。", False),
+        ("联系方式是 ****。", False),
+    ],
+    ids=["原样引用", "省掉前缀", "代号不对", "只剩星号"],
+)
+def test_coded_account_has_to_match_the_source(claim: str, supported: bool) -> None:
+    unsupported = find_unsupported(claim, ["想做的加微信 wx_****kfmt，先进群"])
+    assert (unsupported == []) is supported

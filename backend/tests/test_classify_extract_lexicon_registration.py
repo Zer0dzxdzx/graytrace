@@ -27,6 +27,8 @@ def lexicon_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, 
         ),
         encoding="utf-8",
     )
+    # 大家共用一份案件时才存前后文，这里要看截得对不对
+    monkeypatch.setenv("P2I_SHARED_CASES", "1")
     monkeypatch.setattr(candidates, "PENDING_PATH", pending)
     monkeypatch.setattr(candidates, "VERSION_PATH", version)
     monkeypatch.setattr(candidates, "MAIN_LEXICON_PATH", main)

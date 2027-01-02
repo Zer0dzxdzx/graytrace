@@ -52,9 +52,15 @@ def _message_text(value: Any) -> str:
             if isinstance(item, str):
                 parts.append(item)
             elif isinstance(item, dict):
-                parts.append(str(item.get("text", "")))
+                parts.append(_shown_with_address(str(item.get("text", "")), item.get("href")))
         return "".join(parts)
     return ""
+
+
+def _shown_with_address(shown: str, href: Any) -> str:
+    """「点这里领取」下面可以藏着网址，导出时另记在 href 里，补在字后面。"""
+    hidden = isinstance(href, str) and href.startswith(("http://", "https://")) and href not in shown
+    return f"{shown}（{href}）" if hidden else shown
 
 
 def _parse_telegram_date(value: str) -> datetime:
