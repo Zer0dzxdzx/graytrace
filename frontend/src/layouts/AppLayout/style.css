@@ -45,8 +45,8 @@
 
 .app-brand svg {
   flex: none;
-  width: 29px;
-  height: 40px;
+  width: 28px;
+  height: 36px;
 }
 
 .app-brand small {
@@ -202,11 +202,6 @@ a.app-stop[aria-current]::before {
   .app-stop {
     line-height: 24px;
   }
-
-  .app-brand svg {
-    width: 26px;
-    height: 36px;
-  }
 }
 
 @media (max-width: 1399px) {
@@ -248,8 +243,8 @@ a.app-stop[aria-current]::before {
   }
 
   .app-brand svg {
-    width: 22px;
-    height: 31px;
+    width: 21px;
+    height: 27px;
   }
 
   .app-brand small,

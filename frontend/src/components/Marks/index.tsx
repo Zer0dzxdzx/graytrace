@@ -29,18 +29,21 @@ export function ArrowIcon({ back = false }: { back?: boolean }) {
   );
 }
 
-/** 深色底上的产品图标：原图标的黑色笔画改成白色，形状不变。 */
+/**
+ * 深色底上的产品图标。横线用线路的蓝，斜杠和圆点用高危的红。
+ * 画布 84×108，显示成 28×36 时 3 个单位正好是 1 个像素，横竖边不发虚。
+ */
 export function BrandMark() {
   return (
-    <svg viewBox="45 20 86 120" role="img" aria-label="GrayTrace 图标">
+    <svg viewBox="45 26 84 108" role="img" aria-label="GrayTrace 图标">
       <path
-        d="M45 47c0-11 9-20 20-20h46c12 0 20 13 13 23L104 80l21 31c7 10-1 23-13 23H65c-11 0-20-9-20-20V47Z"
+        d="M45 46c0-11 9-20 20-20h46c12 0 20 13 13 23L104 80l21 31c7 10-1 23-13 23H65c-11 0-20-9-20-20V46Z"
         fill="#fff"
       />
-      <path d="M60 58h36c7 0 12 5 12 12s-5 12-12 12H60V58Z" fill="#10151c" />
-      <path d="M61 99h40" stroke="#00f2ea" strokeWidth="11" strokeLinecap="round" />
-      <path d="M99 83l20 29" stroke="#ef4444" strokeWidth="11" strokeLinecap="round" />
-      <circle cx="112" cy="48" r="9" fill="#ef4444" />
+      <path d="M60 56h30a12 12 0 0 1 0 24H60V56Z" fill="#10151c" />
+      <path d="M60 92h27.5l8.2 12H60V92Z" fill="#0057d0" />
+      <path d="M98.5 90l17 25" stroke="#d9201a" strokeWidth="12" strokeLinecap="round" />
+      <circle cx="111" cy="44" r="9" fill="#d9201a" />
     </svg>
   );
 }
