@@ -4,6 +4,7 @@
    960 以上首屏是三栏的图，以下改成从上往下读。 */
 
 .gt-home {
+  --page: 1520px;
   --gutter: 56px;
   --gap: 40px;
   --c1: clamp(360px, 33vw, 474px);
@@ -246,7 +247,10 @@ svg.gt-terminus path {
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color var(--tint), color var(--tint), transform 0.12s;
+  transition:
+    background-color var(--tint),
+    color var(--tint),
+    transform 0.12s;
 }
 
 /* 按下去，一直到工作台打开 */
@@ -640,15 +644,6 @@ svg.gt-terminus path {
   white-space: nowrap;
 }
 
-.gt-trunk b {
-  color: var(--ink);
-  font-size: 17px;
-}
-
-.gt-trunk em {
-  margin-left: 3px;
-}
-
 /* 线旁边的小字，位置都从四步那一排的上沿算起 */
 .gt-notes {
   grid-column: 1 / -1;
@@ -665,7 +660,6 @@ svg.gt-terminus path {
 
 .gt-notes__others,
 .gt-notes__ends,
-.gt-notes__cache,
 .gt-aside {
   position: absolute;
 }
@@ -680,23 +674,6 @@ svg.gt-terminus path {
   left: calc(100% - var(--c3) + 52px);
   line-height: 19px;
   white-space: nowrap;
-}
-
-.gt-notes__cache {
-  top: calc(190px + var(--drop));
-  right: calc(var(--c3) - 30px + var(--inset));
-  left: var(--inset);
-  height: 10px;
-  border: solid var(--ink);
-  border-width: 0 2px 2px;
-  text-align: center;
-}
-
-.gt-notes__cache > span {
-  display: inline-block;
-  padding: 0 14px;
-  background: var(--paper);
-  line-height: 20px;
 }
 
 .gt-aside {
@@ -1083,11 +1060,11 @@ svg.gt-terminus {
   line-height: 1.3;
 }
 
-.gt-step__time {
+.gt-step__how {
   font-weight: 700;
 }
 
-.gt-step__time + p {
+.gt-step__how + p {
   max-width: 20em;
   margin-top: 8px;
 }
@@ -1583,11 +1560,6 @@ svg.gt-terminus {
   .gt-home:lang(en) .gt-pair strong {
     font-size: 19px;
   }
-
-  .gt-home:lang(en) .gt-trunk em {
-    display: block;
-    margin: 0;
-  }
 }
 
 .gt-home:lang(en) .gt-relation strong {
@@ -1596,7 +1568,7 @@ svg.gt-terminus {
 
 .gt-home:lang(en) .gt-pair strong,
 .gt-home:lang(en) .gt-pair p,
-.gt-home:lang(en) .gt-step__time + p,
+.gt-home:lang(en) .gt-step__how + p,
 .gt-home:lang(en) .gt-shot figcaption,
 .gt-home:lang(en) .gt-facts li,
 .gt-home:lang(en) .gt-source__head p {
@@ -1714,11 +1686,6 @@ svg.gt-terminus {
   .gt-home {
     --step: 140px;
     --drop: 24px;
-  }
-
-  .gt-trunk em {
-    display: block;
-    margin: 0;
   }
 
   .gt-panel {
@@ -1967,10 +1934,6 @@ svg.gt-terminus {
     font-size: 20px;
   }
 
-  .gt-notes__cache {
-    top: calc(176px + var(--drop));
-  }
-
   .gt-aside {
     top: 138px;
   }
@@ -2173,11 +2136,7 @@ svg.gt-terminus {
     font-size: 15px;
   }
 
-  .gt-trunk b {
-    font-size: 14px;
-  }
-
-  .gt-home .gt-trunk em {
+  .gt-trunk span {
     display: none;
   }
 
@@ -2242,17 +2201,6 @@ svg.gt-terminus {
   .gt-notes__others,
   .gt-notes__ends {
     display: none;
-  }
-
-  .gt-notes__cache {
-    position: static;
-    height: auto;
-    border: 0;
-    text-align: left;
-  }
-
-  .gt-notes__cache > span {
-    padding: 0;
   }
 
   .gt-aside {
@@ -2343,7 +2291,7 @@ svg.gt-terminus {
     font-size: 26px;
   }
 
-  .gt-step__time + p {
+  .gt-step__how + p {
     max-width: none;
   }
 
@@ -2531,7 +2479,7 @@ svg.gt-terminus {
   .gt-end__text p,
   .gt-stops li,
   .gt-why p,
-  .gt-step__time + p,
+  .gt-step__how + p,
   .gt-pair p,
   .gt-facts li {
     max-width: 42em;
@@ -2751,7 +2699,9 @@ svg.gt-terminus {
 
 .gt-slang [data-play] .gt-line--word {
   stroke-dasharray: 1 2;
-  animation: gt-to-gate 0.5s var(--arrive) 0.1s both, gt-past-gate 0.5s var(--arrive) var(--go) forwards;
+  animation:
+    gt-to-gate 0.5s var(--arrive) 0.1s both,
+    gt-past-gate 0.5s var(--arrive) var(--go) forwards;
 }
 
 .gt-lane--reject {
@@ -2862,4 +2812,3 @@ svg.gt-terminus {
     transform: none;
   }
 }
-

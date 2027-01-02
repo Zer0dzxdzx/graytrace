@@ -1,0 +1,419 @@
+/* 核对截图：左边图，中间蓝块改字，右栏是每一条。 */
+
+.shot-desk {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 28px;
+  min-height: 0;
+  margin-top: 14px;
+}
+
+.ui-stage > .ui-fail:has(+ .shot-desk),
+.shot-tip {
+  margin-top: 10px;
+}
+
+.shot-tip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+/* 红底上的文字按钮 */
+.shot-skip {
+  margin-left: 8px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- 图和框 ---------- */
+
+.shot-picture {
+  align-self: start;
+  max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--rule-zone);
+  background: #ededed;
+}
+
+.shot-picture__in {
+  position: relative;
+}
+
+.shot-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shot-frame {
+  position: absolute;
+  border: 3px solid var(--pale);
+  transition: border-color 0.15s;
+}
+
+/* 编号挂在框的外面，不压头像；没地方就放进框里 */
+.shot-frame i {
+  position: absolute;
+  top: -3px;
+  left: 100%;
+  min-width: 26px;
+  padding: 0 4px;
+  background: var(--pale);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 26px;
+  text-align: center;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.shot-frame i.is-inside {
+  right: -3px;
+  left: auto;
+}
+
+.shot-frame i.is-left {
+  right: 100%;
+  left: auto;
+}
+
+/* 还没核对的用虚线黑框 */
+.shot-frame.is-open {
+  border-style: dashed;
+  border-color: var(--ink);
+}
+
+.shot-frame.is-open i {
+  background: var(--ink);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .shot-frame:hover {
+    border-color: var(--blue);
+  }
+
+  .shot-frame.is-picked,
+  .shot-frame.is-picked:hover {
+    z-index: 1;
+    border: 4px solid var(--blue);
+  }
+
+  .shot-frame:is(:hover, .is-picked) i {
+    background: var(--blue);
+    color: #fff;
+  }
+}
+
+.shot-frame.is-picked i {
+  top: -4px;
+}
+
+/* ---------- 蓝块 ---------- */
+
+.shot-side {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.shot-check {
+  display: block;
+  padding: 20px 24px 22px;
+}
+
+/* 做完一步后焦点停在这里，只为了接着按 Tab，不用画框 */
+.ui-app .shot-check:focus {
+  outline: 0;
+}
+
+/* 二选一的两个按钮不分到两行 */
+.shot-choices {
+  display: flex;
+  gap: 12px;
+}
+
+.shot-check .ui-btn--fill {
+  padding: 0 16px;
+}
+
+.shot-check__from {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+
+.shot-check__from b {
+  flex: none;
+  padding: 0 10px;
+  background: #fff;
+  color: var(--blue);
+  font-weight: 800;
+  line-height: 30px;
+}
+
+.shot-check__from small {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.shot-pair {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.shot-crop {
+  max-height: 34vh;
+  overflow: auto;
+}
+
+.shot-crop div {
+  background-repeat: no-repeat;
+}
+
+/* 两层叠在一格里，一样的字号和留白，字就对得上 */
+.shot-edit {
+  display: grid;
+  border: 2px solid var(--pale);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.shot-edit > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 14px;
+  font: 500 20px/1.7 var(--font);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  text-spacing-trim: space-all;
+  text-wrap: wrap;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.shot-edit textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: transparent;
+  overflow: hidden;
+  resize: none;
+}
+
+/* 焦点框就是外面那一圈，变成白的 */
+.ui-app .shot-edit textarea {
+  caret-color: #fff;
+  outline: 0;
+}
+
+.ui-app .shot-edit textarea::selection {
+  background: rgb(255 255 255 / 35%);
+  color: transparent;
+}
+
+.shot-edit textarea::placeholder {
+  color: var(--on-blue);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .shot-edit:hover {
+    background: var(--blue-hover);
+  }
+}
+
+.shot-edit:focus-within {
+  border-color: #fff;
+  background: var(--blue-hover);
+  outline: 2px solid #fff;
+}
+
+/* 不加左右留白，不然后面的字会错开 */
+.ui-strip .shot-edit mark {
+  padding: 2px 0;
+  background: var(--blue-active);
+  color: #fff;
+  font-weight: inherit;
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+}
+
+/* 正在问的那一个 */
+.ui-strip .shot-edit mark.is-first {
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.shot-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+}
+
+.shot-tools.is-dragging .ui-btn {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.shot-tools .run-waited {
+  margin-left: 8px;
+  line-height: inherit;
+}
+
+.shot-note {
+  margin-top: 14px;
+  color: var(--mute);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ---------- 右栏的一行 ---------- */
+
+.shot-row {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 0 8px;
+}
+
+.shot-row > b {
+  grid-column: 1;
+  line-height: 24px;
+}
+
+.shot-row > span:not(.ui-row__state) {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-line;
+}
+
+.shot-row.is-dropped {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: var(--mute);
+}
+
+.shot-row.is-dropped .ui-row__state {
+  grid-column: 2;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- 各种宽度 ---------- */
+
+@media (min-width: 1600px) {
+  .shot-desk {
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  }
+
+  /* 够宽时，图和字左右对着看 */
+  .shot-pair:has(.shot-crop) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 1399px) {
+  .shot-desk {
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .shot-desk {
+    grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+    gap: 20px;
+  }
+  /* 问题和两个选择放得进一行 */
+  .shot-check .ui-btn {
+    padding: 0 10px;
+  }
+}
+
+@media (min-width: 861px) and (max-height: 820px) {
+  .shot-desk {
+    margin-top: 8px;
+  }
+
+  .shot-check {
+    padding: 14px 20px 16px;
+  }
+
+  .shot-pair {
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .shot-edit > * {
+    padding: 8px 12px;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+}
+
+/* 手机：先改字，图在下面 */
+@media (max-width: 860px) {
+  .shot-desk {
+    display: flex;
+    flex-direction: column-reverse;
+    order: 4;
+    gap: 18px;
+  }
+
+  .shot-side,
+  .shot-picture {
+    overflow: visible;
+  }
+
+  .shot-picture {
+    width: 100%;
+    max-height: none;
+  }
+
+  .shot-check {
+    margin-top: 0;
+    padding: 16px;
+  }
+
+  .shot-tools .ui-btn {
+    flex: 1 1 auto;
+  }
+
+  /* 只在电脑上有用的提示收起来了，别再占一道空 */
+  .shot-tools .ui-hint:has(.ui-desktop) {
+    display: none;
+  }
+
+  .shot-choices {
+    flex: 1;
+  }
+
+  .shot-choices .ui-btn {
+    flex: 1;
+  }
+
+  .shot-tip .ui-link,
+  .shot-skip {
+    min-height: 44px;
+  }
+}

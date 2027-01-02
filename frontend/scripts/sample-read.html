@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>认一遍样例截图，只给 sample-shot.mjs 用</title>
+<script type="module">
+  import { uploadOcrMessages } from '/src/api/ocr.ts';
+  import { loadPicture, paintCovers, pixelsOf, readScreenshot } from '/src/utils/screenshot.ts';
+
+  /** 导入页上的小样：涂黑以后的图，框出第一条 */
+  function previewOf(picture, { box }) {
+    const canvas = document.createElement('canvas');
+    const scale = 840 / picture.width;
+    canvas.width = 840;
+    canvas.height = Math.round(picture.height * scale);
+    const context = canvas.getContext('2d');
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    context.strokeStyle = '#0057d0';
+    context.lineWidth = 9;
+    context.strokeRect(
+      ...[box.x - 6, box.y - 6, box.width + 12, box.height + 12].map((side) => side * scale),
+    );
+    return canvas.toDataURL('image/webp', 0.86).split(',')[1];
+  }
+
+  const picture = await loadPicture(await (await fetch('/sample/chat.png')).blob());
+  let answer;
+  const { covers, messages } = await readScreenshot(
+    pixelsOf(picture),
+    async (tiff) => (answer = await uploadOcrMessages(tiff)),
+  );
+  paintCovers(picture, covers);
+
+  const to = new URLSearchParams(window.location.search).get('to');
+  await fetch(`http://127.0.0.1:${to}`, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify({ answer, preview: previewOf(picture, messages[0]) }),
+  });
+</script>

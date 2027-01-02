@@ -1,30 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { fitText, nameRooms, textWidth } from './text';
+import { entityWidth, fitText, NAME_MAX, NAME_SIZE } from './text';
 
-const CELL = 116;
-const at = (key: string, x: number, name: string, y = 0) => ({ key, x, y, name, width: textWidth(name, 16) });
-const shown = (names: Array<ReturnType<typeof at>>, mapWidth = 1000) => {
-  const rooms = nameRooms(names, CELL, mapWidth);
-  return names.map(({ key, name }) => fitText(name, 16, rooms.get(key)!));
-};
+describe('fitText', () => {
+  const shown = (name: string) => fitText(name, NAME_SIZE, NAME_MAX);
 
-describe('nameRooms', () => {
-  it('shows a long account in full when its neighbours are short', () => {
-    expect(shown([at('a', 100, '内部学习群'), at('b', 237, 'wx_****teach31'), at('c', 374, '群内')])).toEqual(['内部学习群', 'wx_****teach31', '群内']);
+  it('leaves an account of fourteen characters whole', () => {
+    expect(shown('wx_****teach31')).toBe('wx_****teach31');
+    expect(shown('tg_****chain55')).toBe('tg_****chain55');
   });
 
-  it('never lets two long neighbours touch', () => {
-    const long = '一个特别长的群名称放不进一格';
-    const names = [at('a', 100, long), at('b', 220, long), at('c', 340, long)];
-    const rooms = nameRooms(names, CELL, 1000);
-    names.slice(1).forEach((name, i) => {
-      expect(rooms.get(name.key)! / 2 + rooms.get(names[i].key)! / 2).toBeLessThanOrEqual(name.x - names[i].x);
-    });
-    expect(shown(names).every((text) => text.endsWith('…'))).toBe(true);
+  it('shortens a longer one in the middle, so that the last characters can still be compared', () => {
+    expect(shown('wx_****longaccountname2027')).toMatch(/^wx_\*{4}.*…2027$/);
+    expect(shown('新年福利内部学习交流第十二群')).toMatch(/^新年.*…第十二群$/);
   });
+});
 
-  it('keeps clear of the edge of the map and of names in the same row only', () => {
-    const rooms = nameRooms([at('a', 60, 'wx_****teach31'), at('b', 160, '内部学习群', 100)], CELL, 1000);
-    expect(rooms.get('a')).toBe(120);
-  });
+it('keeps room for the high risk tag next to the small words', () => {
+  expect(entityWidth({ name: '某个群', beside: '没写名字' })).toBeGreaterThan(100);
+  expect(entityWidth({ name: 'wx_****longaccountname2027', beside: '账号' })).toBe(NAME_MAX);
 });

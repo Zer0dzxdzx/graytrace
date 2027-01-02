@@ -38,7 +38,13 @@ export interface Drawing {
 }
 
 /** 圈的左边中点出发，一半走上面，一半走下面，在右边合拢。turn 把起点转到线进来的那一侧。 */
-function station(el: HTMLElement, kind: Station['kind'], turn: number, { x, y }: { x: number; y: number }, distance: number): Station {
+function station(
+  el: HTMLElement,
+  kind: Station['kind'],
+  turn: number,
+  { x, y }: { x: number; y: number },
+  distance: number,
+): Station {
   const stroke = parseFloat(getComputedStyle(el).borderTopWidth) || 0;
   const r = (el.offsetWidth - stroke) / 2;
   const straight = (el.offsetHeight - el.offsetWidth) / 2;
@@ -85,16 +91,34 @@ export function draw(map: HTMLElement, found: boolean): Drawing {
   if (end.y >= top) {
     const y = check.y;
     const bend = 22;
-    const down: [number, number][] = [[left, first.y], [left, y - bend], [left + bend, y]];
-    const up: [number, number][] = [[end.x - bend, y], [end.x, y + bend], [end.x, end.y]];
+    const down: [number, number][] = [
+      [left, first.y],
+      [left, y - bend],
+      [left + bend, y],
+    ];
+    const up: [number, number][] = [
+      [end.x - bend, y],
+      [end.x, y + bend],
+      [end.x, end.y],
+    ];
     return {
       wide: false,
       found,
       lines: [
         { key: 'all', kind: 'other', on: !found, d: routePath([...down, [check.x, y]], 16) },
         { key: 'source', kind: 'source', on: found, d: routePath([...down, ...up], 16) },
-        { key: 'aside', kind: 'fail', on: found, d: found ? `M${edge},${aside.y}H${aside.x - 14}` : '' },
-        { key: 'sign', kind: 'fail', on: !found, d: routePath([[check.x + 16, y], ...up.slice(0, 2), [end.x, end.y - 16]], 16) },
+        {
+          key: 'aside',
+          kind: 'fail',
+          on: found,
+          d: found ? `M${edge},${aside.y}H${aside.x - 14}` : '',
+        },
+        {
+          key: 'sign',
+          kind: 'fail',
+          on: !found,
+          d: routePath([[check.x + 16, y], ...up.slice(0, 2), [end.x, end.y - 16]], 16),
+        },
       ],
       arrows: [],
       ...distances(y, bend),
@@ -104,8 +128,16 @@ export function draw(map: HTMLElement, found: boolean): Drawing {
   const y = top + 17;
   const bend = 56;
   const [other, lures, transacts] = [y + TRACK, y + 2 * TRACK, y + 3 * TRACK];
-  const up: [number, number][] = [[end.x - bend, y], [end.x, y - bend], [end.x, end.y]];
-  const down = (to: number): [number, number][] => [[left, first.y], [left, to - bend], [left + bend, to]];
+  const up: [number, number][] = [
+    [end.x - bend, y],
+    [end.x, y - bend],
+    [end.x, end.y],
+  ];
+  const down = (to: number): [number, number][] => [
+    [left, first.y],
+    [left, to - bend],
+    [left + bend, to],
+  ];
   const drop = aside.y - (y + 4 * TRACK);
 
   return {
@@ -118,16 +150,36 @@ export function draw(map: HTMLElement, found: boolean): Drawing {
       { key: 'transacts', kind: 'transacts', on: true, d: `M${steps[2].x},${transacts}H${end.x}` },
       { key: 'stop', kind: 'stop', on: true, d: `M${end.x},${other - 10}V${transacts + 10}` },
       {
-        key: 'aside', kind: 'fail', on: found,
-        d: found ? routePath([[check.x + 22, aside.y - drop], [aside.x - drop, aside.y - drop], [aside.x - 11, aside.y - 11]], 14) : '',
+        key: 'aside',
+        kind: 'fail',
+        on: found,
+        d: found
+          ? routePath(
+              [
+                [check.x + 22, aside.y - drop],
+                [aside.x - drop, aside.y - drop],
+                [aside.x - 11, aside.y - 11],
+              ],
+              14,
+            )
+          : '',
       },
-      { key: 'sign', kind: 'fail', on: !found, d: routePath([[check.x + 21, y], up[0], up[1], [end.x, end.y + 20]], 30) },
+      {
+        key: 'sign',
+        kind: 'fail',
+        on: !found,
+        d: routePath([[check.x + 21, y], up[0], up[1], [end.x, end.y + 20]], 30),
+      },
       { key: 'source', kind: 'source', on: found, d: routePath([...down(y), ...up], 30) },
     ],
     arrows: found
       ? [
           [left, (last.y + y - bend) / 2, 90],
-          ...[0, 1, 2].map((i): [number, number, number] => [(steps[i].x + steps[i + 1].x) / 2, y, 0]),
+          ...[0, 1, 2].map((i): [number, number, number] => [
+            (steps[i].x + steps[i + 1].x) / 2,
+            y,
+            0,
+          ]),
           [end.x, (y - bend + end.y) / 2, -90],
         ]
       : [],

@@ -3,9 +3,14 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ReportPage } from './lazy';
 
-vi.mock('./Report', () => ({ default: () => <p>报告</p> }));
+vi.mock('./Case/Report', () => ({ default: () => <p>报告</p> }));
 
-const show = () => render(<Suspense fallback="正在加载"><ReportPage /></Suspense>);
+const show = () =>
+  render(
+    <Suspense fallback="正在加载">
+      <ReportPage />
+    </Suspense>,
+  );
 
 it('shows the loading text only while the page is still being downloaded', async () => {
   const { unmount } = show();

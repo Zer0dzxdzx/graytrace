@@ -1,163 +1,293 @@
-import { beforeEach, describe, it, expect } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
-import AppLayout from './index';
-import { SAMPLE } from '../../components/RelationGraph/fixtures';
-import { rememberHome } from '../../utils/homeLink';
+import type { AnalysisCase } from '../../api/cases';
+import {
+  caseOf,
+  FakeCaseServer,
+  forgetAll,
+  onMessage,
+  SAMPLE_MESSAGES,
+  snapshotOf,
+} from '../../case/fixtures';
+import { caseSession, dropSession } from '../../case/session';
+import PageTitle from '../../components/PageTitle';
+import { notice } from '../../routes';
 import { useAnalysisStore } from '../../store/analysisStore';
+import { rememberHome } from '../../utils/homeLink';
+import AppLayout from './index';
+import { refreshNewWords, useNewWords } from './newWords';
 
-beforeEach(() => useAnalysisStore.getState().clear());
+const JUDGED = { reviewDecisions: [1, 3, 5].map((n) => onMessage(n, 'approved')) };
+const store = useAnalysisStore.getState();
+let pendingCount = 0;
 
-describe('AppLayout', () => {
-  it('renders navigation items', () => {
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppLayout />
-      </MemoryRouter>,
-    );
+/** 服务器里有这几个案件 */
+function serve(...cases: AnalysisCase[]) {
+  const server = new FakeCaseServer(...cases);
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).endsWith('/lexicon/stats')
+      ? Response.json({
+          ok: true,
+          data: { mainLexiconSize: 1, pendingCount, lexiconVersion: '1' },
+          error: null,
+        })
+      : server.fetch(input, init),
+  );
+  return server;
+}
 
-    expect(screen.getByText('情报导入')).toBeInTheDocument();
-    expect(screen.getByText('研判报告')).toBeInTheDocument();
-    expect(screen.getByText('分析看板')).toBeInTheDocument();
+beforeEach(() => {
+  pendingCount = 0;
+  forgetAll();
+  useNewWords.setState({ count: 0 });
+  serve(caseOf());
+});
+afterEach(() => {
+  dropSession('c1');
+  vi.unstubAllGlobals();
+});
+
+const show = (path: string, state?: unknown) =>
+  render(
+    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="*" element={<p>页面内容</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const line = () => screen.getByRole('navigation', { name: '这个案件' });
+const reached = () => line().style.getPropertyValue('--reached');
+/** 画成灰的几站，也就是还没走到的 */
+const greyed = () =>
+  Array.from(line().querySelectorAll('.app-stop--ahead'), (stop) => stop.textContent);
+const here = () =>
+  within(line())
+    .queryAllByRole('link', { current: 'step' })
+    .map((stop) => stop.textContent);
+
+describe('四站', () => {
+  it('has the four stops, and only the import can be opened before there is a case', () => {
+    show('/cases');
+    const stops = within(line()).getAllByRole('link');
+    expect(stops.map((stop) => stop.textContent)).toEqual(['导入', '研判', '处置', '报告']);
+    expect(stops.map((stop) => stop.getAttribute('href'))).toEqual(['/import', null, null, null]);
+    expect(stops[3]).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('disables report navigation before a report exists', () => {
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppLayout />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('button', { name: /研判报告/ })).toBeDisabled();
+  it('greys out every step after the import while there is no case, on any page', () => {
+    for (const path of ['/cases', '/lexicon', '/sources', '/import']) {
+      const { unmount } = show(path);
+      expect(greyed()).toEqual(['研判', '处置', '报告']);
+      expect(reached()).toBe('0');
+      unmount();
+    }
   });
 
-  it('highlights the active route nav tab', () => {
-    render(
-      <MemoryRouter initialEntries={['/import']}>
-        <AppLayout />
-      </MemoryRouter>,
+  it('draws the line to 研判 while messages are open, with the later stops grey but open to visit', async () => {
+    show('/cases/c1');
+    await waitFor(() => expect(caseSession('c1').store.getState().load).toBe('ready'));
+    expect(reached()).toBe(String(1 / 3));
+    expect(greyed()).toEqual(['处置', '报告']);
+    expect(within(line()).getByRole('link', { name: '报告' })).toHaveAttribute(
+      'href',
+      '/cases/c1/report',
     );
-
-    const importItem = screen.getByRole('button', { name: /情报导入/ });
-    expect(importItem).toHaveClass('app-header__tab--active');
-    expect(importItem).toHaveAttribute('aria-current', 'page');
   });
 
-  it('renders header brand and status indicator', () => {
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppLayout />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('img', { name: 'GrayTrace 图标' })).toBeInTheDocument();
-    expect(screen.getByText('GrayTrace')).toBeInTheDocument();
-    expect(screen.getByText('黑灰产情报研判')).toBeInTheDocument();
-    expect(screen.getByText(/系统就绪/)).toBeInTheDocument();
+  it('draws the line to the end once everything is judged, and back again after an undo', async () => {
+    serve(caseOf(SAMPLE_MESSAGES, { reviewDecisions: JUDGED.reviewDecisions.slice(0, 2) }));
+    show('/cases/c1');
+    await waitFor(() => expect(caseSession('c1').store.getState().load).toBe('ready'));
+    act(() => void caseSession('c1').judge('m5', 'confirmed'));
+    expect(reached()).toBe('1');
+    expect(greyed()).toEqual([]);
+    act(() => void caseSession('c1').undo());
+    expect(reached()).toBe(String(1 / 3));
   });
 
+  it('follows the last opened case on other pages, reading it again after a reload', async () => {
+    serve(caseOf(SAMPLE_MESSAGES, JUDGED));
+    store.openCase('c1');
+    show('/lexicon');
+    await waitFor(() => expect(reached()).toBe('1'));
+    expect(within(line()).getByRole('link', { name: '处置' })).toHaveAttribute(
+      'href',
+      '/cases/c1/actions',
+    );
+  });
+
+  it('starts over while the next batch is being imported', () => {
+    store.openCase('c1');
+    show('/import/shot');
+    expect(reached()).toBe('0');
+    expect(here()).toEqual(['导入']);
+    expect(within(line()).getByText('研判').parentElement).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('marks the stop of the page that is open, and none on pages that are not a stop', () => {
+    const at: Record<string, string[]> = {
+      '/import': ['导入'],
+      '/cases/c1': ['研判'],
+      '/cases/c1/actions': ['处置'],
+      '/cases/c1/report': ['报告'],
+      '/cases/c1/': ['研判'],
+      '/cases/c1/actions/': ['处置'],
+      '/cases': [],
+      '/lexicon': [],
+    };
+    for (const [path, names] of Object.entries(at)) {
+      const { unmount } = show(path);
+      expect(here()).toEqual(names);
+      unmount();
+    }
+  });
+
+  it('treats a case that cannot be found as no case', async () => {
+    show('/cases/gone');
+    await waitFor(() => expect(greyed()).toEqual(['研判', '处置', '报告']));
+    dropSession('gone');
+  });
+
+  it('opens the stops for a result that was not saved as a case', () => {
+    store.keepDraft(
+      { title: '草稿', snapshot: snapshotOf(SAMPLE_MESSAGES), problem: '没连上' },
+      { texts: [] },
+    );
+    show('/cases/draft');
+    expect(here()).toEqual(['研判']);
+    expect(within(line()).getByRole('link', { name: '报告' })).toHaveAttribute(
+      'href',
+      '/cases/draft/report',
+    );
+  });
+});
+
+describe('其他页面', () => {
+  it('links the three other pages and marks only the one that is open', () => {
+    show('/cases');
+    const links = within(screen.getByRole('navigation', { name: '其他页面' })).getAllByRole('link');
+    expect(
+      links.map((link) => [
+        link.textContent,
+        link.getAttribute('href'),
+        link.getAttribute('aria-current'),
+      ]),
+    ).toEqual([
+      ['案件', '/cases', 'page'],
+      ['黑话词库', '/lexicon', null],
+      ['采集来源', '/sources', null],
+    ]);
+  });
+
+  it('does not mark 案件 inside a case', () => {
+    show('/cases/c1');
+    expect(screen.getByRole('link', { name: '案件' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows how many new words wait, and updates when a page says so', async () => {
+    pendingCount = 3;
+    show('/cases');
+    expect(await screen.findByText('3 个新词')).toBeInTheDocument();
+    pendingCount = 0;
+    await act(refreshNewWords);
+    expect(screen.queryByText(/个新词/)).toBeNull();
+  });
+
+  it('keeps the last known number when the count cannot be read', async () => {
+    useNewWords.setState({ count: 2 });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await refreshNewWords();
+    expect(useNewWords.getState().count).toBe(2);
+  });
+});
+
+describe('外框', () => {
   it('links the brand back to the home page in the language it was left in', () => {
     rememberHome('/?lang=en');
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppLayout />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('link', { name: /GrayTrace/ })).toHaveAttribute('href', '/?lang=en');
+    show('/cases');
+    const brand = screen.getByRole('link', { name: /GrayTrace/ });
+    expect(brand).toHaveAttribute('href', '/?lang=en');
+    expect(within(brand).getByRole('img', { name: 'GrayTrace 图标' })).toBeInTheDocument();
+    expect(within(brand).getByText('黑灰产情报研判')).toBeInTheDocument();
   });
 
   it('renders the routed page inside the main landmark, which the skip link targets', () => {
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="dashboard" element={<p>页面内容</p>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
-
+    show('/cases');
     const main = screen.getByRole('main');
     expect(within(main).getByText('页面内容')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '跳到正文' })).toHaveAttribute('href', `#${main.id}`);
   });
 
-  /** 画成灰线的步骤，也就是还没有结果可看的 */
-  function greyed(path: string) {
-    const { container, unmount } = render(<MemoryRouter initialEntries={[path]}><AppLayout /></MemoryRouter>);
-    const steps = Array.from(container.querySelectorAll('.app-route__step--ahead'), (step) => step.textContent);
-    unmount();
-    return steps;
-  }
-
-  it('greys out every step while there is no result, on any page', () => {
-    const all = ['情报导入', '合规清洗', '关系绑定', '分析看板', '研判报告'];
-    for (const path of ['/link', '/review', '/collectors']) expect(greyed(path)).toEqual(all);
-  });
-
-  it('greys out nothing once there is a result, and only the report when the result has none', () => {
-    useAnalysisStore.getState().setResult([], SAMPLE);
-    expect(greyed('/import')).toEqual([]);
-    expect(greyed('/review')).toEqual([]);
-    useAnalysisStore.getState().setResult([], { ...SAMPLE, report: null });
-    expect(greyed('/link')).toEqual(['研判报告']);
-  });
-
-  it('skips to the content without changing the address, so a report opened from a case keeps its data', () => {
-    window.history.replaceState({ usr: { analysisSnapshot: 'case' } }, '', '/report/rpt-1');
-    render(<BrowserRouter><AppLayout /></BrowserRouter>);
+  it('skips to the content without changing the address', () => {
+    window.history.replaceState({ usr: { from: 'list' } }, '', '/cases/c1/report#section-003');
+    render(
+      <BrowserRouter>
+        <AppLayout />
+      </BrowserRouter>,
+    );
 
     // fireEvent 返回 false 表示默认的跳转被拦下了
     expect(fireEvent.click(screen.getByRole('link', { name: '跳到正文' }))).toBe(false);
     expect(screen.getByRole('main')).toHaveFocus();
-    expect(window.location.hash).toBe('');
-    expect(window.history.state.usr).toEqual({ analysisSnapshot: 'case' });
+    expect(window.location.hash).toBe('#section-003');
+    expect(window.history.state.usr).toEqual({ from: 'list' });
   });
 
-  it('opens and closes the phone menu, and closes it after picking a page', () => {
+  it('puts the focus on the new title after a page change, but not when the app opens', () => {
     render(
-      <MemoryRouter initialEntries={['/import']}>
-        <AppLayout />
+      <MemoryRouter initialEntries={['/cases']}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="cases" element={<PageTitle key="cases" title="案件列表" />} />
+            <Route path="lexicon" element={<PageTitle key="lexicon" title="词库页" />} />
+          </Route>
+        </Routes>
       </MemoryRouter>,
     );
-
-    const menu = screen.getByRole('button', { name: '菜单' });
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(menu);
-    expect(menu).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.keyDown(menu, { key: 'Escape' });
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
-
-    fireEvent.click(menu);
-    fireEvent.click(screen.getByRole('button', { name: '案件复核' }));
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: '案件复核' })).toHaveAttribute('aria-current', 'page');
+    expect(document.body).toHaveFocus();
+    const link = screen.getByRole('link', { name: /黑话词库/ });
+    link.focus();
+    fireEvent.click(link);
+    expect(screen.getByRole('heading', { name: '词库页' })).toHaveFocus();
   });
 
-  /** 白线画到第几站、当前站的标记在第几站 */
-  const drawnRoute = (container: HTMLElement) => {
-    const route = container.querySelector<HTMLElement>('.app-route')!;
-    return { filled: route.style.getPropertyValue('--filled'), at: route.style.getPropertyValue('--at'), marker: container.querySelectorAll('.app-route__here').length };
-  };
-
-  it('fills the line to the last step with a result, and moves the marker without touching the line', () => {
-    const { container } = render(<MemoryRouter initialEntries={['/import']}><AppLayout /></MemoryRouter>);
-    expect(drawnRoute(container)).toEqual({ filled: '0', at: '0', marker: 1 });
-
-    act(() => useAnalysisStore.getState().setResult([], SAMPLE));
-    expect(drawnRoute(container)).toEqual({ filled: '4', at: '0', marker: 1 });
-    fireEvent.click(screen.getByRole('button', { name: '分析看板' }));
-    expect(drawnRoute(container)).toEqual({ filled: '4', at: '3', marker: 1 });
-
-    act(() => useAnalysisStore.getState().setResult([], { ...SAMPLE, report: null }));
-    expect(drawnRoute(container).filled).toBe('3');
-    act(() => useAnalysisStore.getState().clear());
-    expect(drawnRoute(container)).toEqual({ filled: '0', at: '3', marker: 1 });
+  it('names the browser tab after the page, and after the case inside a case', async () => {
+    show('/lexicon');
+    expect(document.title).toBe('黑话词库 · GrayTrace');
+    cleanup();
+    show('/cases/c1/actions');
+    await waitFor(() => expect(document.title).toBe('学习群引流 · 处置 · GrayTrace'));
   });
 
-  it('shows no marker on pages that are not a step', () => {
-    const { container } = render(<MemoryRouter initialEntries={['/review']}><AppLayout /></MemoryRouter>);
-    expect(drawnRoute(container).marker).toBe(0);
+  it('says what a redirect brought along, and nothing for other states', () => {
+    const { unmount } = show('/cases', notice('这份报告不在你的案件里。'));
+    expect(screen.getByRole('status')).toHaveTextContent('这份报告不在你的案件里。');
+    unmount();
+    show('/cases', { from: 'list' });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('says it only once, not again after a reload', () => {
+    window.history.replaceState(
+      { usr: notice('这份报告不在你的案件里。'), key: 'k', idx: 0 },
+      '',
+      '/cases',
+    );
+    const open = () =>
+      render(
+        <BrowserRouter>
+          <AppLayout />
+        </BrowserRouter>,
+      );
+    const { unmount } = open();
+    expect(screen.getByRole('status')).toHaveTextContent('这份报告不在你的案件里。');
+    unmount();
+    open();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(window.history.state).toMatchObject({ key: 'k', idx: 0 });
   });
 });

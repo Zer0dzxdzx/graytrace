@@ -1,0 +1,212 @@
+/* ---------- 采集来源 ---------- */
+
+.src-stage {
+  overflow: auto;
+  scroll-padding-block: 12px;
+}
+
+/* 一句话不从中间断开，放不下就整句换行 */
+.src-lead span,
+.src-batch .ui-lead span {
+  display: inline-block;
+}
+
+.src-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-top: 18px;
+  border-top: 2px solid var(--ink);
+}
+
+.src-grid li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.src-grid b {
+  font-weight: 800;
+}
+
+.src-grid :is(span, small) {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.src-grid span {
+  grid-row: 2;
+  grid-column: 1 / 3;
+}
+
+/* 选中的一批 */
+
+.src-batch {
+  flex: none;
+  margin-top: 26px;
+}
+
+.src-batch h2 {
+  text-wrap: balance;
+  word-break: keep-all;
+}
+
+.src-batch .ui-lead {
+  font-size: 15px;
+}
+
+.src-batch ul {
+  margin-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.src-batch li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  gap: 0 20px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.src-batch li small {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.src-batch li p {
+  overflow-wrap: anywhere;
+}
+
+.src-batch li div > small {
+  display: block;
+}
+
+.src-batch li button {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .src-batch li button:hover {
+    color: var(--ink);
+  }
+}
+
+.src-batch li button .ui-icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+
+.src-batch li button[aria-expanded='true'] .ui-icon {
+  transform: rotate(90deg);
+}
+
+.src-basis {
+  grid-column: 2 / 5;
+  margin-top: 8px;
+  padding: 12px 16px;
+  background: var(--zone);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.src-basis[hidden] {
+  display: none;
+}
+
+.src-basis > p {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.src-basis dl > div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.src-basis dt {
+  grid-row: 1;
+  color: var(--mute);
+}
+
+.src-basis dd {
+  grid-column: 2;
+  margin: 0;
+}
+
+.src-loading {
+  margin-top: 12px;
+  color: var(--mute);
+}
+
+.src-problem {
+  padding: 10px 14px;
+  background: var(--red);
+  color: #fff;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1180px) {
+  .src-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .src-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 先挑批次，下面再看这一批的内容 */
+  .src-stage > :is(.src-batch, .src-loading, .ui-fail) {
+    order: 6;
+  }
+
+  .src-stage > .src-batch {
+    margin-top: 24px;
+    margin-bottom: 28px;
+  }
+
+  .src-batch li {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 0 10px;
+    align-items: center;
+  }
+
+  .src-batch li > div {
+    grid-column: 2 / 4;
+  }
+
+  .src-batch li > small:first-child {
+    align-self: start;
+  }
+
+  .src-batch li > small:not(:first-child) {
+    grid-column: 2;
+  }
+
+  .src-batch li button {
+    min-height: 44px;
+    padding-left: 12px;
+    line-height: 44px;
+  }
+
+  .src-basis {
+    grid-column: 1 / 4;
+    margin-top: 0;
+  }
+}

@@ -1,0 +1,61 @@
+/* 工作台的底子：清掉浏览器自带的样子，定下焦点框和选中的颜色。
+   清样子的规则优先级都是 0，不会压过各页自己的样式。 */
+
+:where(.ui-app) *,
+:where(.ui-app) *::before,
+:where(.ui-app) *::after {
+  box-sizing: border-box;
+}
+
+:where(.ui-app) :where(h1, h2, h3, p, ul, ol, dl, dt, dd, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.ui-app) :where(ul, ol) {
+  list-style: none;
+}
+
+:where(.ui-app) :where(b, strong) {
+  font-weight: 800;
+}
+
+:where(.ui-app) :where(em, i) {
+  font-style: normal;
+}
+
+:where(.ui-app) :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(.ui-app) :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+:where(.ui-app) :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.ui-app ::selection {
+  background: var(--pale);
+  color: var(--ink);
+}
+
+/* 只给读屏软件听的 */
+.ui-aside {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

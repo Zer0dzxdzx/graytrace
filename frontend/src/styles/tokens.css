@@ -1,6 +1,6 @@
 /* 首页和工作台共用的颜色与字体。颜色有固定含义，每一页都一样：
    蓝 = 选中内容的原文出处，浅蓝 = 其他材料，青绿 = 引流至，琥珀 = 交易途径，红 = 只给高危和失败。
-   constants/colors.ts 里的 COLORS 用同样的数值，画 SVG 和配置 Ant Design 时用，改颜色要两处一起改。 */
+   constants/colors.ts 里的 COLORS 用同样的数值，画 SVG 时用，改颜色要两处一起改。 */
 
 /* 中文子集，400–900 可变字重，由 scripts/home_fonts.py 生成。
    上下边界按汉字的字面重新设定，按钮和标签里的字才会居中。 */
@@ -17,38 +17,44 @@
 :root {
   --ink: #10151c;
   --ink-hover: #2b3642;
+  --ink-active: #45525f;
   --mute: #55616e;
   --paper: #fff;
   --zone: #eff3f7;
   --zone-hover: #e0e8f0;
+  --zone-active: #cbd7e3;
   --rule: #d5dbe2;
+  /* 灰蓝底上的细线 */
+  --rule-zone: #c9d4df;
   --blue: #0057d0;
+  --blue-hover: #0048ad;
+  --blue-active: #003c92;
   --blue-tint: #dbe9fd;
   --pale: #8fbaf2;
   --teal: #007f74;
   --teal-text: #006e63;
   --amber: #ffb000;
   --red: #d9201a;
+  --red-hover: #b01510;
+  --red-active: #8c0f0b;
   --shut: #8a96a3;
+
+  /* 不能按的按钮：框和字。进度条还没走到的那段 */
+  --off: #b6c2ce;
+  --off-text: #5b6773;
+  --track: #cfdae6;
 
   /* 蓝条上的次要文字 */
   --on-blue: #e3eefd;
 
-  /* 深色顶栏上的次要文字、不能点的文字，和还没走到的线段 */
+  /* 深色顶栏上的次要文字，和还没走到的线段 */
   --on-ink: #cfd7df;
-  --on-ink-off: #a3afbb;
   --ahead: #5d6976;
   --ahead-ring: #8d99a6;
 
-  --page: 1520px;
-  --gutter: 40px;
-  --font: 'Overpass', 'Overpass Fallback', 'GT Hei', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-}
-
-@media (max-width: 860px) {
-  :root {
-    --gutter: 20px;
-  }
+  --font:
+    'Overpass', 'Overpass Fallback', 'GT Hei', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
 }
 
 body {

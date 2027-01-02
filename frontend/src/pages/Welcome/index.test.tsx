@@ -26,7 +26,10 @@ describe('WelcomePage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('每条结论，都有出处');
     expect(screen.getByText(/每条结论都附上原文里的依据/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '看我做了什么' })).toHaveAttribute('href', '#author');
-    expect(screen.getAllByRole('link', { name: '跑一遍样例' })[0]).toHaveAttribute('href', '/import?demo=1');
+    expect(screen.getAllByRole('link', { name: '跑一遍样例' })[0]).toHaveAttribute(
+      'href',
+      '/import?demo=1',
+    );
     expect(screen.getAllByRole('link', { name: '看源码' })[0]).toHaveAttribute('href', REPO_URL);
     expect(screen.getByRole('link', { name: '设计文档' })).toHaveAttribute('href', CASE_STUDY_URL);
   });
@@ -41,7 +44,11 @@ describe('WelcomePage', () => {
     expect(highlighted(container)).toContain('首单体验');
 
     fireEvent.click(conclusions[1]);
-    expect(highlighted(container)).toEqual(['内部学习群', '公开区不方便发内容', '加备用号 wx_****abc']);
+    expect(highlighted(container)).toEqual([
+      '内部学习群',
+      '公开区不方便发内容',
+      '加备用号 wx_****abc',
+    ]);
     expect(within(source(container)).getByRole('heading')).toHaveTextContent('材料 1');
     expect(source(container)).toHaveTextContent('这边有个内部学习群');
     expect(container.querySelector('[aria-live]')).toHaveTextContent('依据：材料 1');
@@ -49,11 +56,15 @@ describe('WelcomePage', () => {
 
   it('shows only the selected conclusion, with its level in words', () => {
     renderPage();
-    expect(screen.getByRole('heading', { name: '诈骗引流' }).parentElement).toHaveTextContent('高危置信度 95%');
+    expect(screen.getByRole('heading', { name: '诈骗引流' }).parentElement).toHaveTextContent(
+      '高危置信度 95%',
+    );
     expect(screen.getByRole('button', { name: '看这 4 处原文依据' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /材料 5/ }));
-    expect(screen.getByRole('heading', { name: '诈骗引流' }).parentElement).toHaveTextContent('中危置信度 79%');
+    expect(screen.getByRole('heading', { name: '诈骗引流' }).parentElement).toHaveTextContent(
+      '中危置信度 79%',
+    );
     expect(screen.getByRole('button', { name: '看这 3 处原文依据' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '看这 4 处原文依据' })).toBeNull();
   });
@@ -105,9 +116,11 @@ describe('WelcomePage', () => {
 
     expect(targets).toHaveLength(6);
     expect(targets.filter((href) => !href.startsWith('#'))).toEqual(['/import?demo=1', REPO_URL]);
-    targets.filter((href) => href.startsWith('#')).forEach((href) => {
-      expect(container.querySelector(href)).not.toBeNull();
-    });
+    targets
+      .filter((href) => href.startsWith('#'))
+      .forEach((href) => {
+        expect(container.querySelector(href)).not.toBeNull();
+      });
   });
 
   it('keeps the section links that were shared before the redesign', () => {
@@ -138,18 +151,18 @@ describe.each<Lang>(['zh', 'en'])('home content (%s)', (lang) => {
         return;
       }
       const stops = t.passage[item - 1].split('|');
-      stops.forEach((stop) => expect(parseMarked(stop).filter((seg) => seg.mark !== null)).toHaveLength(1));
+      stops.forEach((stop) =>
+        expect(parseMarked(stop).filter((seg) => seg.mark !== null)).toHaveLength(1),
+      );
       expect([...new Set(cited)].sort()).toEqual(stops.map((_, i) => i + 1));
     });
   });
 
   it('shows the counts the demo run produced', () => {
-    const { extract, link, clean, qa } = t.steps;
+    const { extract, link } = t.steps;
     expect(extract.groups.reduce((sum, g) => sum + g.items.length, 0)).toBe(21);
     expect(link.lines.reduce((sum, line) => sum + line.arrows.length, 0)).toBe(8);
     link.lines.forEach((line) => expect(line.stops).toHaveLength(line.arrows.length + 1));
-    const total = [clean, extract, link, qa].reduce((sum, s) => sum + (s.time === '<1 ms' ? 0 : parseInt(s.time, 10)), 0);
-    expect(total).toBe(25);
   });
 
   // 已经在词库里的词点「通过」会失败，示例里不能有
@@ -157,9 +170,11 @@ describe.each<Lang>(['zh', 'en'])('home content (%s)', (lang) => {
     const known = lexicon.flatMap(({ word, aliases }) => [word, ...aliases]);
     expect(t.slang.map((row) => row.word)).toEqual(pending.map((item) => item.slang));
     t.slang.forEach((row) => expect(known).not.toContain(row.word));
-    t.slang.filter((row) => row.verdict === 'merge').forEach((row) => {
-      expect(lexicon.some(({ word }) => row.label.includes(word))).toBe(true);
-    });
+    t.slang
+      .filter((row) => row.verdict === 'merge')
+      .forEach((row) => {
+        expect(lexicon.some(({ word }) => row.label.includes(word))).toBe(true);
+      });
     expect(t.slangLead).toMatch(lang === 'zh' ? /示例/ : /examples/);
   });
 

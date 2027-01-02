@@ -50,14 +50,19 @@ export function createStage(): Stage {
     clear();
     const current = run;
     const elapsed = current.began === null ? 0 : performance.now() - current.began;
-    playing = current.score().map(({ el, frames, at, ms, easing }) =>
-      el.animate(frames, { delay: at - elapsed, duration: ms, easing, fill: 'backwards' }));
+    playing = current
+      .score()
+      .map(({ el, frames, at, ms, easing }) =>
+        el.animate(frames, { delay: at - elapsed, duration: ms, easing, fill: 'backwards' }),
+      );
     if (current.began === null) {
       playing.forEach((animation) => animation.pause());
       return;
     }
     Promise.all(playing.map((animation) => animation.finished)).then(
-      () => { if (run === current) end(); },
+      () => {
+        if (run === current) end();
+      },
       () => undefined,
     );
   };
@@ -117,41 +122,72 @@ function pen(start: number, legs: Leg[]) {
     time: (distance: number) => pass(distance).time,
     /** 走过 from 到 to 这一截：什么时候出发，用多久，中间怎么快慢 */
     run: (from: number, to: number) => {
-      const stops = [from, ...laps.map((lap) => lap.gone).filter((each) => each > from && each < to), to];
+      const stops = [
+        from,
+        ...laps.map((lap) => lap.gone).filter((each) => each > from && each < to),
+        to,
+      ];
       const passed = stops.map(pass);
       const begin = passed[0].time;
       const ms = passed[passed.length - 1].time - begin;
       return {
         at: begin,
         ms,
-        shown: stops.map((distance, i): Shown => [
-          (passed[i].time - begin) / ms,
-          distance - from,
-          passed[i + 1] && glide(passed[i].speed, passed[i + 1].speed),
-        ]),
+        shown: stops.map(
+          (distance, i): Shown => [
+            (passed[i].time - begin) / ms,
+            distance - from,
+            passed[i + 1] && glide(passed[i].speed, passed[i + 1].speed),
+          ],
+        ),
       };
     },
   };
 }
 
 /** 线从起点露出多长，随时间变。 */
-function reveal(el: SVGPathElement, at: number, ms: number, shown: Shown[], total = el.getTotalLength()): Track {
+function reveal(
+  el: SVGPathElement,
+  at: number,
+  ms: number,
+  shown: Shown[],
+  total = el.getTotalLength(),
+): Track {
   return {
-    el, at, ms,
+    el,
+    at,
+    ms,
     frames: shown.map(([offset, length, easing = 'linear']) => ({
-      offset, easing, visibility: 'visible', strokeDasharray: `${total} ${total}`, strokeDashoffset: total - length,
+      offset,
+      easing,
+      visibility: 'visible',
+      strokeDasharray: `${total} ${total}`,
+      strokeDashoffset: total - length,
     })),
   };
 }
 
 /** 一直是这个样子，到时候一下换成样式表里的样子。 */
-const hold = (el: Element, ms: number, look: Keyframe): Track => ({ el, at: 0, ms, frames: [look, look] });
+const hold = (el: Element, ms: number, look: Keyframe): Track => ({
+  el,
+  at: 0,
+  ms,
+  frames: [look, look],
+});
 
-const lineOf = (root: Element, key: Line['key']) => root.querySelector<SVGPathElement>(`[data-line='${key}']`)!;
-const maskOf = (root: Element, key: Line['key']) => root.querySelector<SVGPathElement>(`[data-mask='${key}']`)!;
+const lineOf = (root: Element, key: Line['key']) =>
+  root.querySelector<SVGPathElement>(`[data-line='${key}']`)!;
+const maskOf = (root: Element, key: Line['key']) =>
+  root.querySelector<SVGPathElement>(`[data-mask='${key}']`)!;
 
 /** 虚线靠遮罩露出来，虚线本身的格子不动。 */
-function dashes(root: Element, key: Line['key'], at: number, ms: number, shown: (total: number) => Shown[]): Track[] {
+function dashes(
+  root: Element,
+  key: Line['key'],
+  at: number,
+  ms: number,
+  shown: (total: number) => Shown[],
+): Track[] {
   const mask = maskOf(root, key);
   const visible = { visibility: 'visible' };
   return [
@@ -176,10 +212,25 @@ function ink(root: Element, stations: Station[], when: (station: Station) => num
     const [ms, easing] = station.kind === 'end' ? [240, BRAKE] : [CLOSE, ARRIVE];
     return [
       hold(mark, at + ms, { borderColor: 'var(--rule)' }),
-      reveal(stroke, at, ms, [[0, 0, easing], [1, half]], half),
-      ...(station.kind === 'pill' ? [mark, stroke].map((el) => (
-        { el, at, ms, easing, frames: [{ transform: 'scale(0.86)' }, { transform: 'none' }] }
-      )) : []),
+      reveal(
+        stroke,
+        at,
+        ms,
+        [
+          [0, 0, easing],
+          [1, half],
+        ],
+        half,
+      ),
+      ...(station.kind === 'pill'
+        ? [mark, stroke].map((el) => ({
+            el,
+            at,
+            ms,
+            easing,
+            frames: [{ transform: 'scale(0.86)' }, { transform: 'none' }],
+          }))
+        : []),
     ];
   });
 }
@@ -187,13 +238,21 @@ function ink(root: Element, stations: Station[], when: (station: Station) => num
 /** 叉分两笔画。 */
 const STRIKE = 90;
 const strike = (cross: Element, at: number): Track[] =>
-  Array.from(cross.querySelectorAll('path'), (path, i) => reveal(path, at + i * STRIKE, STRIKE, [[0, 0], [1, path.getTotalLength()]]));
+  Array.from(cross.querySelectorAll('path'), (path, i) =>
+    reveal(path, at + i * STRIKE, STRIKE, [
+      [0, 0],
+      [1, path.getTotalLength()],
+    ]),
+  );
 
 /** 虚线从质检出来，越走越慢，停在叉前面，然后画上叉。 */
 function fail(root: Element, key: 'aside' | 'sign', at: number, ms: number): Track[] {
   const cross = root.querySelector(key === 'sign' ? '.gt-terminus' : '.gt-aside__cross')!;
   return [
-    ...dashes(root, key, at, ms, (total) => [[0, 0, BRAKE], [1, total]]),
+    ...dashes(root, key, at, ms, (total) => [
+      [0, 0, BRAKE],
+      [1, total],
+    ]),
     // 叉有白底，会在「没有依据」的框上留一个缺口，画叉之前先不露
     hold(cross, at + ms, { visibility: 'hidden' }),
     ...strike(cross, at + ms),
@@ -210,7 +269,9 @@ export function shownParts(root: Element): Parts {
   (['others', 'all', 'sign', 'source'] as const).forEach((key) => {
     const line = root.querySelector(`[data-line='${key}']`);
     if (!line || getComputedStyle(line).visibility === 'hidden') return;
-    const { strokeDasharray, strokeDashoffset } = getComputedStyle(root.querySelector(`[data-mask='${key}']`) ?? line);
+    const { strokeDasharray, strokeDashoffset } = getComputedStyle(
+      root.querySelector(`[data-mask='${key}']`) ?? line,
+    );
     const total = parseFloat(strokeDasharray);
     parts[key] = total ? Math.max(0, 1 - parseFloat(strokeDashoffset) / total) : 1;
   });
@@ -231,13 +292,20 @@ interface Laying {
 const [GAIN, SLOW] = [0.12, 0.5];
 
 /** 领头的线先收回 parts 里露出的部分，再重新铺到头，经过哪一站，哪一站着墨。 */
-function lay(root: HTMLElement, { found, stations }: Drawing, { start, quotes, rest, steps }: Laying, parts: Parts) {
+function lay(
+  root: HTMLElement,
+  { found, stations }: Drawing,
+  { start, quotes, rest, steps }: Laying,
+  parts: Parts,
+) {
   const lead = lineOf(root, found ? 'source' : 'all');
   const total = lead.getTotalLength();
   const terminus = root.querySelector<HTMLElement>('.gt-terminus')!;
   // 终点那一站有一圈白边，线走到白边就看不见了，在那里收住
   const length = total - (found ? terminus.offsetWidth / 2 + 5 : 0);
-  const last = Math.max(...stations.filter(({ kind }) => kind === 'ring').map(({ distance }) => distance));
+  const last = Math.max(
+    ...stations.filter(({ kind }) => kind === 'ring').map(({ distance }) => distance),
+  );
 
   const slow = last / quotes;
   const fast = ((length - last) / rest - (GAIN * slow) / 2) / (1 - GAIN / 2 - SLOW / 2);
@@ -256,10 +324,18 @@ function lay(root: HTMLElement, { found, stations }: Drawing, { start, quotes, r
     /** 质检那一站合上的时刻。ARRIVE 收尾很慢，最后 30 ms 看上去已经合上了 */
     checked: touch(stations.filter(({ kind }) => kind === 'pill')[3]) + CLOSE - 30,
     tracks: [
-      reveal(lead, 0, all, [
-        [0, (parts[found ? 'source' : 'all'] ?? 0) * total],
-        ...shown.map(([offset, ...how]): Shown => [(start + offset * (all - start)) / all, ...how]),
-      ], total),
+      reveal(
+        lead,
+        0,
+        all,
+        [
+          [0, (parts[found ? 'source' : 'all'] ?? 0) * total],
+          ...shown.map(
+            ([offset, ...how]): Shown => [(start + offset * (all - start)) / all, ...how],
+          ),
+        ],
+        total,
+      ),
       ...ink(root, stations, (station) => {
         if (station.kind === 'end') return all;
         return station.kind === 'ring' || steps.includes(station) ? touch(station) : -1;
@@ -269,7 +345,12 @@ function lay(root: HTMLElement, { found, stations }: Drawing, { start, quotes, r
 }
 
 /** 和领头的线并排的一条：领头的走到 begin，它从自己的起点跟上，一样快慢。 */
-function follow(root: Element, hand: ReturnType<typeof pen>, key: Line['key'], begin: number): Track {
+function follow(
+  root: Element,
+  hand: ReturnType<typeof pen>,
+  key: Line['key'],
+  begin: number,
+): Track {
   const line = lineOf(root, key);
   const total = line.getTotalLength();
   const { at, ms, shown } = hand.run(begin, begin + total);
@@ -283,7 +364,12 @@ function follow(root: Element, hand: ReturnType<typeof pen>, key: Line['key'], b
 export function opening(root: HTMLElement, drawing: Drawing, aside: boolean): Track[] {
   const { wide, begins, stations } = drawing;
   const pace = wide ? { quotes: 400, rest: 860 } : { quotes: 320, rest: 620 };
-  const { hand, checked, tracks } = lay(root, drawing, { start: 200, ...pace, steps: stations }, {});
+  const { hand, checked, tracks } = lay(
+    root,
+    drawing,
+    { start: 200, ...pace, steps: stations },
+    {},
+  );
   if (!wide) return tracks;
 
   const stop = lineOf(root, 'stop');
@@ -291,7 +377,10 @@ export function opening(root: HTMLElement, drawing: Drawing, aside: boolean): Tr
     follow(root, hand, 'others', begins.others),
     follow(root, hand, 'lures', begins.relations),
     follow(root, hand, 'transacts', begins.relations),
-    reveal(stop, hand.time(begins.end), 120, [[0, 0], [1, stop.getTotalLength()]]),
+    reveal(stop, hand.time(begins.end), 120, [
+      [0, 0],
+      [1, stop.getTotalLength()],
+    ]),
   );
   if (aside) tracks.push(...fail(root, 'aside', checked, 170));
   return tracks;
@@ -301,7 +390,12 @@ export function opening(root: HTMLElement, drawing: Drawing, aside: boolean): Tr
  * 换一条结论。蓝线一直在，不收也不重画，否则整屏最显眼的线会闪一下：只有一小段白线从原文跑到结论。
  * 选了反例，蓝线才收走；从反例回来，蓝线再铺上。底下的浅色线全程都在。wasFound = 换之前那条有依据。
  */
-export function changing(root: HTMLElement, drawing: Drawing, parts: Parts, wasFound: boolean): Track[] {
+export function changing(
+  root: HTMLElement,
+  drawing: Drawing,
+  parts: Parts,
+  wasFound: boolean,
+): Track[] {
   const { found, wide } = drawing;
   const source = lineOf(root, 'source');
   const total = source.getTotalLength();
@@ -309,7 +403,16 @@ export function changing(root: HTMLElement, drawing: Drawing, parts: Parts, wasF
   if (!found) {
     const back = 240;
     return [
-      reveal(source, 0, back, [[0, (parts.source ?? 1) * total], [1, 0]], total),
+      reveal(
+        source,
+        0,
+        back,
+        [
+          [0, (parts.source ?? 1) * total],
+          [1, 0],
+        ],
+        total,
+      ),
       ...fail(root, 'sign', back - 60, 300),
     ];
   }
@@ -317,20 +420,51 @@ export function changing(root: HTMLElement, drawing: Drawing, parts: Parts, wasF
   if (wasFound) {
     const drawn = parts.source ?? 1;
     // 开场还没放完就换了，从画到的地方接着画完
-    if (drawn < 1) return [reveal(source, 0, 400, [[0, drawn * total, BRAKE], [1, total]], total)];
+    if (drawn < 1)
+      return [
+        reveal(
+          source,
+          0,
+          400,
+          [
+            [0, drawn * total, BRAKE],
+            [1, total],
+          ],
+          total,
+        ),
+      ];
     const piece = wide ? 80 : 40;
     const look = { visibility: 'visible', strokeDasharray: `${piece} ${total}` };
-    return [{
-      el: root.querySelector('.gt-line--pulse')!, at: 0, ms: 640, easing: BRAKE,
-      frames: [{ ...look, strokeDashoffset: piece }, { ...look, strokeDashoffset: -total }],
-    }];
+    return [
+      {
+        el: root.querySelector('.gt-line--pulse')!,
+        at: 0,
+        ms: 640,
+        easing: BRAKE,
+        frames: [
+          { ...look, strokeDashoffset: piece },
+          { ...look, strokeDashoffset: -total },
+        ],
+      },
+    ];
   }
 
   // 从反例回来。蓝线还没收完的，先收完再铺
-  const { hand, checked, tracks } = lay(root, drawing, { start: parts.source ? 120 : 0, quotes: 240, rest: 420, steps: [] }, parts);
+  const { hand, checked, tracks } = lay(
+    root,
+    drawing,
+    { start: parts.source ? 120 : 0, quotes: 240, rest: 420, steps: [] },
+    parts,
+  );
   const arrived = Math.max(...tracks.map(({ at, ms }) => at + ms));
   tracks.push(hold(lineOf(root, 'all'), arrived, { visibility: 'visible' }));
-  if (parts.sign) tracks.push(...dashes(root, 'sign', 0, 150, (length) => [[0, parts.sign! * length], [1, 0]]));
+  if (parts.sign)
+    tracks.push(
+      ...dashes(root, 'sign', 0, 150, (length) => [
+        [0, parts.sign! * length],
+        [1, 0],
+      ]),
+    );
   // 旁边那句反例也重新接到质检上
   if (wide) tracks.push(...fail(root, 'aside', Math.max(checked, hand.time(0)), 120));
   return tracks;
@@ -353,15 +487,26 @@ export function tracing(root: HTMLElement, { wide, stations }: Drawing): Track[]
   const { ms, shown } = hand.run(0, total + piece);
   return [
     {
-      el: pulse, at: 0, ms,
-      frames: shown.map(([offset, gone, easing]) => (
-        { offset, easing, visibility: 'visible', strokeDasharray: `${piece} ${total}`, strokeDashoffset: piece + gone }
-      )),
+      el: pulse,
+      at: 0,
+      ms,
+      frames: shown.map(([offset, gone, easing]) => ({
+        offset,
+        easing,
+        visibility: 'visible',
+        strokeDasharray: `${piece} ${total}`,
+        strokeDashoffset: piece + gone,
+      })),
     },
     // 一下就亮，不慢慢变色：蓝底上的蓝字读不出来
-    ...Array.from(root.querySelectorAll('.gt-stops li'), (li, i) => Array.from(li.querySelectorAll('mark'), (mark) => (
-      hold(mark, hand.time(total - quotes[i].distance), { background: 'transparent', color: 'var(--blue)' })
-    ))).flat(),
+    ...Array.from(root.querySelectorAll('.gt-stops li'), (li, i) =>
+      Array.from(li.querySelectorAll('mark'), (mark) =>
+        hold(mark, hand.time(total - quotes[i].distance), {
+          background: 'transparent',
+          color: 'var(--blue)',
+        }),
+      ),
+    ).flat(),
   ];
 }
 
@@ -379,7 +524,9 @@ let opened: Promise<void> = Promise.resolve();
 /** 首屏开场要放了，别的先等着，眼睛一次只看一处。放完叫一下返回的函数。 */
 export function holdScenes(): () => void {
   let release = () => {};
-  opened = new Promise((resolve) => { release = resolve; });
+  opened = new Promise((resolve) => {
+    release = resolve;
+  });
   return release;
 }
 
@@ -391,14 +538,20 @@ export const afterOpening = (next: () => void) => void opened.then(next);
  */
 export function playScenes(root: Element): () => void {
   if (!canMove()) return () => undefined;
-  const scenes = Array.from(root.querySelectorAll<HTMLElement>('#working, .gt-pair > li, .gt-tagged, .gt-relation, .gt-slang ul'));
+  const scenes = Array.from(
+    root.querySelectorAll<HTMLElement>(
+      '#working, .gt-pair > li, .gt-tagged, .gt-relation, .gt-slang ul',
+    ),
+  );
   let free = false;
   /** 该放了，但是开场还没放完 */
   const due = new Set<Element>();
 
   const start = (el: Element) => {
     el.setAttribute('data-play', 'run');
-    void Promise.allSettled(el.getAnimations({ subtree: true }).map((animation) => animation.finished)).then((all) => {
+    void Promise.allSettled(
+      el.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    ).then((all) => {
       // 放到一半就滚走的不算看过，下次从头放
       if (all.some(({ status }) => status === 'rejected')) return;
       seen.add(scenes.indexOf(el as HTMLElement));

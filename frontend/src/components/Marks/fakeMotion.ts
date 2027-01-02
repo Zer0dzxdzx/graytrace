@@ -13,7 +13,11 @@ export class FakeAnimation {
   readonly finished: Promise<void>;
   private settle!: { resolve: () => void; reject: (reason: Error) => void };
 
-  constructor(readonly element: Element, readonly frames: Keyframe[] & PropertyIndexedKeyframes, readonly timing: KeyframeAnimationOptions = {}) {
+  constructor(
+    readonly element: Element,
+    readonly frames: Keyframe[] & PropertyIndexedKeyframes,
+    readonly timing: KeyframeAnimationOptions = {},
+  ) {
     this.finished = new Promise((resolve, reject) => {
       this.settle = { resolve, reject };
     });
@@ -45,23 +49,30 @@ export class FakeAnimation {
 export function fakeMotion({ reduced = false } = {}) {
   const played: FakeAnimation[] = [];
   const running = () => played.filter((animation) => animation.playState === 'running');
-  const install = (name: string, value: unknown) => Object.defineProperty(Element.prototype, name, { configurable: true, writable: true, value });
-  install('animate', function (this: Element, frames: FakeAnimation['frames'], timing: KeyframeAnimationOptions) {
-    const animation = new FakeAnimation(this, frames, timing);
-    played.push(animation);
-    return animation;
-  });
+  const install = (name: string, value: unknown) =>
+    Object.defineProperty(Element.prototype, name, { configurable: true, writable: true, value });
+  install(
+    'animate',
+    function (this: Element, frames: FakeAnimation['frames'], timing: KeyframeAnimationOptions) {
+      const animation = new FakeAnimation(this, frames, timing);
+      played.push(animation);
+      return animation;
+    },
+  );
   install('getAnimations', function (this: Element) {
     return running().filter(({ element }) => element === this);
   });
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    matches: reduced && query.includes('reduce'),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-  } as unknown as MediaQueryList));
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: reduced && query.includes('reduce'),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
 
   return {
     played,

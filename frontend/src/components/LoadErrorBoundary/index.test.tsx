@@ -11,14 +11,22 @@ describe('LoadErrorBoundary', () => {
 
   it('offers a retry and a way home instead of a blank page', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    render(<LoadErrorBoundary><Broken /></LoadErrorBoundary>);
+    render(
+      <LoadErrorBoundary>
+        <Broken />
+      </LoadErrorBoundary>,
+    );
 
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '回首页' })).toHaveAttribute('href', '/');
   });
 
   it('renders its children when nothing fails', () => {
-    render(<LoadErrorBoundary><p>工作台</p></LoadErrorBoundary>);
+    render(
+      <LoadErrorBoundary>
+        <p>工作台</p>
+      </LoadErrorBoundary>,
+    );
     expect(screen.getByText('工作台')).toBeInTheDocument();
   });
 });

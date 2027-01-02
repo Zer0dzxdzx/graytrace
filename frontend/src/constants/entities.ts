@@ -1,7 +1,7 @@
 import type { EntityType } from '../../../contracts/generated/types';
 
 /** 实体类型只用文字区分，不配颜色和图形。 */
-export const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
+const ENTITY_TYPE_LABELS: Record<EntityType, string> = {
   account: '账号',
   group: '群组',
   link: '链接',

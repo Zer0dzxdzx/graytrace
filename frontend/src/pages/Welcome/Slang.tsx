@@ -8,18 +8,37 @@ import type { Copy, SlangRow } from './content';
 function Lane({ verdict }: { verdict: SlangRow['verdict'] }) {
   return (
     <svg className={`gt-lane gt-lane--${verdict}`} aria-hidden="true">
-      <line className="gt-line--word" x1="0" y1="24" x2={verdict === 'reject' ? '46%' : '100%'} y2="24" pathLength="1" />
-      {verdict === 'pass' && <><circle className="gt-wait" cx="100%" cy="24" r="12" /><circle cx="100%" cy="24" r="12" pathLength="1" /></>}
+      <line
+        className="gt-line--word"
+        x1="0"
+        y1="24"
+        x2={verdict === 'reject' ? '46%' : '100%'}
+        y2="24"
+        pathLength="1"
+      />
+      {verdict === 'pass' && (
+        <>
+          <circle className="gt-wait" cx="100%" cy="24" r="12" />
+          <circle cx="100%" cy="24" r="12" pathLength="1" />
+        </>
+      )}
       {verdict === 'merge' && (
         <>
           <line className="gt-line--known" x1="74%" y1="43" x2="100%" y2="43" />
-          <svg x="100%" y="0" overflow="visible"><rect x="-14" y="10" width="28" height="47" rx="14" /></svg>
+          <svg x="100%" y="0" overflow="visible">
+            <rect x="-14" y="10" width="28" height="47" rx="14" />
+          </svg>
         </>
       )}
       {verdict === 'reject' && (
         <>
-          <svg x="100%" y="0" width="100%" overflow="visible"><line className="gt-line--fail" x1="-26" y1="24" x2="-54%" y2="24" /></svg>
-          <svg x="100%" y="0" overflow="visible"><path className="gt-cross" d="m-10 14 20 20" pathLength="1" /><path className="gt-cross" d="m10 14-20 20" pathLength="1" /></svg>
+          <svg x="100%" y="0" width="100%" overflow="visible">
+            <line className="gt-line--fail" x1="-26" y1="24" x2="-54%" y2="24" />
+          </svg>
+          <svg x="100%" y="0" overflow="visible">
+            <path className="gt-cross" d="m-10 14 20 20" pathLength="1" />
+            <path className="gt-cross" d="m10 14-20 20" pathLength="1" />
+          </svg>
         </>
       )}
     </svg>
@@ -29,13 +48,24 @@ function Lane({ verdict }: { verdict: SlangRow['verdict'] }) {
 function Slang({ copy: t }: { copy: Copy }) {
   return (
     <div className="gt-slang">
-      <p className="gt-slang__heads" aria-hidden="true">{t.slangHeads.map((head) => <span key={head}>{head}</span>)}</p>
+      <p className="gt-slang__heads" aria-hidden="true">
+        {t.slangHeads.map((head) => (
+          <span key={head}>{head}</span>
+        ))}
+      </p>
       <ul>
         {t.slang.map((row) => (
           <li key={row.word}>
-            <strong className="gt-slang__word" lang="zh-CN">{row.word}</strong>
+            <strong className="gt-slang__word" lang="zh-CN">
+              {row.word}
+            </strong>
             <Lane verdict={row.verdict} />
-            <p><b>{row.label}</b> <span><Phrases text={row.why} /></span></p>
+            <p>
+              <b>{row.label}</b>{' '}
+              <span>
+                <Phrases text={row.why} />
+              </span>
+            </p>
           </li>
         ))}
       </ul>

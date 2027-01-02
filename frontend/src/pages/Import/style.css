@@ -1,240 +1,446 @@
-/* 下面没有「下一步」时，列表不能顶着页底 */
-@media (min-width: 1241px) {
-  .import-page--last > .wb-page__main {
-    padding-bottom: 72px;
-  }
+/* 导入页。右栏的 RecentCases 核对截图时也用。 */
+
+/* ---------- 两个框：贴文字、放截图 ---------- */
+
+.import-ways {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  min-height: 0;
+  margin-top: 18px;
 }
 
-/* 文件入口：整块灰底都能点，也能把文件拖进来 */
-.import-files {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 14px;
+.import-box,
+.import-shot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--ink);
+}
+
+.import-box:has(textarea:focus),
+.import-shot.is-dragging {
+  outline: 3px solid var(--blue);
+}
+
+.import-start .ui-fail {
+  margin-top: 16px;
+}
+
+/* 框里总是露出整数行，最下面一行不切一半 */
+.import-box__text {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.import-box textarea {
+  display: block;
+  width: 100%;
+  height: calc(16px + round(down, 100cqh - 16px, 1lh));
+  padding: 16px 20px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.75;
+  resize: none;
+}
+
+/* 焦点框画在整个大框上 */
+.ui-app .import-box textarea {
+  outline: 0;
+}
+
+.import-box textarea::placeholder {
+  color: var(--mute);
+  opacity: 1;
 }
 
 .import-file {
-  position: relative;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  align-items: center;
-  min-height: 72px;
-  padding: 10px 20px;
-  background: var(--zone);
-  cursor: pointer;
-  transition: background-color var(--tint);
 }
 
-.import-file > * {
-  pointer-events: none;
-}
-
-/* 用 Tab 走到这里时，别停在贴底按钮的后面 */
-.import-file input {
-  scroll-margin-block: 140px;
-}
-
-.import-file svg {
-  flex: none;
-}
-
-.import-file strong {
-  font-size: 16px;
-}
-
-.import-file small {
-  display: block;
-  color: var(--mute);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.import-file:hover {
-  background: var(--zone-hover);
-}
-
-.import-file.import-file--over {
-  outline: 3px dashed var(--blue);
-  outline-offset: -3px;
-  background: var(--blue-tint);
-}
-
-.import-file:has(:focus-visible) {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.import-file.import-file--off {
-  background: var(--zone);
-  color: var(--mute);
-  cursor: not-allowed;
-}
-
-/* 主按钮：平时在输入框下面，屏幕放不下时贴在窗口底边，一直看得到 */
-.import-run {
-  position: sticky;
-  z-index: 2;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-top: 8px;
-  padding: 12px 0;
-  background: var(--paper);
-}
-
-/* 这一页只有一件事要做，按钮比别处大一号 */
-.import-run > .wb-btn {
-  min-height: 52px;
-  padding-inline: 24px;
-}
-
-.import-alert {
-  margin-top: 12px;
-}
-
-.import-run + .wb-section {
-  margin-top: 28px;
-}
-
-/* 一批情报。左边 118px 放序号和串起整批的线，位置和 Agent 清洗页的对照表一样 */
-.import-batch {
-  --rail: 118px;
-}
-
-.import-batch__head,
-.import-batch li {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 32px;
-  align-items: baseline;
-  margin-left: var(--rail);
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.import-batch .import-batch__head {
-  padding: 0 0 7px;
-  border-bottom: 4px solid var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.import-batch li::before,
-.import-batch li:not(:last-child)::after,
-.import-batch__more li::after {
-  content: '';
-  position: absolute;
-}
-
-.import-batch li::before {
-  z-index: 1;
-  top: 12px;
-  left: calc(var(--rail) * -1);
-  width: 22px;
-  height: 22px;
-  border: 5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-}
-
-.import-batch li:not(:last-child)::after,
-.import-batch__more li::after {
-  top: 23px;
-  bottom: -25px;
-  left: calc(var(--rail) * -1 + 6px);
-  width: 10px;
-  background: var(--pale);
-}
-
-.import-batch b {
-  position: absolute;
-  top: 11px;
-  left: calc(var(--rail) * -1 + 34px);
+.import-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.import-batch p {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+.import-file button {
+  flex: none;
 }
 
-.import-batch .import-batch__clamp {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+.import-box__items {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px;
+  overflow: auto;
 }
 
-.import-batch .import-batch__problem {
-  color: var(--red);
-  font-weight: 700;
-}
-
-.import-batch > .wb-btn {
-  margin: 14px 0 0 var(--rail);
-}
-
-.import-ocr-notes {
-  display: grid;
+.import-from {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  padding-left: 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  white-space: nowrap;
 }
 
-.import-help {
-  margin-top: 16px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
+.import-from input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
 }
 
-.import-help h3 {
-  margin-top: 14px;
+.import-from input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+
+.import-box__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 10px 10px 8px;
+  border-top: 1px solid var(--rule);
+}
+
+.import-box__bar .ui-hint {
+  flex: 1;
+  text-align: right;
+}
+
+.import-box__bar .ui-btn--fill {
+  margin-left: auto;
+}
+
+.import-box__bar .ui-btn--fill,
+.import-shot .ui-btn {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+
+/* ---------- 放截图的框 ---------- */
+
+.import-shot {
+  background: var(--zone);
+}
+
+/* 小样是 840×1377 的真图：框有多高就露几条，总是切在两条消息中间。--cut 是切在第几个像素 */
+.import-shot__pic {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--rule-zone);
+  background: #ededed;
+  container-type: size;
+}
+
+.import-shot__pic div {
+  --cut: 244;
+
+  aspect-ratio: 840 / var(--cut);
+  overflow: hidden;
+}
+
+.import-shot__pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 矮的时候不露群名，从第一条露起 */
+  margin-top: calc(-215 / 840 * 100%);
+}
+
+@container (max-aspect-ratio: 840 / 459) {
+  .import-shot__pic div {
+    --cut: 459;
+  }
+
+  .import-shot__pic img {
+    margin-top: 0;
+  }
+}
+
+@container (max-aspect-ratio: 840 / 696) {
+  .import-shot__pic div {
+    --cut: 696;
+  }
+}
+
+@container (max-aspect-ratio: 840 / 833) {
+  .import-shot__pic div {
+    --cut: 833;
+  }
+}
+
+@container (max-aspect-ratio: 840 / 1132) {
+  .import-shot__pic div {
+    --cut: 1132;
+  }
+}
+
+.import-shot__body {
+  flex: none;
+  padding: 16px 20px 12px;
+}
+
+.import-shot h2 {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.import-shot p {
+  color: var(--mute);
   font-size: 15px;
 }
 
-.import-help li {
-  padding: 5px 0;
-  border-bottom: 1px solid var(--rule);
+.import-shot .ui-tip {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-.import-help .wb-code {
-  display: block;
-  margin: 8px 0;
-  background: var(--paper);
+.import-shot .ui-btn {
+  width: 100%;
+  margin-top: 12px;
 }
+
+.import-shot .import-shot__more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  margin-top: 8px;
+  line-height: 30px;
+}
+
+/* ---------- 用样例 ---------- */
+
+.import-go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 22px 26px;
+}
+
+.import-go p {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.import-go small {
+  display: block;
+  margin-top: 2px;
+  color: var(--on-blue);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.import-go .ui-btn {
+  flex: none;
+}
+
+/* ---------- 右栏 ---------- */
+
+.import-note {
+  margin-top: 0;
+}
+
+.import-note span {
+  display: inline-block;
+}
+
+.import-plain {
+  /* 下面留的是焦点框的地方 */
+  padding: 0 12px 8px;
+}
+
+p.import-plain {
+  margin-top: 12px;
+}
+
+.import-again {
+  margin-top: 12px;
+}
+
+/* ---------- 矮屏和窄一点的电脑 ---------- */
+
+@media (min-width: 861px) and (max-height: 820px) {
+  .import-ways {
+    margin-top: 12px;
+  }
+
+  .import-start .ui-fail {
+    margin-top: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .import-go {
+    margin-top: 14px;
+    padding: 14px 22px;
+  }
+
+  .import-shot__body {
+    padding: 10px 16px 6px;
+  }
+
+  .import-shot .ui-btn {
+    margin-top: 8px;
+  }
+
+  .import-shot .import-shot__more {
+    margin-top: 4px;
+  }
+
+  .import-box__bar .ui-btn--fill,
+  .import-shot .ui-btn {
+    height: 42px;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1080px) {
+  .import-ways {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .import-box__bar {
+    gap: 6px;
+    padding-left: 2px;
+  }
+
+  .import-box__bar .ui-btn--fill {
+    padding: 0 16px;
+  }
+
+  .import-box__bar .ui-hint {
+    display: none;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1080px) {
+  /* 名字先写全，还剩几条放到第二行 */
+  .import-recent .ui-row b {
+    grid-column: 1 / 3;
+  }
+
+  .import-recent .ui-row__state {
+    grid-row: 2;
+    line-height: 20px;
+  }
+
+  .import-recent .ui-row em {
+    grid-column: 1;
+  }
+}
+
+/* ---------- 手机 ---------- */
 
 @media (max-width: 860px) {
-  .import-files {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+  .import-ways {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
   }
 
-  .import-run {
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
+  .import-box__text {
+    flex: none;
+    container-type: normal;
   }
 
-  .import-run > .wb-btn {
-    flex: 1;
-    padding-inline: 12px;
-    white-space: nowrap;
+  .import-box textarea {
+    height: calc(14px + 5lh);
+    padding: 14px 16px 0;
+    font-size: 17px;
+    line-height: 1.7;
   }
 
-  .import-batch {
-    --rail: 34px;
+  .import-box__items {
+    flex: none;
+    max-height: 50vh;
+    padding: 0 16px;
   }
 
-  .import-batch .import-batch__head {
+  .import-file button,
+  .import-shot__more > * {
+    min-height: 44px;
+    line-height: 44px;
+  }
+
+  .import-box__bar {
+    gap: 4px;
+    padding-left: 0;
+  }
+
+  .import-box__bar .ui-btn--fill {
+    padding: 0 14px;
+  }
+
+  .import-box__bar .ui-hint {
     display: none;
   }
 
-  .import-batch li {
-    grid-template-columns: minmax(0, 1fr);
+  .import-shot__pic {
+    flex: none;
+    container-type: normal;
   }
 
-  .import-batch b {
-    position: static;
+  .import-shot__body {
+    padding: 12px 16px 8px;
+  }
+
+  .import-from {
+    padding-left: 16px;
+  }
+
+  .import-from input {
+    font-size: 16px;
+  }
+
+  .import-go {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 16px;
+  }
+}
+
+/* 竖着的平板：图和文字左右排，不把小样拉到满屏宽 */
+@media (min-width: 600px) and (max-width: 860px) {
+  .import-shot {
+    flex-direction: row;
+  }
+
+  .import-shot__pic {
+    flex: 0 0 300px;
+    border-right: 1px solid var(--rule-zone);
+    border-bottom: 0;
+    container-type: size;
+  }
+
+  .import-shot__body {
+    flex: 1;
   }
 }

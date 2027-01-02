@@ -4,7 +4,17 @@ import { canMove, scrollPace, watchScenes } from '../../components/Marks/motion'
 import { Cited, Phrases, Quoted } from './text';
 import { plainText, type Copy } from './content';
 import { draw, type Drawing } from './drawing';
-import { afterOpening, changing, createStage, failing, holdScenes, opening, shownParts, tracing, type Parts } from './motion';
+import {
+  afterOpening,
+  changing,
+  createStage,
+  failing,
+  holdScenes,
+  opening,
+  shownParts,
+  tracing,
+  type Parts,
+} from './motion';
 
 /** 开场和反例各只放一次：换语言、从工作台回来都不重放，刷新页面才会。 */
 let opened = false;
@@ -32,47 +42,60 @@ function useDrawing(picked: number, found: boolean, traced: number) {
   useLayoutEffect(() => {
     if (!canMove()) return;
     const root = map.current!;
-    const [sign, cross] = ['.gt-end__sign', '.gt-aside__cross'].map((name) => root.querySelector(name)!);
+    const [sign, cross] = ['.gt-end__sign', '.gt-aside__cross'].map(
+      (name) => root.querySelector(name)!,
+    );
     let left = false;
     let together = false;
     let unwatch = () => {};
-    if (!opened) stage.play(() => (latest.current ? opening(root, latest.current, together) : []), { wait: true, over: holdScenes() });
+    if (!opened)
+      stage.play(() => (latest.current ? opening(root, latest.current, together) : []), {
+        wait: true,
+        over: holdScenes(),
+      });
     if (!failed) aside.play(() => (latest.current ? failing(root) : []), { wait: true });
 
     void settled().then(() => {
       if (left) return;
-      unwatch = watchScenes([root, sign, cross], (el, cue) => {
-        if (el === root && cue === 'over') {
-          // 已经滚过去了，或者是带着 #锚点 打开的，就不放了
-          opened = true;
-          failed = true;
-          stage.stop();
-          aside.stop();
-        }
-        if (el === sign && cue === 'over' && sign.getBoundingClientRect().bottom <= 0) {
-          // 刷新时停在页面中间，结论已经在上面了：开场也不放，不然下面几节要一直等它
-          opened = true;
-          stage.stop();
-        }
-        if (el === root || cue !== 'run') return;
-        if (el === sign && !opened) {
-          opened = true;
-          // 反例的叉也在第一屏里，就跟着开场一起放
-          together = latest.current!.wide && !failed && cross.getBoundingClientRect().bottom <= window.innerHeight;
-          if (together) {
+      unwatch = watchScenes(
+        [root, sign, cross],
+        (el, cue) => {
+          if (el === root && cue === 'over') {
+            // 已经滚过去了，或者是带着 #锚点 打开的，就不放了
+            opened = true;
             failed = true;
+            stage.stop();
             aside.stop();
           }
-          stage.begin();
-        }
-        if (el === cross) {
-          afterOpening(() => {
-            if (left || failed) return;
-            failed = true;
-            aside.begin();
-          });
-        }
-      }, { part: 0.9, line: 1 });
+          if (el === sign && cue === 'over' && sign.getBoundingClientRect().bottom <= 0) {
+            // 刷新时停在页面中间，结论已经在上面了：开场也不放，不然下面几节要一直等它
+            opened = true;
+            stage.stop();
+          }
+          if (el === root || cue !== 'run') return;
+          if (el === sign && !opened) {
+            opened = true;
+            // 反例的叉也在第一屏里，就跟着开场一起放
+            together =
+              latest.current!.wide &&
+              !failed &&
+              cross.getBoundingClientRect().bottom <= window.innerHeight;
+            if (together) {
+              failed = true;
+              aside.stop();
+            }
+            stage.begin();
+          }
+          if (el === cross) {
+            afterOpening(() => {
+              if (left || failed) return;
+              failed = true;
+              aside.begin();
+            });
+          }
+        },
+        { part: 0.9, line: 1 },
+      );
     });
     return () => {
       left = true;
@@ -101,7 +124,8 @@ function useDrawing(picked: number, found: boolean, traced: number) {
     if (!drawing) return;
     const before = latest.current;
     latest.current = drawing;
-    if (before && before.picked !== drawing.picked && canMove()) stage.play(() => changing(map.current!, latest.current!, parts.current, before.found));
+    if (before && before.picked !== drawing.picked && canMove())
+      stage.play(() => changing(map.current!, latest.current!, parts.current, before.found));
     else stage.refresh();
     if (drawing.found) aside.refresh();
     else {
@@ -121,7 +145,9 @@ function useDrawing(picked: number, found: boolean, traced: number) {
   const leave = () => {
     const root = map.current!;
     opened = true;
-    if (root.querySelector('.gt-aside__cross')!.getBoundingClientRect().bottom <= window.innerHeight) {
+    if (
+      root.querySelector('.gt-aside__cross')!.getBoundingClientRect().bottom <= window.innerHeight
+    ) {
       failed = true;
       aside.stop();
     }
@@ -175,17 +201,34 @@ function Hero({ copy: t, children }: { copy: Copy; children: ReactNode }) {
           return (
             <Fragment key={key}>
               {mask && (
-                <mask id={mask} maskUnits="userSpaceOnUse" x="-100%" y="-100%" width="300%" height="300%">
+                <mask
+                  id={mask}
+                  maskUnits="userSpaceOnUse"
+                  x="-100%"
+                  y="-100%"
+                  width="300%"
+                  height="300%"
+                >
                   <path className="gt-line--mask" data-mask={key} d={d} />
                 </mask>
               )}
-              <path className={`gt-line--${kind}${on ? '' : ' gt-line--off'}`} data-line={key} d={d} mask={mask && `url(#${mask})`} />
+              <path
+                className={`gt-line--${kind}${on ? '' : ' gt-line--off'}`}
+                data-line={key}
+                d={d}
+                mask={mask && `url(#${mask})`}
+              />
               {key === 'source' && <path className="gt-line--pulse" d={d} />}
             </Fragment>
           );
         })}
         {drawing?.arrows.map(([x, y, angle]) => (
-          <path key={`${x} ${y}`} className="gt-line--arrow" d="M-2.5-4.5 2 0l-4.5 4.5" transform={`translate(${x} ${y}) rotate(${angle})`} />
+          <path
+            key={`${x} ${y}`}
+            className="gt-line--arrow"
+            d="M-2.5-4.5 2 0l-4.5 4.5"
+            transform={`translate(${x} ${y}) rotate(${angle})`}
+          />
         ))}
       </svg>
 
@@ -193,13 +236,21 @@ function Hero({ copy: t, children }: { copy: Copy; children: ReactNode }) {
 
       <div className="gt-source" ref={sourceBlock}>
         <div className="gt-source__head">
-          <h2 className={`gt-tag${found ? '' : ' gt-tag--plain'}`}>{found ? t.sourceTag(source) : t.allTag}</h2>
-          <p><Phrases text={found ? t.sourceNote : t.allNote} /></p>
+          <h2 className={`gt-tag${found ? '' : ' gt-tag--plain'}`}>
+            {found ? t.sourceTag(source) : t.allTag}
+          </h2>
+          <p>
+            <Phrases text={found ? t.sourceNote : t.allNote} />
+          </p>
         </div>
-        <ol className={`gt-stops${found ? '' : ' gt-stops--all'}${traced ? ' gt-stops--traced' : ''}`}>
+        <ol
+          className={`gt-stops${found ? '' : ' gt-stops--all'}${traced ? ' gt-stops--traced' : ''}`}
+        >
           {stops.map((text, i) => (
             <li key={text}>
-              <i className="gt-ring" aria-hidden="true">{i + 1}</i>
+              <i className="gt-ring" aria-hidden="true">
+                {i + 1}
+              </i>
               {found ? <Quoted text={text.trim()} /> : plainText(text)}
             </li>
           ))}
@@ -211,37 +262,55 @@ function Hero({ copy: t, children }: { copy: Copy; children: ReactNode }) {
           <li key={step.name}>
             <i className="gt-pill" aria-hidden="true" />
             <strong>{step.short}</strong>
-            <span><b>{step.time}</b> <em>{step.how}</em></span>
+            <span>{step.how}</span>
           </li>
         ))}
       </ol>
 
       <div className="gt-end">
         <div className={`gt-end__sign gt-end__sign--${level ?? 'none'}`}>
-          {found
-            ? <i className="gt-terminus" aria-hidden="true" />
-            : <svg className="gt-terminus" viewBox="0 0 43 43" aria-hidden="true"><path d="m10.5 10.5 22 22" /><path d="m32.5 10.5-22 22" /></svg>}
+          {found ? (
+            <i className="gt-terminus" aria-hidden="true" />
+          ) : (
+            <svg className="gt-terminus" viewBox="0 0 43 43" aria-hidden="true">
+              <path d="m10.5 10.5 22 22" />
+              <path d="m32.5 10.5-22 22" />
+            </svg>
+          )}
           <h2>{found ? conclusion.type : t.noBasisTitle}</h2>
           <p>
             <span>{level ? t.levels[level] : t.planted}</span>
-            {found && <span>{t.confidence} {conclusion.confidence}</span>}
+            {found && (
+              <span>
+                {t.confidence} {conclusion.confidence}
+              </span>
+            )}
           </p>
         </div>
         {/* 四条都占着同一块地方，只显示选中的一条，换的时候下面的版面不会跳 */}
         <div className="gt-end__text">
           {t.conclusions.map((c, i) => (
-            <div key={c.text} className={i === picked ? undefined : 'gt-end__spare'} aria-hidden={i !== picked || undefined}>
+            <div
+              key={c.text}
+              className={i === picked ? undefined : 'gt-end__spare'}
+              aria-hidden={i !== picked || undefined}
+            >
               {c.source === null ? (
                 <>
-                  <p><strong>{c.text}</strong></p>
+                  <p>
+                    <strong>{c.text}</strong>
+                  </p>
                   <p>{t.noBasis}</p>
                   <p>{t.qcVerdict}</p>
                 </>
               ) : (
                 <>
-                  <p><Cited text={c.text} /></p>
+                  <p>
+                    <Cited text={c.text} />
+                  </p>
                   <button type="button" className="gt-back" onClick={trace}>
-                    <ArrowIcon back size={22} />{t.back(t.passage[c.source - 1].split('|').length)}
+                    <ArrowIcon back />
+                    {t.back(t.passage[c.source - 1].split('|').length)}
                   </button>
                 </>
               )}
@@ -255,28 +324,39 @@ function Hero({ copy: t, children }: { copy: Copy; children: ReactNode }) {
               <label key={c.text}>
                 <input type="radio" name={group} checked={picked === i} onChange={() => pick(i)} />
                 <span>{c.source === null ? t.planted : t.sourceTag(c.source)}</span>
-                <span className="gt-sr">{c.source === null ? c.text : `${c.type}, ${t.levels[c.level!]}`}</span>
+                <span className="gt-sr">
+                  {c.source === null ? c.text : `${c.type}, ${t.levels[c.level!]}`}
+                </span>
               </label>
             ))}
           </div>
           <p>{t.pickNote}</p>
         </fieldset>
-        <p className="gt-sr" aria-live="polite">{found ? t.basis(source) : t.noBasis}</p>
+        <p className="gt-sr" aria-live="polite">
+          {found ? t.basis(source) : t.noBasis}
+        </p>
       </div>
 
       <div className="gt-notes">
         <p className="gt-notes__others">{found ? t.othersIn : t.allIn}</p>
         <ul className="gt-notes__ends">
           <li>{conclusion.others}</li>
-          {t.relationCounts.map(([name, count]) => <li key={name}><b>{name}</b> {count}</li>)}
+          {t.relationCounts.map(([name, count]) => (
+            <li key={name}>
+              <b>{name}</b> {count}
+            </li>
+          ))}
         </ul>
-        <p className="gt-notes__cache">
-          <span>{t.cached[0]}<b>{t.cached[1]}</b>{t.cached[2]}</span>
-        </p>
         <div className="gt-aside" hidden={!found}>
-          <svg className="gt-aside__cross" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 2 20 20" /><path d="M22 2 2 22" /></svg>
+          <svg className="gt-aside__cross" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m2 2 20 20" />
+            <path d="M22 2 2 22" />
+          </svg>
           <strong>{t.conclusions[3].text}</strong>
-          <p><b className="gt-sign">{t.planted}</b><Phrases text={t.plantedNote} /></p>
+          <p>
+            <b className="gt-sign">{t.planted}</b>
+            <Phrases text={t.plantedNote} />
+          </p>
         </div>
       </div>
 

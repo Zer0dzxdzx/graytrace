@@ -14,7 +14,9 @@ class LoadErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
       <div className="gt-boot" role="alert">
         <p>工作台没有打开，可能是网络断了，也可能刚发布了新版本。</p>
         <p>
-          <button type="button" onClick={() => window.location.reload()}>重试</button>
+          <button type="button" onClick={() => window.location.reload()}>
+            重试
+          </button>
           <a href="/">回首页</a>
         </p>
       </div>

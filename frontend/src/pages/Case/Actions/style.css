@@ -1,0 +1,291 @@
+/* 处置页。处理记录的样子在 styles/kit/rows.css */
+
+/* 标题和两个按钮一行，说明在下面占满 */
+.ac-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 20px;
+}
+
+.ac-head .ui-lead {
+  grid-row: 2;
+  grid-column: 1 / 3;
+}
+
+.ac-tools {
+  display: flex;
+  gap: 10px;
+  margin-top: 1px;
+}
+
+.ui-page > .ui-fail {
+  margin-top: 14px;
+}
+
+/* ---------- 清单 ---------- */
+
+.ac-plan {
+  margin-top: 18px;
+}
+
+.ac-plan th:nth-child(1) {
+  width: 150px;
+}
+
+.ac-plan th:nth-child(2) {
+  width: 352px;
+}
+
+.ac-plan th:nth-child(4) {
+  width: 72px;
+}
+
+.ac-plan td:nth-child(2) {
+  padding-right: 32px;
+}
+
+.ac-targets {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-targets li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px auto;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.ac-target__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.ac-target__name .ui-num {
+  font-weight: 700;
+}
+
+.ac-target__do {
+  font-weight: 700;
+}
+
+.ac-targets .ui-link {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ac-targets .is-removed :is(b, .ac-target__do) {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.ac-targets .is-removed b {
+  text-decoration: line-through;
+}
+
+.ac-none {
+  color: var(--mute);
+}
+
+.ac-say {
+  --lines: 8;
+
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.ui-lead.ac-rest {
+  margin-top: 18px;
+}
+
+/* ---------- 要看原文 ---------- */
+
+.ac-original {
+  margin-top: 40px;
+}
+
+.ac-unclear {
+  margin-top: 8px;
+}
+
+.ac-unclear th:nth-child(1) {
+  width: 150px;
+}
+
+.ac-unclear th:nth-child(2) {
+  width: 250px;
+}
+
+.ac-unclear td {
+  overflow-wrap: anywhere;
+}
+
+.ac-unclear td small {
+  display: inline;
+  margin-left: 8px;
+}
+
+/* ---------- 右栏 ---------- */
+
+.ac-log {
+  padding: 0 12px;
+}
+
+.ac-judged {
+  min-height: 26px;
+  font-size: 15px;
+}
+
+/* ---------- 窄一点的电脑 ---------- */
+
+@media (min-width: 861px) and (max-width: 1180px) {
+  .ac-plan th:nth-child(1),
+  .ac-unclear th:nth-child(1) {
+    width: 104px;
+  }
+
+  .ac-plan th:nth-child(2) {
+    width: 216px;
+  }
+
+  .ac-plan td:nth-child(2) {
+    padding-right: 20px;
+  }
+
+  .ac-targets {
+    gap: 10px;
+  }
+
+  .ac-targets li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .ac-target__name {
+    grid-column: 1 / 3;
+  }
+
+  .ac-unclear th:nth-child(2) {
+    width: 190px;
+  }
+}
+
+/* ---------- 手机：一条材料一块 ---------- */
+
+@media (max-width: 860px) {
+  :is(.ac-plan, .ac-unclear),
+  :is(.ac-plan, .ac-unclear) tbody {
+    display: block;
+  }
+
+  :is(.ac-plan, .ac-unclear) tbody {
+    border-top: 2px solid var(--ink);
+  }
+
+  :is(.ac-plan, .ac-unclear) thead {
+    display: none;
+  }
+
+  :is(.ac-plan, .ac-unclear) tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ac-unclear tr {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  :is(.ac-plan, .ac-unclear) td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ac-plan td:nth-child(1) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .ac-plan td:nth-child(2) {
+    padding-right: 0;
+  }
+
+  .ac-plan td:nth-child(4) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .ac-plan td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: 1 / 3;
+  }
+
+  .ac-unclear td:nth-child(3) {
+    grid-column: 2;
+    color: var(--mute);
+    font-size: 15px;
+  }
+
+  /* 一个对象一行，每行够高，上下两个「去掉」才不会点错 */
+  .ac-targets {
+    gap: 0;
+    margin: -8px 0;
+  }
+
+  .ac-targets li {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .ac-targets .ui-link {
+    min-width: 44px;
+    min-height: 44px;
+    margin-right: -8px;
+  }
+
+  .ac-target__name .ui-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -12px 0;
+  }
+
+  /* 能点的至少 44px 高，多出来的伸到上下的空里 */
+  :is(.ac-plan, .ac-unclear) td:first-child .ui-link {
+    display: inline-block;
+    margin: -11px -8px;
+    padding: 11px 8px;
+  }
+
+  .ac-say {
+    color: var(--mute);
+    line-height: 1.6;
+  }
+
+  .ac-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ac-head .ui-lead {
+    grid-column: 1;
+  }
+
+  .ac-tools {
+    margin-top: 14px;
+  }
+
+  .ac-tools .ui-btn {
+    flex: 1;
+  }
+}

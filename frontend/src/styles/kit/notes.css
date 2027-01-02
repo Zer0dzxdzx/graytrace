@@ -1,0 +1,237 @@
+/* 公共小件：标签、状态、说明、出错、提示条 */
+
+/* 原话里标出来的词：短的不从中间断开，和旁边的字之间留一点空 */
+.ui-whole {
+  white-space: nowrap;
+}
+.ui-gap {
+  font-size: 0.72em;
+  user-select: none;
+}
+/* 短句只在标点处换行，见 pages/Case/shared/wrapping.ts */
+.ui-phrases {
+  text-wrap: pretty;
+  word-break: keep-all;
+}
+/* 默认是黑框，只有高危是红底 */
+.ui-tag {
+  display: inline-block;
+  flex: none;
+  padding: 0 7px;
+  border: 1.5px solid var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.ui-tag--high {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+.ui-closed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ui-closed .ui-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.2;
+}
+.ui-closed small {
+  margin-left: 3px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ui-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 26px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.ui-progress i {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  background: var(--track);
+}
+.ui-progress i::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transform: scaleX(var(--part));
+  transform-origin: 0 0;
+  transition: transform 0.25s var(--arrive);
+}
+.ui-hint {
+  color: var(--mute);
+  font-size: 14px;
+}
+/* 列表、表格里一条都没有 */
+.ui-none {
+  max-width: 34em;
+  padding: 22px 0;
+  color: var(--mute);
+}
+/* 不是出错，只是要说一声 */
+.ui-tip {
+  padding: 10px 20px;
+  background: var(--zone);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ui-empty .ui-lead {
+  margin-top: 8px;
+}
+.ui-empty__act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.ui-fail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 12px 12px 20px;
+  background: var(--red);
+  color: #fff;
+}
+.ui-fail b {
+  margin-right: 8px;
+}
+.ui-fail .ui-btn {
+  flex: none;
+  border-color: #fff;
+  background: none;
+  color: #fff;
+}
+@media (hover: hover) {
+  .ui-fail .ui-btn:hover {
+    background: var(--red-hover);
+  }
+}
+.ui-fail .ui-btn:active {
+  background: var(--red-active);
+}
+.ui-fail .ui-btn:disabled {
+  opacity: 0.75;
+}
+.ui-app .ui-fail :focus-visible {
+  outline-color: #fff;
+}
+/* 放在右栏里、底部按钮上面；手机上贴着屏幕底边 */
+.ui-toast {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 4px 6px 4px 14px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.4;
+  animation: ui-rise 0.2s var(--arrive);
+}
+.ui-toast > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-toast button {
+  flex: none;
+  height: 38px;
+  margin-left: auto;
+  padding: 0 10px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: background-color 0.15s;
+}
+@media (hover: hover) {
+  .ui-toast button:hover {
+    background: var(--ink-hover);
+  }
+}
+.ui-toast button:active {
+  background: var(--ink-active);
+}
+.ui-toast .ui-key {
+  display: inline-block;
+  margin-left: 8px;
+}
+.ui-app .ui-toast :focus-visible {
+  outline-color: var(--pale);
+  outline-offset: -3px;
+}
+.ui-toast + .ui-foot {
+  margin-top: 0;
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (min-width: 861px) and (max-width: 1399px) {
+  .ui-toast {
+    gap: 6px;
+    padding-left: 10px;
+    font-size: 15px;
+  }
+
+  .ui-toast button {
+    padding: 0 4px;
+  }
+
+  .ui-toast .ui-key {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  /* 手机上不能拖，也没有键盘：只在电脑上有用的提示收起来 */
+  .ui-key,
+  .ui-desktop {
+    display: none;
+  }
+
+  .ui-fail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .ui-toast {
+    position: fixed;
+    z-index: 5;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    margin: 0;
+    outline: 2px solid #fff;
+  }
+
+  .ui-toast button {
+    height: 44px;
+  }
+
+  .ui-toast .ui-key {
+    display: none;
+  }
+
+  .ui-toast + .ui-foot {
+    margin-top: auto;
+  }
+}

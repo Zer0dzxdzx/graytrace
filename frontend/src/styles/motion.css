@@ -1,12 +1,10 @@
 /* 首页和工作台共用的动效。只讲一件事：线从原文铺到结论。
    所有内容平时就是画完的样子，动画只在播放期间盖在上面，没放、放完或打断都不缺东西。 */
 
-/* 三条缓动。components/Marks/motion.ts 里有同名同值的一份，给用脚本放的动画，改的时候两处一起改 */
+/* 两条缓动。components/Marks/motion.ts 里有同名同值的一份，给用脚本放的动画，改的时候两处一起改 */
 :root {
   /* 到站：起步快，慢慢停。自己画出来的线、滑进来的东西 */
   --arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* 让位：慢起慢停。整块内容推开、收起、滑走 */
-  --shift: cubic-bezier(0.4, 0, 0.2, 1);
   /* 刹车：匀减速。匀速铺的线走到最后一段，和最后合上的圈 */
   --brake: cubic-bezier(0.333, 0.667, 0.667, 1);
 
@@ -50,12 +48,12 @@
 }
 
 /* 请求还没回来时，按钮下沿有一段线反复跑过去，宽 40%。减少动态效果时是一整条，不动 */
-:is(.gt-btn, .wb-btn)[aria-busy='true'] {
+:is(.gt-btn, .ui-btn)[aria-busy='true'] {
   position: relative;
   overflow: hidden;
 }
 
-:is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+:is(.gt-btn, .ui-btn)[aria-busy='true']::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -89,11 +87,11 @@
     transition-property: color, background-color, border-color, fill, stroke, opacity !important;
   }
 
-  .wb-arrow {
+  :is(.gt-btn, .gt-back) svg {
     transform: none !important;
   }
 
-  :is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+  :is(.gt-btn, .ui-btn)[aria-busy='true']::after {
     width: 100%;
     animation: none !important;
   }
@@ -101,7 +99,7 @@
 
 /* 打印出来的都是画完的样子 */
 @media print {
-  :is(.gt-btn, .wb-btn)[aria-busy='true']::after {
+  :is(.gt-btn, .ui-btn)[aria-busy='true']::after {
     width: 100%;
   }
 

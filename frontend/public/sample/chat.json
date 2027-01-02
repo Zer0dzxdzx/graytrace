@@ -1,0 +1,224 @@
+{
+  "messages": [
+    {
+      "index": 0,
+      "text": "老师晚上八点带着做首单体验，名额先到先得",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "老师晚上八点带着做首单体验，名额先到先得",
+          "other": null
+        }
+      ],
+      "hide": [],
+      "read": [
+        {
+          "page": 6,
+          "x": 42,
+          "y": 45,
+          "width": 423,
+          "height": 35
+        },
+        {
+          "page": 6,
+          "x": 41,
+          "y": 93,
+          "width": 283,
+          "height": 54
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "公开区不方便细讲，进群先加wx_****dpgx",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "公开区不方便细讲，进群先加wx_",
+          "other": null
+        },
+        {
+          "kind": "masked",
+          "text": "****dpgx",
+          "other": null
+        }
+      ],
+      "hide": [
+        {
+          "page": 2,
+          "x": 6,
+          "y": 78,
+          "width": 260,
+          "height": 41
+        },
+        {
+          "page": 7,
+          "x": 5,
+          "y": 92,
+          "width": 315,
+          "height": 49
+        },
+        {
+          "page": 2,
+          "x": 6,
+          "y": 78,
+          "width": 260,
+          "height": 41
+        },
+        {
+          "page": 7,
+          "x": 5,
+          "y": 92,
+          "width": 315,
+          "height": 49
+        }
+      ],
+      "read": [
+        {
+          "page": 2,
+          "x": 37,
+          "y": 36,
+          "width": 377,
+          "height": 45
+        },
+        {
+          "page": 2,
+          "x": 37,
+          "y": 83,
+          "width": 198,
+          "height": 31
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "text": "怎么收费?",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "怎么收费?",
+          "other": null
+        }
+      ],
+      "hide": [],
+      "read": [
+        {
+          "page": 8,
+          "x": 41,
+          "y": 39,
+          "width": 157,
+          "height": 53
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "text": "押金 200 元，做完当天返260 元，转到客服\n****rkzz",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "押金 200 元，做完当天返260 元，转到客服\n",
+          "other": null
+        },
+        {
+          "kind": "masked",
+          "text": "****rkzz",
+          "other": null
+        }
+      ],
+      "hide": [
+        {
+          "page": 4,
+          "x": 16,
+          "y": 122,
+          "width": 231,
+          "height": 29
+        },
+        {
+          "page": 9,
+          "x": 17,
+          "y": 144,
+          "width": 280,
+          "height": 36
+        },
+        {
+          "page": 4,
+          "x": 16,
+          "y": 122,
+          "width": 231,
+          "height": 29
+        },
+        {
+          "page": 9,
+          "x": 17,
+          "y": 144,
+          "width": 280,
+          "height": 36
+        }
+      ],
+      "read": [
+        {
+          "page": 9,
+          "x": 41,
+          "y": 44,
+          "width": 401,
+          "height": 34
+        },
+        {
+          "page": 9,
+          "x": 43,
+          "y": 91,
+          "width": 282,
+          "height": 54
+        },
+        {
+          "page": 9,
+          "x": 45,
+          "y": 148,
+          "width": 224,
+          "height": 28
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "text": "明天做第二单，凭记录返360元",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "明天做第",
+          "other": null
+        },
+        {
+          "kind": "doubt",
+          "text": "二",
+          "other": "一"
+        },
+        {
+          "kind": "text",
+          "text": "单，凭记录返360元",
+          "other": null
+        }
+      ],
+      "hide": [],
+      "read": [
+        {
+          "page": 10,
+          "x": 44,
+          "y": 41,
+          "width": 458,
+          "height": 53
+        },
+        {
+          "page": 10,
+          "x": 42,
+          "y": 98,
+          "width": 34,
+          "height": 32
+        }
+      ]
+    }
+  ],
+  "ocrMode": "chi_sim-psm6+11",
+  "warnings": []
+}

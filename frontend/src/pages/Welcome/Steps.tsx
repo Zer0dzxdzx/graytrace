@@ -3,14 +3,31 @@ import { Phrases } from './text';
 import type { Copy, RelationLine } from './content';
 
 /** 左边的线往下走，每一步是一站。前两步是材料和选中的那条，从关系绑定起多出两种关系。 */
-function Step({ name, time, how, body, children }: { name: string; time: string; how: string; body: string; children: ReactNode }) {
+function Step({
+  name,
+  how,
+  body,
+  children,
+}: {
+  name: string;
+  how: string;
+  body: string;
+  children: ReactNode;
+}) {
   return (
     <li className="gt-step">
-      <span className="gt-rail" aria-hidden="true"><i /><i /><i /><i /></span>
+      <span className="gt-rail" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
       <div className="gt-step__text">
         <h3>{name}</h3>
-        <p className="gt-step__time">{time}{/[\u4e00-\u9fff]/.test(how) ? '，' : ', '}{how}</p>
-        <p><Phrases text={body} /></p>
+        <p className="gt-step__how">{how}</p>
+        <p>
+          <Phrases text={body} />
+        </p>
       </div>
       <div className="gt-panel">{children}</div>
     </li>
@@ -26,7 +43,14 @@ function Tagged({ text }: { text: string }) {
         <span key={phrase}>
           {phrase.split(/(\{.+?\})/).map((part, i) => {
             const found = /^\{(.+?):(.+)\}$/.exec(part);
-            return found ? <b key={i} style={{ '--nth': nth++ } as CSSProperties}>{found[2]}<small>{found[1]}</small></b> : part;
+            return found ? (
+              <b key={i} style={{ '--nth': nth++ } as CSSProperties}>
+                {found[2]}
+                <small>{found[1]}</small>
+              </b>
+            ) : (
+              part
+            );
           })}
         </span>
       ))}
@@ -50,18 +74,30 @@ function Relations({ copy: t }: { copy: Copy }) {
               <span key={stop} className="gt-relation__stop">
                 <i className="gt-ring" />
                 {i < line.arrows.length && (
-                  <svg className={line.arrows[i] < 0 ? 'gt-flip' : undefined} viewBox="0 0 10 14"><path d="m2.5 2.5 4.5 4.5-4.5 4.5" /></svg>
+                  <svg className={line.arrows[i] < 0 ? 'gt-flip' : undefined} viewBox="0 0 10 14">
+                    <path d="m2.5 2.5 4.5 4.5-4.5 4.5" />
+                  </svg>
                 )}
                 <strong>{stop}</strong>
               </span>
             ))}
           </div>
-          <p aria-hidden="true"><b>{s.kinds[line.kind]}</b> {s.from(line.source)}</p>
-          <ul className="gt-sr">{line.arrows.map((_, i) => <li key={i}>{text(line, i)}</li>)}</ul>
+          <p aria-hidden="true">
+            <b>{s.kinds[line.kind]}</b> {s.from(line.source)}
+          </p>
+          <ul className="gt-sr">
+            {line.arrows.map((_, i) => (
+              <li key={i}>{text(line, i)}</li>
+            ))}
+          </ul>
         </li>
       ))}
       <li className="gt-relation gt-relation--none">
-        <div className="gt-relation__line" aria-hidden="true"><span className="gt-relation__stop"><i className="gt-ring" /></span></div>
+        <div className="gt-relation__line" aria-hidden="true">
+          <span className="gt-relation__stop">
+            <i className="gt-ring" />
+          </span>
+        </div>
         <strong>{s.none[0]}</strong>
         <p>{s.none[1]}</p>
       </li>
@@ -72,17 +108,35 @@ function Relations({ copy: t }: { copy: Copy }) {
 /** 接得上原文的，蓝线通到站；接不上的，灰色虚线和一个叉。 */
 function Verdict({ passed = false }: { passed?: boolean }) {
   return (
-    <svg className={`gt-verdict${passed ? '' : ' gt-verdict--failed'}`} viewBox="0 0 112 34" aria-hidden="true">
-      <path className={passed ? 'gt-line--source' : 'gt-line--fail'} d={passed ? 'M0 17h95' : 'M0 17h78'} pathLength={passed ? 1 : undefined} />
-      {passed
-        ? <><circle className="gt-wait" cx="95" cy="17" r="12" /><circle cx="95" cy="17" r="12" pathLength="1" /></>
-        : <><path className="gt-cross" d="m86 8 18 18" pathLength="1" /><path className="gt-cross" d="M104 8 86 26" pathLength="1" /></>}
+    <svg
+      className={`gt-verdict${passed ? '' : ' gt-verdict--failed'}`}
+      viewBox="0 0 112 34"
+      aria-hidden="true"
+    >
+      <path
+        className={passed ? 'gt-line--source' : 'gt-line--fail'}
+        d={passed ? 'M0 17h95' : 'M0 17h78'}
+        pathLength={passed ? 1 : undefined}
+      />
+      {passed ? (
+        <>
+          <circle className="gt-wait" cx="95" cy="17" r="12" />
+          <circle cx="95" cy="17" r="12" pathLength="1" />
+        </>
+      ) : (
+        <>
+          <path className="gt-cross" d="m86 8 18 18" pathLength="1" />
+          <path className="gt-cross" d="M104 8 86 26" pathLength="1" />
+        </>
+      )}
     </svg>
   );
 }
 
 const Masked = ({ kind = '' }: { kind?: string }) => (
-  <i className={`gt-cut ${kind}`}><span className="gt-sr"> **** </span></i>
+  <i className={`gt-cut ${kind}`}>
+    <span className="gt-sr"> **** </span>
+  </i>
 );
 
 function Steps({ copy: t }: { copy: Copy }) {
@@ -92,11 +146,23 @@ function Steps({ copy: t }: { copy: Copy }) {
       <Step {...clean}>
         <ul className="gt-pair">
           <li>
-            <strong>{clean.masked[0]}<Masked /><Phrases text={clean.masked[1]} /><span className="gt-nb"><Masked kind="gt-cut--wide gt-cut--last" />{clean.masked[2]}</span></strong>
-            <p><Phrases text={clean.maskedNote} /></p>
+            <strong>
+              {clean.masked[0]}
+              <Masked />
+              <Phrases text={clean.masked[1]} />
+              <span className="gt-nb">
+                <Masked kind="gt-cut--wide gt-cut--last" />
+                {clean.masked[2]}
+              </span>
+            </strong>
+            <p>
+              <Phrases text={clean.maskedNote} />
+            </p>
           </li>
           <li>
-            <strong><Phrases text={clean.injection} /></strong>
+            <strong>
+              <Phrases text={clean.injection} />
+            </strong>
             <p>{clean.injectionNote}</p>
           </li>
         </ul>
@@ -104,17 +170,29 @@ function Steps({ copy: t }: { copy: Copy }) {
 
       <Step {...extract}>
         <Tagged text={extract.sample} />
-        <p className="gt-risk"><b className="gt-risk__level">{extract.verdict[0]}</b> {extract.verdict[1]}</p>
+        <p className="gt-risk">
+          <b className="gt-risk__level">{extract.verdict[0]}</b> {extract.verdict[1]}
+        </p>
         <div className="gt-entities">
           <p>{extract.total}</p>
           <dl>
             {extract.groups.map((g) => (
               <div key={g.label}>
-                <dt>{g.label} {g.items.length}</dt>
-                <dd>{g.items.map((item, i) => (
-                  // 逗号后面的空格放在外面，才能在那里换行
-                  <Fragment key={i}><span className="gt-nb">{item}{i < g.items.length - 1 && extract.comma.trim()}</span>{extract.comma.endsWith(' ') && ' '}</Fragment>
-                ))}</dd>
+                <dt>
+                  {g.label} {g.items.length}
+                </dt>
+                <dd>
+                  {g.items.map((item, i) => (
+                    // 逗号后面的空格放在外面，才能在那里换行
+                    <Fragment key={i}>
+                      <span className="gt-nb">
+                        {item}
+                        {i < g.items.length - 1 && extract.comma.trim()}
+                      </span>
+                      {extract.comma.endsWith(' ') && ' '}
+                    </Fragment>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>
@@ -135,8 +213,19 @@ function Steps({ copy: t }: { copy: Copy }) {
           {qa.errors.map((e) => (
             <li key={e.name}>
               <Verdict />
-              <strong>{e.sample.split('{n}')[0]}{e.sample.includes('{n}') && <><Masked kind="gt-cut--last" />{e.sample.split('{n}')[1]}</>}</strong>
-              <p><b>{e.name}</b><Phrases text={e.rule} /></p>
+              <strong>
+                {e.sample.split('{n}')[0]}
+                {e.sample.includes('{n}') && (
+                  <>
+                    <Masked kind="gt-cut--last" />
+                    {e.sample.split('{n}')[1]}
+                  </>
+                )}
+              </strong>
+              <p>
+                <b>{e.name}</b>
+                <Phrases text={e.rule} />
+              </p>
             </li>
           ))}
         </ul>

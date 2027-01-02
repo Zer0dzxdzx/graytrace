@@ -1,41 +1,48 @@
+/** 名称的字号，图里的长度都按没缩放时算 */
+export const NAME_SIZE = 16;
+
 const WIDE = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3000-\u303F]/;
-const SLIM = /[ijlftrI.,:;'|! ]/;
+/** 占几分之几个字宽，在浏览器里量过正文的字体。前面的先算 */
+const SHARES: Array<[RegExp, number]> = [
+  [/…/, 1.1],
+  [WIDE, 1],
+  [/m/, 0.95],
+  [/[A-Zw%@]/, 0.82],
+  [/[02-9]/, 0.65],
+  [/[ftr]/, 0.43],
+  [/[ijl1I.,:;'|! ]/, 0.38],
+  [/[-_*()[\]/\\]/, 0.54],
+];
+const USUAL_SHARE = 0.61;
 
 /** 估算一行字有多宽。SVG 里的字不会自动换行，画之前就要知道放不放得下。宁可估宽一点。 */
 export function textWidth(text: string, size: number): number {
-  let width = 0;
-  for (const char of text) {
-    if (char === '…') width += 1.1;
-    else if (WIDE.test(char)) width += 1;
-    else if (SLIM.test(char)) width += 0.36;
-    else if (/[-_*()[\]/\\]/.test(char)) width += 0.5;
-    else width += /[A-Zmw%@]/.test(char) ? 0.82 : 0.59;
-  }
-  return width * size;
+  const shares = [...text].map(
+    (char) => SHARES.find(([pattern]) => pattern.test(char))?.[1] ?? USUAL_SHARE,
+  );
+  return size * shares.reduce((sum, share) => sum + share, 0);
 }
 
-/** 放不下就从末尾截短，加上省略号。 */
+/** 截短时末尾留几个字：名字相近的账号，差别多半在最后几位 */
+const TAIL = 4;
+
+/** 放不下就从中间截短，开头和最后几位都留着。 */
 export function fitText(text: string, size: number, room: number): string {
   if (textWidth(text, size) <= room) return text;
   const chars = [...text];
-  while (chars.length > 1 && textWidth(`${chars.join('')}…`, size) > room) chars.pop();
-  return `${chars.join('').trimEnd()}…`;
+  const tail = chars.slice(-TAIL).join('');
+  const head = chars.slice(0, -TAIL);
+  while (head.length > 1 && textWidth(`${head.join('')}…${tail}`, size) > room) head.pop();
+  return `${head.join('').trimEnd()}…${tail}`;
 }
 
-/** 名称最多写到这么宽。再宽就会碰到中心旁边往外拐的线 */
-const NAME_MAX = 140;
-const NAME_GAP = 12;
+/** 名字最多写到这么宽，十四个字符的账号放得下。再宽就会碰到中心旁边往外拐的线 */
+export const NAME_MAX = 140;
+/** 「高危」红牌的宽，和它右边的空 */
+export const HIGH_TAG = { width: 36, gap: 6 };
 
-/**
- * 同一排的名称各能写多宽。旁边的名称短，就把空出来的地方让给长的；
- * 两边都长，就各占一格，谁也不越过中线。都不会比 cell 窄。
- */
-export function nameRooms(names: Array<{ key: string; x: number; y: number; width: number }>, cell: number, mapWidth: number): Map<string, number> {
-  return new Map(names.map((name) => {
-    const halves = names
-      .filter((other) => other.key !== name.key && other.y === name.y)
-      .map((other) => Math.abs(other.x - name.x) - NAME_GAP - (other.width <= cell ? other.width / 2 : Infinity));
-    const half = Math.min(NAME_MAX / 2, name.x, mapWidth - name.x, ...halves);
-    return [name.key, Math.max(cell, 2 * half)];
-  }));
+/** 一个账号、群或链接的字占多宽：名字，和下面那行小字。红牌以后可能会有，先留着地方。 */
+export function entityWidth({ name, beside }: { name: string; beside: string }): number {
+  const small = HIGH_TAG.width + (beside ? HIGH_TAG.gap : 0) + textWidth(beside, NAME_SIZE);
+  return Math.max(small, Math.min(NAME_MAX, textWidth(name, NAME_SIZE)));
 }

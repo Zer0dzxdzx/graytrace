@@ -10,71 +10,46 @@ describe('manualChunksForModule', () => {
     expect(manualChunksForModule('/repo/frontend/node_modules/react/index.js')).toBe(
       'vendor-react',
     );
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/react-dom/client.js'),
-    ).toBe('vendor-react');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/scheduler/index.js'),
-    ).toBe('vendor-react');
+    expect(manualChunksForModule('/repo/frontend/node_modules/react-dom/client.js')).toBe(
+      'vendor-react',
+    );
+    expect(manualChunksForModule('/repo/frontend/node_modules/scheduler/index.js')).toBe(
+      'vendor-react',
+    );
   });
 
-  it('keeps Ant Design core and support modules in separate stable chunks', () => {
+  it('keeps router and state packages in the other vendor chunk', () => {
     expect(
-      manualChunksForModule('/repo/frontend/node_modules/antd/es/button/index.js'),
-    ).toBe('vendor-antd');
-    expect(
-      manualChunksForModule(
-        '/repo/frontend/node_modules/@ant-design/icons/es/index.js',
-      ),
-    ).toBe('vendor-antd-support');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/rc-util/es/ref.js'),
-    ).toBe('vendor-antd-support');
-  });
-
-  it('keeps router and state packages in a small shared chunk', () => {
-    expect(
-      manualChunksForModule(
-        '/repo/frontend/node_modules/react-router-dom/dist/index.js',
-      ),
-    ).toBe('vendor-router-state');
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/zustand/esm/index.mjs'),
-    ).toBe('vendor-router-state');
+      manualChunksForModule('/repo/frontend/node_modules/react-router-dom/dist/index.js'),
+    ).toBe('vendor');
+    expect(manualChunksForModule('/repo/frontend/node_modules/zustand/esm/index.mjs')).toBe(
+      'vendor',
+    );
   });
 
   it('normalizes Windows paths before classifying node_modules packages', () => {
     expect(
-      manualChunksForModule(
-        'C:\\repo\\frontend\\node_modules\\antd\\es\\table\\index.js',
-      ),
-    ).toBe('vendor-antd');
+      manualChunksForModule('C:\\repo\\frontend\\node_modules\\react-router\\dist\\index.js'),
+    ).toBe('vendor');
   });
 
-  it('groups small uncategorized dependencies into one misc vendor chunk', () => {
-    expect(
-      manualChunksForModule('/repo/frontend/node_modules/classnames/index.js'),
-    ).toBe('vendor-misc');
+  it('puts the small packages they bring along into the same chunk', () => {
+    expect(manualChunksForModule('/repo/frontend/node_modules/cookie/index.js')).toBe('vendor');
+    expect(manualChunksForModule('/repo/frontend/node_modules/@scope/helper/index.js')).toBe(
+      'vendor',
+    );
   });
 
   it('classifies pnpm virtual-store package ids by the final node_modules segment', () => {
     expect(
       manualChunksForModule(
-        '/repo/frontend/node_modules/.pnpm/antd@5.29.3_react@18.0.0/node_modules/antd/es/card/index.js',
+        '/repo/frontend/node_modules/.pnpm/react-dom@18.0.0_react@18.0.0/node_modules/react-dom/index.js',
       ),
-    ).toBe('vendor-antd');
+    ).toBe('vendor-react');
     expect(
       manualChunksForModule(
-        '/repo/frontend/node_modules/.pnpm/@rc-component+trigger@2.3.1/node_modules/@rc-component/trigger/lib/index.js',
+        '/repo/frontend/node_modules/.pnpm/zustand@5.0.13_react@18.0.0/node_modules/zustand/index.js',
       ),
-    ).toBe('vendor-antd-support');
-  });
-
-  it('classifies scoped support packages from real dependency names', () => {
-    expect(
-      manualChunksForModule(
-        '/repo/frontend/node_modules/@ant-design/icons-svg/es/asn/AlertOutlined.js',
-      ),
-    ).toBe('vendor-antd-support');
+    ).toBe('vendor');
   });
 });

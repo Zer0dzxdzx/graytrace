@@ -83,32 +83,43 @@ async function loadPage() {
   vi.resetModules();
   const { default: Home } = await import('./index');
   const Where = () => <output>{useLocation().pathname + useLocation().search}</output>;
-  return (url = '/') => render(
-    <StrictMode>
-      <MemoryRouter initialEntries={[url]}>
-        <Where />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="*" element={null} />
-        </Routes>
-      </MemoryRouter>
-    </StrictMode>,
-  );
+  return (url = '/') =>
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={[url]}>
+          <Where />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="*" element={null} />
+          </Routes>
+        </MemoryRouter>
+      </StrictMode>,
+    );
 }
 
 const started = () => waitFor(() => expect(running().length).toBeGreaterThan(0));
 /** 开场要等两帧和字体，多等一会儿确认它没有放 */
-const later = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 120); }));
+const later = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 120);
+      }),
+  );
 const pick = (i: number) => fireEvent.click(screen.getAllByRole('radio')[i]);
 const visibleLines = (root: Element) =>
-  Array.from(root.querySelectorAll('[data-line]:not(.gt-line--off)'), (el) => el.getAttribute('data-line'));
+  Array.from(root.querySelectorAll('[data-line]:not(.gt-line--off)'), (el) =>
+    el.getAttribute('data-line'),
+  );
 const scrollTo = (top: number) => {
   below = top;
   fireEvent.scroll(window);
 };
 const scrollHero = async (by: number) => {
   scrolled = by;
-  await act(async () => { fireEvent.scroll(window); });
+  await act(async () => {
+    fireEvent.scroll(window);
+  });
 };
 /** 把正在放的都放完，再等一等跟着它走的那些 */
 const finish = async () => {
@@ -116,7 +127,12 @@ const finish = async () => {
   await act(async () => undefined);
 };
 /** 反例的虚线和叉在不在放 */
-const failing = (root: Element) => running().filter(({ element }) => element.matches('[data-mask="aside"]') || root.querySelector('.gt-aside__cross')!.contains(element));
+const failing = (root: Element) =>
+  running().filter(
+    ({ element }) =>
+      element.matches('[data-mask="aside"]') ||
+      root.querySelector('.gt-aside__cross')!.contains(element),
+  );
 
 beforeEach(() => {
   scenes = [];
@@ -146,7 +162,10 @@ describe('the opening line', () => {
     expect(running()).toHaveLength(0);
     await started();
 
-    const inked = Array.from(container.querySelectorAll('.gt-ink'), (el) => running().find((a) => a.element === el && 'strokeDashoffset' in a.frames[0])!);
+    const inked = Array.from(
+      container.querySelectorAll('.gt-ink'),
+      (el) => running().find((a) => a.element === el && 'strokeDashoffset' in a.frames[0])!,
+    );
     const reached = inked.map(({ timing }) => Number(timing.delay));
     expect(reached).toHaveLength(9);
     expect(reached).toEqual([...reached].sort((a, b) => a - b));
@@ -160,13 +179,24 @@ describe('the opening line', () => {
     const show = await loadPage();
     const { container } = show();
     await started();
-    const check = running().find(({ element }) => element === container.querySelectorAll('.gt-pill')[3])!;
-    const dashes = running().find(({ element, frames }) => element.matches('[data-mask="aside"]') && moved(frames).includes('strokeDashoffset'))!;
-    const cross = failing(container).filter(({ element }) => element.tagName === 'path' && !element.matches('[data-mask]'));
+    const check = running().find(
+      ({ element }) => element === container.querySelectorAll('.gt-pill')[3],
+    )!;
+    const dashes = running().find(
+      ({ element, frames }) =>
+        element.matches('[data-mask="aside"]') && moved(frames).includes('strokeDashoffset'),
+    )!;
+    const cross = failing(container).filter(
+      ({ element }) => element.tagName === 'path' && !element.matches('[data-mask]'),
+    );
     expect(Number(dashes.timing.delay)).toBeGreaterThanOrEqual(check.ends - 40);
     expect(cross).toHaveLength(2);
-    cross.forEach(({ timing }) => expect(Number(timing.delay)).toBeGreaterThanOrEqual(dashes.ends - 1));
-    expect(Math.max(...cross.map(({ ends }) => ends))).toBeLessThan(Math.max(...running().map(({ ends }) => ends)) - 100);
+    cross.forEach(({ timing }) =>
+      expect(Number(timing.delay)).toBeGreaterThanOrEqual(dashes.ends - 1),
+    );
+    expect(Math.max(...cross.map(({ ends }) => ends))).toBeLessThan(
+      Math.max(...running().map(({ ends }) => ends)) - 100,
+    );
   });
 
   it('holds its first frame until the conclusion is on the screen', async () => {
@@ -227,7 +257,15 @@ describe('the opening line', () => {
     show();
     await started();
 
-    const allowed = ['offset', 'easing', 'visibility', 'strokeDasharray', 'strokeDashoffset', 'transform', 'borderColor'];
+    const allowed = [
+      'offset',
+      'easing',
+      'visibility',
+      'strokeDasharray',
+      'strokeDashoffset',
+      'transform',
+      'borderColor',
+    ];
     running().forEach(({ frames, timing }) => {
       expect(timing.fill).toBe('backwards');
       expect(allowed).toEqual(expect.arrayContaining(moved(frames)));
@@ -271,7 +309,14 @@ describe('picking another conclusion', () => {
       before.forEach(({ playState }) => expect(playState).toBe('idle'));
     });
 
-    expect(visibleLines(container)).toEqual(['others', 'lures', 'transacts', 'stop', 'aside', 'source']);
+    expect(visibleLines(container)).toEqual([
+      'others',
+      'lures',
+      'transacts',
+      'stop',
+      'aside',
+      'source',
+    ]);
     expect(Math.max(...running().map(({ ends }) => ends))).toBeLessThanOrEqual(1300);
     expect(container.querySelectorAll('.gt-map .gt-line--source')).toHaveLength(1);
   });
@@ -283,7 +328,9 @@ describe('picking another conclusion', () => {
     await finish();
     pick(1);
 
-    expect(running().map(({ element }) => element.getAttribute('class'))).toEqual(['gt-line--pulse']);
+    expect(running().map(({ element }) => element.getAttribute('class'))).toEqual([
+      'gt-line--pulse',
+    ]);
     expect(visibleLines(container)).toContain('source');
   });
 
@@ -296,7 +343,9 @@ describe('picking another conclusion', () => {
     await finish();
     pick(0);
 
-    const [pale, blue] = ['all', 'source'].map((key) => running().find(({ element }) => element.matches(`[data-line="${key}"]`))!);
+    const [pale, blue] = ['all', 'source'].map(
+      (key) => running().find(({ element }) => element.matches(`[data-line="${key}"]`))!,
+    );
     expect(pale.frames.every(({ visibility }) => visibility === 'visible')).toBe(true);
     expect(pale.ends).toBeGreaterThanOrEqual(blue.ends);
     expect(container.querySelectorAll('.gt-pill')).toHaveLength(4);
@@ -310,10 +359,17 @@ describe('picking another conclusion', () => {
     pick(3);
 
     expect(visibleLines(container)).toEqual(['all', 'lures', 'transacts', 'stop', 'sign']);
-    const dashes = running().find(({ element, frames }) => element.matches('[data-mask="sign"]') && moved(frames).includes('strokeDashoffset'))!;
-    const cross = running().filter(({ element }) => element.closest('.gt-terminus') && element.tagName === 'path');
+    const dashes = running().find(
+      ({ element, frames }) =>
+        element.matches('[data-mask="sign"]') && moved(frames).includes('strokeDashoffset'),
+    )!;
+    const cross = running().filter(
+      ({ element }) => element.closest('.gt-terminus') && element.tagName === 'path',
+    );
     expect(cross).toHaveLength(2);
-    cross.forEach(({ timing }) => expect(Number(timing.delay)).toBeGreaterThanOrEqual(dashes.ends - 1));
+    cross.forEach(({ timing }) =>
+      expect(Number(timing.delay)).toBeGreaterThanOrEqual(dashes.ends - 1),
+    );
     // 蓝线差不多收完了才驳回，四步那几站不动。画叉之前，框的边上不能先有一个缺口
     const blue = running().find(({ element }) => element.matches('[data-line="source"]'))!;
     expect(Number(dashes.timing.delay)).toBeGreaterThanOrEqual(blue.ends - 60);
@@ -333,7 +389,10 @@ describe('looking at the evidence', () => {
     fireEvent.click(screen.getByRole('button', { name: '看这 4 处原文依据' }));
 
     const lit = Array.from(container.querySelectorAll('.gt-stops li'), (li) =>
-      Number(running().find(({ element }) => li.contains(element) && element.tagName === 'MARK')!.ends));
+      Number(
+        running().find(({ element }) => li.contains(element) && element.tagName === 'MARK')!.ends,
+      ),
+    );
     expect(lit).toHaveLength(4);
     expect(lit).toEqual([...lit].sort((a, b) => b - a));
     // 一处一处地亮，隔得开才看得出先后
@@ -422,7 +481,14 @@ describe('with reduced motion', () => {
 
     expect(motion.played).toEqual([]);
     expect(container.querySelector('[data-play], [data-live]')).toBeNull();
-    expect(visibleLines(container)).toEqual(['others', 'lures', 'transacts', 'stop', 'aside', 'source']);
+    expect(visibleLines(container)).toEqual([
+      'others',
+      'lures',
+      'transacts',
+      'stop',
+      'aside',
+      'source',
+    ]);
   });
 
   it('lights the evidence at once', async () => {
@@ -447,7 +513,14 @@ describe('in a browser that cannot list its animations', () => {
 
     expect(motion.played).toEqual([]);
     expect(container.querySelector('[data-play], [data-live]')).toBeNull();
-    expect(visibleLines(container)).toEqual(['others', 'lures', 'transacts', 'stop', 'aside', 'source']);
+    expect(visibleLines(container)).toEqual([
+      'others',
+      'lures',
+      'transacts',
+      'stop',
+      'aside',
+      'source',
+    ]);
   });
 });
 
@@ -477,7 +550,9 @@ describe('the demo button', () => {
 
   it('stays pressed for as long as the workbench is loading, then opens it', async () => {
     let arrive!: () => void;
-    workbench.ready = new Promise((resolve) => { arrive = resolve; });
+    workbench.ready = new Promise((resolve) => {
+      arrive = resolve;
+    });
     const show = await loadPage();
     show();
 
@@ -496,10 +571,14 @@ describe('the demo button', () => {
     const click = createEvent.click(button(), { ctrlKey: true });
     // jsdom 不会打开新标签页，在最外层拦下来，只看按钮自己有没有拦
     let taken = true;
-    window.addEventListener('click', (event) => {
-      taken = event.defaultPrevented;
-      event.preventDefault();
-    }, { once: true });
+    window.addEventListener(
+      'click',
+      (event) => {
+        taken = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
     fireEvent(button(), click);
 
     expect(taken).toBe(false);

@@ -1,0 +1,365 @@
+/* 报告页。处理记录的样子在 styles/kit/rows.css */
+
+.rp-doc,
+.rp-doc:focus-visible {
+  outline: 0;
+}
+
+.rp-doc {
+  max-width: 1120px;
+  scroll-margin-top: var(--top);
+}
+
+/* 报告的标题要写全，长了就换行 */
+.rp-doc .ui-title {
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+}
+
+.rp-doc .ui-title h1 {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.rp-draft {
+  margin-left: 6px;
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 24px;
+  vertical-align: 5px;
+}
+
+.rp-summary {
+  margin-top: 2px;
+  font-size: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.rp-tip,
+.rp-overview {
+  margin-top: 12px;
+}
+
+.rp-overview {
+  max-width: 48em;
+  line-height: 1.7;
+  scroll-margin-top: var(--top);
+}
+
+/* ---------- 关系图 ---------- */
+
+.rp-plan {
+  margin-top: 20px;
+}
+
+.rp-map svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+
+.rp-plan .ui-hint,
+.rp-more {
+  margin-top: 12px;
+}
+
+/* ---------- 每一条 ---------- */
+
+.rp-item {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) minmax(0, 340px);
+  gap: 0 24px;
+  padding: 20px 0 18px;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: 0;
+}
+
+.rp-plan + .rp-item {
+  margin-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+
+/* 从链接跳过来时只标出编号，不给整条画框 */
+.rp-doc :is(.rp-item, .rp-overview):focus-visible {
+  outline: 0;
+}
+
+.rp-item:focus-visible .rp-item__from a {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.rp-item__from,
+.rp-item h2 {
+  line-height: 27px;
+}
+
+.rp-item h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.rp-item__main > p {
+  margin-top: 4px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.rp-item blockquote {
+  align-self: start;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--blue-tint);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.rp-issues {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-issues li {
+  padding: 8px 12px;
+  background: var(--zone);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.rp-issues b {
+  margin-right: 10px;
+}
+
+/* ---------- 点开才看的 ---------- */
+
+.rp-facts {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--rule);
+}
+
+.rp-facts div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 2px 16px;
+}
+
+.rp-facts dt {
+  grid-row: 1;
+  color: var(--mute);
+}
+
+.rp-facts dd {
+  grid-column: 2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 记录和页尾 ---------- */
+
+.rp-records {
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+
+.rp-item + .rp-records {
+  margin-top: 10px;
+}
+
+.rp-summary ~ .rp-records:not(.rp-item + .rp-records) {
+  margin-top: 24px;
+}
+
+/* 报告里一行一条，时间对齐成一列 */
+.rp-records .ui-log {
+  margin-top: 8px;
+}
+
+.rp-records .ui-log li {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 24px;
+  padding: 8px 0;
+}
+
+.rp-made {
+  padding-top: 16px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.rp-made span {
+  white-space: nowrap;
+}
+
+.rp-steps {
+  max-width: 620px;
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.rp-steps td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* ---------- 右栏 ---------- */
+
+/* 里面的字和标题对齐，只有会滚的底色往外多铺 */
+.ui-rows > :is(.rp-tally, .rp-quality, .ui-zone__note) {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+.rp-tally {
+  margin: 0;
+}
+
+.rp-tally div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule-zone);
+}
+
+.rp-tally dt {
+  font-weight: 700;
+}
+
+.rp-tally dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.rp-quality {
+  margin-top: 14px;
+  font-weight: 700;
+}
+
+.rp-quality p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.rp-quality .ui-icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3.2;
+}
+
+.rp-quality .ui-hint {
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+.rp-exports {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.rp-exports .ui-hint {
+  grid-column: 1 / 3;
+}
+
+/* ---------- 宽窄 ---------- */
+
+@media (min-width: 1700px) {
+  .rp-doc {
+    max-width: 1280px;
+  }
+}
+
+@media (max-width: 1240px) {
+  .rp-item {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  .rp-item blockquote {
+    grid-column: 2;
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .rp-item {
+    grid-template-columns: minmax(0, 1fr);
+    scroll-margin-top: 12px;
+  }
+
+  .rp-item blockquote {
+    grid-column: 1;
+  }
+
+  /* 能点的至少 44px 高，多出来的伸到上下的空里 */
+  .rp-item__from a {
+    display: inline-block;
+    margin: -10px 0;
+    padding: 10px 0;
+  }
+
+  .rp-more {
+    min-height: 44px;
+  }
+
+  .rp-quality a {
+    padding: 10px 4px;
+  }
+
+  .rp-facts div,
+  .rp-records .ui-log li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rp-facts dt,
+  .rp-facts dd {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+
+/* ---------- 直接按 Ctrl+P ---------- */
+
+@media print {
+  .rp-item,
+  .rp-map svg,
+  .ui-log li {
+    break-inside: avoid;
+  }
+
+  .rp-more,
+  .ui-details:not([open]) {
+    display: none;
+  }
+
+  .rp-item blockquote,
+  .rp-item .ui-tag--high {
+    print-color-adjust: exact;
+  }
+
+  .rp-item:focus-visible .rp-item__from a {
+    outline: 0;
+  }
+}

@@ -53,9 +53,7 @@ describe('lexicon api', () => {
       json: () => Promise.resolve({ detail: '这个词主词库里已经有了' }),
     } as Response);
 
-    await expect(acceptLexiconCandidate('资料群')).rejects.toThrow(
-      '这个词主词库里已经有了',
-    );
+    await expect(acceptLexiconCandidate('资料群')).rejects.toThrow('这个词主词库里已经有了');
   });
 
   it('throws when backend response omits data', async () => {
@@ -70,9 +68,7 @@ describe('lexicon api', () => {
   it('throws instead of returning demo pending candidates when pending request fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('NetworkError'));
 
-    await expect(getLexiconPending()).rejects.toThrow(
-      '词库服务连接失败，请确认后端服务正在运行',
-    );
+    await expect(getLexiconPending()).rejects.toThrow('网络请求失败，请检查网络连接后重试');
   });
 
   it('returns pending candidates from backend response', async () => {
@@ -120,10 +116,14 @@ describe('lexicon api', () => {
     } as Response);
 
     await expect(acceptLexiconCandidate('资料群')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept', {
-      method: 'POST',
-      headers: { 'X-GrayTrace-Local-Review': '1' },
-    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: { 'X-GrayTrace-Local-Review': '1' },
+      },
+    );
   });
 
   it('posts accept action with a bearer review token when provided', async () => {
@@ -139,13 +139,17 @@ describe('lexicon api', () => {
     } as Response);
 
     await expect(acceptLexiconCandidate('资料群', 'server-secret')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer server-secret',
-        'X-GrayTrace-Local-Review': '1',
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/accept',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer server-secret',
+          'X-GrayTrace-Local-Review': '1',
+        },
       },
-    });
+    );
   });
 
   it('posts merge action with target word', async () => {
@@ -161,11 +165,15 @@ describe('lexicon api', () => {
     } as Response);
 
     await expect(mergeLexiconCandidate('资料群', '进群')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/merge', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GrayTrace-Local-Review': '1' },
-      body: JSON.stringify({ targetWord: '进群' }),
-    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/merge',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-GrayTrace-Local-Review': '1' },
+        body: JSON.stringify({ targetWord: '进群' }),
+      },
+    );
   });
 
   it('posts merge action with a bearer review token when provided', async () => {
@@ -181,15 +189,19 @@ describe('lexicon api', () => {
     } as Response);
 
     await expect(mergeLexiconCandidate('资料群', '进群', 'server-secret')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/merge', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer server-secret',
-        'Content-Type': 'application/json',
-        'X-GrayTrace-Local-Review': '1',
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/merge',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer server-secret',
+          'Content-Type': 'application/json',
+          'X-GrayTrace-Local-Review': '1',
+        },
+        body: JSON.stringify({ targetWord: '进群' }),
       },
-      body: JSON.stringify({ targetWord: '进群' }),
-    });
+    );
   });
 
   it('posts reject action with optional reason', async () => {
@@ -205,11 +217,15 @@ describe('lexicon api', () => {
     } as Response);
 
     await expect(rejectLexiconCandidate('资料群', '误报')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/reject', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-GrayTrace-Local-Review': '1' },
-      body: JSON.stringify({ reason: '误报' }),
-    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/reject',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-GrayTrace-Local-Review': '1' },
+        body: JSON.stringify({ reason: '误报' }),
+      },
+    );
   });
 
   it('posts reject action with a bearer review token when provided', async () => {
@@ -224,15 +240,21 @@ describe('lexicon api', () => {
       json: () => Promise.resolve(mockOkResponse(result)),
     } as Response);
 
-    await expect(rejectLexiconCandidate('资料群', '误报', 'server-secret')).resolves.toEqual(result);
-    expect(fetchSpy).toHaveBeenCalledWith('/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/reject', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer server-secret',
-        'Content-Type': 'application/json',
-        'X-GrayTrace-Local-Review': '1',
+    await expect(rejectLexiconCandidate('资料群', '误报', 'server-secret')).resolves.toEqual(
+      result,
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/lexicon/pending/%E8%B5%84%E6%96%99%E7%BE%A4/reject',
+      {
+        credentials: 'include',
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer server-secret',
+          'Content-Type': 'application/json',
+          'X-GrayTrace-Local-Review': '1',
+        },
+        body: JSON.stringify({ reason: '误报' }),
       },
-      body: JSON.stringify({ reason: '误报' }),
-    });
+    );
   });
 });

@@ -1,7 +1,4 @@
-import type { ApiResponse } from '../../../contracts/generated/types';
-
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
-const REVIEW_HEADERS = { 'X-GrayTrace-Local-Review': '1' };
+import { ApiError, request } from './request';
 
 export interface LexiconStats {
   mainLexiconSize: number;
@@ -9,15 +6,19 @@ export interface LexiconStats {
   lexiconVersion: string;
 }
 
+/** 等着审的新词 */
 export interface PendingCandidate {
   slang: string;
+  /** 在几条材料里出现过 */
   frequency: number;
   sourceIntels: string[];
+  /** 最近三次出现时的前后文。案件按访客分开时服务器不存，是空的 */
   contexts: string[];
   firstSeen: string;
   lastSeen: string;
 }
 
+/** 已经收录的词 */
 export interface MainTerm {
   word: string;
   aliases: string[];
@@ -30,120 +31,62 @@ export interface LexiconReviewResult {
   targetWord: string | null;
 }
 
-function reviewHeaders(
-  reviewToken?: string,
-  headers?: Record<string, string>,
-): Record<string, string> {
-  const token = reviewToken?.trim();
-  return {
-    ...headers,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...REVIEW_HEADERS,
-  };
+async function lexicon<T>(path: string, init?: RequestInit): Promise<T> {
+  const data = await request<T | undefined>('词库', `/api/lexicon${path}`, init);
+  if (data === undefined || data === null) throw new ApiError('词库响应缺少数据', 200);
+  return data;
 }
 
-async function readOk<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
-  }
-
-  const body = (await response.json()) as ApiResponse<T>;
-  if (!body.ok) {
-    throw new Error(body.error?.message ?? '词库请求失败');
-  }
-  if (body.data === undefined || body.data === null) {
-    throw new Error('词库响应缺少数据');
-  }
-  return body.data;
-}
-
-async function readErrorMessage(response: Response): Promise<string> {
-  const fallback = `词库请求失败（${response.status}）`;
-  try {
-    const body = (await response.json()) as {
-      detail?: unknown;
-      error?: { message?: unknown };
-    };
-    if (typeof body.detail === 'string' && body.detail.trim()) {
-      return body.detail;
-    }
-    if (typeof body.error?.message === 'string' && body.error.message.trim()) {
-      return body.error.message;
-    }
-  } catch {
-    return fallback;
-  }
-  return fallback;
-}
-
-export async function getLexiconStats(): Promise<LexiconStats> {
-  try {
-    return await readOk<LexiconStats>(
-      await fetch(`${BASE_URL}/api/lexicon/stats`),
-    );
-  } catch (e) {
-    if (e instanceof Error) {
-      throw e;
-    }
-    throw new Error('词库状态加载失败，请稍后重试');
-  }
-}
-
-export async function getLexiconPending(): Promise<PendingCandidate[]> {
-  try {
-    return await readOk<PendingCandidate[]>(
-      await fetch(`${BASE_URL}/api/lexicon/pending`),
-    );
-  } catch (e) {
-    if (e instanceof Error && e.message.startsWith('词库请求失败')) {
-      throw e;
-    }
-    throw new Error('词库服务连接失败，请确认后端服务正在运行');
-  }
-}
-
-export async function getLexiconMainTerms(): Promise<MainTerm[]> {
-  return readOk<MainTerm[]>(
-    await fetch(`${BASE_URL}/api/lexicon/main-terms`),
-  );
-}
-
-export async function acceptLexiconCandidate(
+/** 审词的接口都要带本机标记；服务器设了审核口令时，还要带口令。 */
+function review(
   slang: string,
-  reviewToken?: string,
+  action: 'accept' | 'merge' | 'reject',
+  token = '',
+  data?: object,
 ): Promise<LexiconReviewResult> {
-  return readOk<LexiconReviewResult>(
-    await fetch(`${BASE_URL}/api/lexicon/pending/${encodeURIComponent(slang)}/accept`, {
-      method: 'POST',
-      headers: reviewHeaders(reviewToken),
-    }),
-  );
+  const headers: Record<string, string> = { 'X-GrayTrace-Local-Review': '1' };
+  if (token.trim()) headers.Authorization = `Bearer ${token.trim()}`;
+  if (data) headers['Content-Type'] = 'application/json';
+  return lexicon(`/pending/${encodeURIComponent(slang)}/${action}`, {
+    method: 'POST',
+    headers,
+    body: data && JSON.stringify(data),
+  });
 }
 
-export async function mergeLexiconCandidate(
+export function getLexiconStats(): Promise<LexiconStats> {
+  return lexicon('/stats');
+}
+
+export function getLexiconPending(): Promise<PendingCandidate[]> {
+  return lexicon('/pending');
+}
+
+export function getLexiconMainTerms(): Promise<MainTerm[]> {
+  return lexicon('/main-terms');
+}
+
+/** 收进词库。没有权限是 403。 */
+export function acceptLexiconCandidate(
+  slang: string,
+  token?: string,
+): Promise<LexiconReviewResult> {
+  return review(slang, 'accept', token);
+}
+
+/** 算作已有的词 targetWord 的一种变体。 */
+export function mergeLexiconCandidate(
   slang: string,
   targetWord: string,
-  reviewToken?: string,
+  token?: string,
 ): Promise<LexiconReviewResult> {
-  return readOk<LexiconReviewResult>(
-    await fetch(`${BASE_URL}/api/lexicon/pending/${encodeURIComponent(slang)}/merge`, {
-      method: 'POST',
-      headers: reviewHeaders(reviewToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ targetWord }),
-    }),
-  );
+  return review(slang, 'merge', token, { targetWord });
 }
 
-export async function rejectLexiconCandidate(
+export function rejectLexiconCandidate(
   slang: string,
   reason?: string,
-  reviewToken?: string,
+  token?: string,
 ): Promise<LexiconReviewResult> {
-  return readOk<LexiconReviewResult>(
-    await fetch(`${BASE_URL}/api/lexicon/pending/${encodeURIComponent(slang)}/reject`, {
-      method: 'POST',
-      headers: reviewHeaders(reviewToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ reason: reason ?? null }),
-    }),
-  );
+  return review(slang, 'reject', token, { reason: reason ?? null });
 }

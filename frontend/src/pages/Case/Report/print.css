@@ -1,0 +1,265 @@
+/* 打印用的样式，只放进打印的那个框里，和页面互不影响。打印机默认不印底色，要印出来的单独声明 */
+
+@font-face {
+  font-family: Overpass;
+  src: url('../../../assets/fonts/overpass-latin.woff2') format('woff2');
+  font-weight: 400 900;
+}
+
+/* 关系图的样子用页面上的 map.css，颜色和 styles/tokens.css 里的同名颜色一致 */
+:root {
+  --ink: #10151c;
+  --mute: #55616e;
+  --paper: #fff;
+  --blue: #0057d0;
+  --blue-tint: #dbe9fd;
+  --pale: #8fbaf2;
+  --red: #d9201a;
+  --shut: #8a96a3;
+}
+
+@page {
+  size: A4;
+  margin: 18mm;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: #10151c;
+  font:
+    400 10.5pt/1.7 Overpass,
+    'Noto Sans SC',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 24pt;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+h2 {
+  margin: 26pt 0 8pt;
+  font-size: 15pt;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8pt;
+  margin-bottom: 3pt;
+  font-size: 12pt;
+  font-weight: 800;
+}
+
+h3 > span:first-child {
+  color: #0057d0;
+}
+
+h1,
+h2,
+h3 {
+  break-after: avoid;
+}
+
+p,
+dd,
+li,
+blockquote {
+  orphans: 3;
+  widows: 3;
+}
+
+b {
+  font-weight: 800;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+small {
+  color: #55616e;
+  font-size: 9pt;
+}
+
+.summary {
+  margin-top: 4pt;
+  font-size: 13pt;
+  line-height: 1.5;
+}
+
+.tally {
+  display: flex;
+  margin: 12pt 0 8pt;
+  border-top: 2px solid #10151c;
+  border-bottom: 1px solid #d5dbe2;
+}
+
+.tally div {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8pt;
+  padding: 6pt 0;
+}
+
+.tally dd {
+  font-size: 14pt;
+  font-weight: 900;
+}
+
+.note,
+.rp-made,
+.ui-hint {
+  color: #55616e;
+  font-size: 9.5pt;
+}
+
+.rp-made {
+  margin-top: 22pt;
+  padding-top: 8pt;
+  border-top: 1px solid #d5dbe2;
+}
+
+.rp-made span {
+  white-space: nowrap;
+}
+
+/* 关系图一行一段，段和段之间才能换页 */
+.rp-map {
+  margin-top: 16pt;
+}
+
+/* 没写进报告的没画，这句说明离图远一点 */
+.rp-map + .ui-hint {
+  margin-top: 8pt;
+}
+
+.rp-map svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  break-inside: avoid;
+}
+
+article {
+  padding: 12pt 0;
+  border-top: 1px solid #d5dbe2;
+  break-inside: avoid;
+}
+
+h2 + article {
+  padding-top: 8pt;
+  border-top: 2px solid #10151c;
+}
+
+blockquote {
+  margin: 6pt 0;
+  padding: 6pt 9pt;
+  background: #dbe9fd;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.ui-tag {
+  padding: 0 5pt;
+  border: 1.5px solid #10151c;
+  font-size: 9pt;
+  line-height: 1.5;
+}
+
+.ui-tag--high {
+  border-color: #d9201a;
+  background: #d9201a;
+  color: #fff;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.rp-facts div {
+  display: grid;
+  grid-template-columns: 78pt 1fr;
+  gap: 0 8pt;
+  font-size: 9.5pt;
+  line-height: 1.65;
+}
+
+.rp-facts dt {
+  grid-row: 1;
+  color: #55616e;
+}
+
+.rp-facts dd {
+  grid-column: 2;
+}
+
+.rp-issues li {
+  margin: 4pt 0;
+}
+
+.rp-issues b {
+  margin-right: 6pt;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+  line-height: 1.55;
+}
+
+/* 跨页时每页都有表头 */
+thead {
+  display: table-header-group;
+}
+
+th {
+  padding: 4pt 10pt 4pt 0;
+  border-bottom: 2px solid #10151c;
+  color: #55616e;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td {
+  padding: 5pt 10pt 5pt 0;
+  border-bottom: 1px solid #d5dbe2;
+  vertical-align: top;
+}
+
+tr,
+.ui-log li {
+  break-inside: avoid;
+}
+
+td:last-child:not(:only-child) {
+  padding-right: 0;
+}
+
+.ui-log li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: baseline;
+  gap: 0 12pt;
+  padding: 4pt 0;
+  border-bottom: 1px solid #d5dbe2;
+}
+
+.ui-log--old {
+  margin-top: 8pt;
+}

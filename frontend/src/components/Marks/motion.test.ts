@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAnimation, fakeMotion } from './fakeMotion';
-import { ARRIVE, BRAKE, canMove, finishBeforePrint, play, scrollPace, SHIFT, watchScenes, type Cue } from './motion';
+import {
+  ARRIVE,
+  BRAKE,
+  canMove,
+  finishBeforePrint,
+  play,
+  scrollPace,
+  watchScenes,
+  type Cue,
+} from './motion';
 
 let motion: ReturnType<typeof fakeMotion> | undefined;
 afterEach(() => {
@@ -14,7 +23,7 @@ const FRAMES = { opacity: [0, 1] };
 describe('the shared motion rules', () => {
   it('uses the same easings in scripts and in the style sheet', () => {
     const css = readFileSync('src/styles/motion.css', 'utf8');
-    for (const [name, easing] of Object.entries({ arrive: ARRIVE, shift: SHIFT, brake: BRAKE })) {
+    for (const [name, easing] of Object.entries({ arrive: ARRIVE, brake: BRAKE })) {
       expect(css).toContain(`--${name}: ${easing};`);
     }
   });
@@ -55,12 +64,18 @@ describe('the shared motion rules', () => {
     motion = fakeMotion();
     expect(scrollPace()).toBe('smooth');
     play(document.body, FRAMES, 200);
-    play(document.body, FRAMES, 180, { easing: SHIFT });
-    expect(motion.played.map(({ timing }) => [timing.duration, timing.easing])).toEqual([[200, ARRIVE], [180, SHIFT]]);
+    play(document.body, FRAMES, 180, { easing: BRAKE });
+    expect(motion.played.map(({ timing }) => [timing.duration, timing.easing])).toEqual([
+      [200, ARRIVE],
+      [180, BRAKE],
+    ]);
   });
 
   it('jumps to the last frame before printing, but leaves style sheet animations alone', () => {
-    const [scripted, styled] = [new FakeAnimation(document.body, [] as never), new FakeAnimation(document.body, [] as never)];
+    const [scripted, styled] = [
+      new FakeAnimation(document.body, [] as never),
+      new FakeAnimation(document.body, [] as never),
+    ];
     Object.setPrototypeOf(styled, class extends FakeAnimation {}.prototype);
     vi.stubGlobal('Animation', FakeAnimation);
     Object.assign(document, { getAnimations: () => [scripted, styled] });

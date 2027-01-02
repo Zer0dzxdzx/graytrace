@@ -78,6 +78,8 @@ describe('runAnalysis', () => {
   it('returns cleanIntels and agentSteps on success', async () => {
     const result: AnalysisRunResult = {
       cleanIntels: mockCleanIntels,
+      materialNumbers: [1],
+      failedIntelIds: [],
       entities: mockEntities,
       relations: mockRelations,
       riskFindings: mockRiskFindings,
@@ -94,6 +96,7 @@ describe('runAnalysis', () => {
     ]);
 
     expect(data.cleanIntels).toEqual(mockCleanIntels);
+    expect(data.materialNumbers).toEqual([1]);
     expect(data.entities).toEqual(mockEntities);
     expect(data.riskFindings).toEqual(mockRiskFindings);
     expect(data.agentSteps).toEqual(mockAgentSteps);
@@ -107,7 +110,9 @@ describe('runAnalysis', () => {
     } as Response);
 
     await expect(
-      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+      runAnalysis([
+        { content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' },
+      ]),
     ).rejects.toThrow('分析请求失败（500）');
   });
 
@@ -119,7 +124,9 @@ describe('runAnalysis', () => {
     } as Response);
 
     await expect(
-      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+      runAnalysis([
+        { content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' },
+      ]),
     ).rejects.toThrow('第 1 条材料超过 5000 字，请拆成几条再分析');
   });
 
@@ -135,7 +142,9 @@ describe('runAnalysis', () => {
     } as Response);
 
     await expect(
-      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+      runAnalysis([
+        { content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' },
+      ]),
     ).rejects.toThrow('分析请求失败，请稍后重试');
   });
 
@@ -143,7 +152,9 @@ describe('runAnalysis', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('NetworkError'));
 
     await expect(
-      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+      runAnalysis([
+        { content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' },
+      ]),
     ).rejects.toThrow('网络请求失败，请检查网络连接后重试');
   });
 
@@ -154,7 +165,9 @@ describe('runAnalysis', () => {
     } as Response);
 
     await expect(
-      runAnalysis([{ content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' }]),
+      runAnalysis([
+        { content: 'test', sourceType: 'demo_fixed', createdAt: '2025-01-01T00:00:00Z' },
+      ]),
     ).rejects.toThrow('分析结果解析失败，请稍后重试');
   });
 
@@ -165,6 +178,8 @@ describe('runAnalysis', () => {
         Promise.resolve(
           mockOkResponse({
             cleanIntels: mockCleanIntels,
+            materialNumbers: [1],
+            failedIntelIds: [],
             entities: [],
             relations: [],
             riskFindings: [],

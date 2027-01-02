@@ -1,83 +1,19 @@
-const NODE_MODULES_MARKER = '/node_modules/';
+const PACKAGES = '/node_modules/';
 
-const REACT_PACKAGES = new Set([
-  'react',
-  'react-dom',
-  'scheduler',
-  'use-sync-external-store',
-]);
+const REACT = new Set(['react', 'react-dom', 'scheduler', 'use-sync-external-store']);
 
-const ROUTER_STATE_PACKAGES = new Set([
-  'react-router',
-  'react-router-dom',
-  'zustand',
-]);
-
-const ANTD_SUPPORT_PACKAGES = new Set([
-  'antd-style',
-  '@ant-design/colors',
-  '@ant-design/cssinjs',
-  '@ant-design/cssinjs-utils',
-  '@ant-design/fast-color',
-  '@ant-design/icons',
-  '@ant-design/icons-svg',
-  '@ant-design/react-slick',
-  'dayjs',
-]);
-
-function normalizeModuleId(id: string): string {
-  return id.replaceAll('\\', '/');
+/** 包名取最后一个 node_modules 后面那段：pnpm 的路径里会出现两次。不是外部包就返回 undefined。 */
+function packageOf(id: string): string | undefined {
+  const path = id.replaceAll('\\', '/');
+  const at = path.lastIndexOf(PACKAGES);
+  if (at < 0) return undefined;
+  const [first, second] = path.slice(at + PACKAGES.length).split('/');
+  return first.startsWith('@') ? `${first}/${second}` : first;
 }
 
-function packagePathFromModuleId(id: string): string | undefined {
-  const normalizedId = normalizeModuleId(id);
-  const markerIndex = normalizedId.lastIndexOf(NODE_MODULES_MARKER);
-
-  if (markerIndex === -1) {
-    return undefined;
-  }
-
-  return normalizedId.slice(markerIndex + NODE_MODULES_MARKER.length);
-}
-
-function packageNameFromPath(packagePath: string): string {
-  const segments = packagePath.split('/');
-
-  if (segments[0]?.startsWith('@')) {
-    return `${segments[0]}/${segments[1]}`;
-  }
-
-  return segments[0];
-}
-
-function isRcPackage(packageName: string): boolean {
-  return packageName.startsWith('rc-') || packageName.startsWith('@rc-component/');
-}
-
+/** 外部包分两个文件打包。改自己的代码时，这两个文件不变，浏览器不用重新下载。 */
 export function manualChunksForModule(id: string): string | undefined {
-  const packagePath = packagePathFromModuleId(id);
-
-  if (!packagePath) {
-    return undefined;
-  }
-
-  const packageName = packageNameFromPath(packagePath);
-
-  if (REACT_PACKAGES.has(packageName)) {
-    return 'vendor-react';
-  }
-
-  if (ROUTER_STATE_PACKAGES.has(packageName)) {
-    return 'vendor-router-state';
-  }
-
-  if (packageName === 'antd') {
-    return 'vendor-antd';
-  }
-
-  if (ANTD_SUPPORT_PACKAGES.has(packageName) || isRcPackage(packageName)) {
-    return 'vendor-antd-support';
-  }
-
-  return 'vendor-misc';
+  const name = packageOf(id);
+  if (name === undefined) return undefined;
+  return REACT.has(name) ? 'vendor-react' : 'vendor';
 }

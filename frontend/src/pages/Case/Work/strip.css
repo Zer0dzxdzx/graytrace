@@ -1,0 +1,238 @@
+/* 原文块，在地图或列表下面。总的样子在 styles/kit/strip.css。 */
+
+.work-strip .ui-strip__from b:focus {
+  outline: none;
+}
+
+.work-strip .ui-strip__from b:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.work-text {
+  --lines: 4;
+
+  min-height: 0;
+  scrollbar-color: var(--pale) transparent;
+}
+
+.work-long {
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.work-also,
+.work-code {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.work-also {
+  font-weight: 700;
+}
+
+.work-number {
+  white-space: nowrap;
+}
+
+/* 手机上按钮比数字宽，顿号压在它上面，不能挡住点击 */
+.work-number > span {
+  pointer-events: none;
+}
+
+.work-code {
+  color: var(--on-blue);
+}
+
+.work-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+}
+
+.work-state .ui-icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 3.4;
+}
+
+.work-state small {
+  color: var(--on-blue);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.work-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.work-reasons > b {
+  margin-right: 6px;
+}
+
+.work-reasons .ui-btn {
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+@media (min-width: 861px) and (max-width: 1080px) {
+  /* 问题单独一行，下面的原因和「取消」一行放得下 */
+  .work-reasons {
+    gap: 4px 6px;
+  }
+
+  .work-reasons > b {
+    flex: 0 0 100%;
+  }
+
+  .work-reasons .ui-btn {
+    gap: 6px;
+    padding: 0 8px;
+  }
+}
+
+.work-bare {
+  margin-left: auto;
+}
+
+.work-strip .ui-btn:disabled,
+.work-strip .ui-btn:disabled:hover {
+  border-color: rgb(255 255 255 / 45%);
+  background: none;
+  color: var(--on-blue);
+}
+
+/* ---------- 截图里的那一块 ---------- */
+
+.work-shot {
+  display: block;
+  align-self: start;
+  width: 250px;
+  max-width: 100%;
+}
+
+.work-shot__cut {
+  display: block;
+  max-height: 168px;
+  background-color: var(--paper);
+  background-repeat: no-repeat;
+  transition: opacity 0.15s;
+}
+
+@media (hover: hover) {
+  .work-shot:hover .work-shot__cut {
+    opacity: 0.88;
+  }
+}
+
+.work-shot__label {
+  display: block;
+  margin-top: 6px;
+  color: var(--on-blue);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.work-picture {
+  width: min(92vw, 620px);
+  max-height: 94dvh;
+  padding: 0;
+  border: 3px solid var(--ink);
+  overflow: auto;
+  color: var(--ink);
+}
+
+.work-picture::backdrop {
+  background: rgb(16 21 28 / 72%);
+}
+
+.work-picture[open] {
+  animation: ui-rise 0.2s var(--arrive);
+}
+
+.work-picture form {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 18px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.work-picture .ui-btn {
+  height: 44px;
+  border-color: var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .work-picture .ui-btn:hover {
+    background: var(--zone-hover);
+  }
+}
+
+.work-picture :focus-visible {
+  outline-color: var(--blue);
+}
+
+.work-picture__full {
+  position: relative;
+}
+
+.work-picture__full img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.work-picture__full span {
+  position: absolute;
+  border: 3px solid var(--blue);
+  pointer-events: none;
+}
+
+/* ---------- 一排文字按钮 ---------- */
+
+.work-tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.work-tabs button {
+  padding: 4px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--mute);
+  font-weight: 600;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .work-tabs button:hover {
+    border-color: var(--rule-zone);
+    color: var(--ink);
+  }
+}
+
+.work-tabs button[aria-pressed='true'] {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+}

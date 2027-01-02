@@ -3,79 +3,7 @@ export interface TextPiece {
   changed: boolean;
 }
 
-export interface MaskedPair {
-  /** 原文，changed = 被删掉的部分 */
-  raw: TextPiece[];
-  /** 脱敏后，changed = 打码后的内容 */
-  clean: TextPiece[];
-}
-
 type Range = [start: number, end: number];
-
-/** 逐字对比的计算量上限，超过就整段标记，避免超长文本卡住页面。 */
-const MAX_CELLS = 1_500_000;
-const TOKEN_CHAR = /[\x21-\x7e]/;
-
-function changedRanges(raw: string, clean: string): { raw: Range[]; clean: Range[] } {
-  let head = 0;
-  while (head < raw.length && head < clean.length && raw[head] === clean[head]) head++;
-  let tail = 0;
-  while (tail < raw.length - head && tail < clean.length - head && raw[raw.length - 1 - tail] === clean[clean.length - 1 - tail]) tail++;
-
-  const a = raw.slice(head, raw.length - tail);
-  const b = clean.slice(head, clean.length - tail);
-  if (!a && !b) return { raw: [], clean: [] };
-  if (!a || !b || a.length * b.length > MAX_CELLS) {
-    return { raw: [[head, head + a.length]], clean: [[head, head + b.length]] };
-  }
-
-  const width = b.length + 1;
-  const dp = new Uint16Array((a.length + 1) * width);
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      dp[i * width + j] = a[i] === b[j]
-        ? dp[(i + 1) * width + j + 1] + 1
-        : Math.max(dp[(i + 1) * width + j], dp[i * width + j + 1]);
-    }
-  }
-
-  const rawRanges: Range[] = [];
-  const cleanRanges: Range[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      i++;
-      j++;
-      continue;
-    }
-    const startI = i;
-    const startJ = j;
-    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i] === b[j])) {
-      if (j >= b.length || (i < a.length && dp[(i + 1) * width + j] >= dp[i * width + j + 1])) i++;
-      else j++;
-    }
-    rawRanges.push([head + startI, head + i]);
-    cleanRanges.push([head + startJ, head + j]);
-  }
-  return { raw: rawRanges, clean: cleanRanges };
-}
-
-/** 把改动范围扩到整个号码或网址，并合并相邻的范围。 */
-function growToTokens(text: string, ranges: Range[]): Range[] {
-  const grown: Range[] = [];
-  for (const [from, to] of ranges) {
-    let start = from;
-    let end = to;
-    while (start > 0 && TOKEN_CHAR.test(text[start - 1])) start--;
-    while (end < text.length && TOKEN_CHAR.test(text[end])) end++;
-    if (start === end) continue;
-    const last = grown[grown.length - 1];
-    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-    else grown.push([start, end]);
-  }
-  return grown;
-}
 
 function toPieces(text: string, ranges: Range[]): TextPiece[] {
   const pieces: TextPiece[] = [];
@@ -89,48 +17,39 @@ function toPieces(text: string, ranges: Range[]): TextPiece[] {
   return pieces;
 }
 
-export function diffPair(raw: string, clean: string): MaskedPair {
-  const ranges = changedRanges(raw, clean);
-  return { raw: toPieces(raw, ranges.raw), clean: toPieces(clean, growToTokens(clean, ranges.clean)) };
-}
+/** **** 和后面的代号，见 backend/core/pseudonym.py。代号后面紧跟字母数字时，后端会多加一个空格 */
+const MASK = /\*{4,}(?:[bcdfghjkmnpqrstvwxz]{4}(?![A-Za-z0-9_*])(?: (?=[A-Za-z0-9_*]))?)?|\*+/;
 
 /** 打码只把一段原文换成 ****，其余原样保留。所以脱敏后的开头、结尾要和原文一样，中间每一段都能按顺序找到。 */
 function comesFrom(clean: string, raw: string): boolean {
   const text = raw.trim();
-  const parts = clean.trim().split(/\*+/);
+  const parts = clean.trim().split(MASK);
   const last = parts.pop()!;
   if (parts.length === 0) return text === last;
   let at = 0;
-  return text.startsWith(parts[0]) && parts.every((part) => {
-    const found = text.indexOf(part, at);
-    at = found + part.length;
-    return found >= 0;
-  }) && text.endsWith(last) && text.length - last.length >= at;
+  return (
+    text.startsWith(parts[0]) &&
+    parts.every((part) => {
+      const found = text.indexOf(part, at);
+      at = found + part.length;
+      return found >= 0;
+    }) &&
+    text.endsWith(last) &&
+    text.length - last.length >= at
+  );
 }
 
-/**
- * 前端手里的原文没有后端编号，只能按顺序配对，返回每条原文对应第几条清洗结果。
- * 去重会让清洗结果比原文少，所以遇到对不上的原文，就当作被去掉的那条（null），继续往后找。
- */
-export function alignTexts(rawTexts: string[], cleanTexts: string[]): Array<number | null> {
-  let c = 0;
-  return rawTexts.map((raw, r) => {
-    const canSkip = rawTexts.length - r > cleanTexts.length - c;
-    return c >= cleanTexts.length || (canSkip && !comesFrom(cleanTexts[c], raw)) ? null : c++;
+/** 打码前的原话，changed = 后来被遮掉的那几段。送来时就打过码的星号不算。和打码后的对不上时，原样返回，不乱标。 */
+export function hiddenParts(raw: string, clean: string): TextPiece[] {
+  if (!comesFrom(clean, raw)) return [{ text: raw, changed: false }];
+  const [first, ...rest] = clean.trim().split(MASK);
+  const ranges: Range[] = [];
+  let at = raw.length - raw.trimStart().length + first.length;
+  rest.forEach((part, i) => {
+    const end = i === rest.length - 1 ? raw.trimEnd().length - part.length : raw.indexOf(part, at);
+    const [before, hidden] = /^(\**)(.*?)\**$/s.exec(raw.slice(at, end))!.slice(1);
+    if (hidden) ranges.push([at + before.length, at + before.length + hidden.length]);
+    at = end + part.length;
   });
-}
-
-/** 时间戳可能是秒或毫秒，分界和后端（pydantic）一样。 */
-function toIso(time: string): string {
-  const stamp = /^\d+(\.\d+)?$/.test(time) ? Number(time) * (Number(time) > 2e10 ? 1 : 1000) : Date.parse(time);
-  return Number.isNaN(stamp) ? '' : new Date(stamp).toISOString();
-}
-
-/** 每条材料是什么时候发的，和清洗结果一一对应。只要有一条对不上就都不用，免得张冠李戴。 */
-export function messageTimes(input: Array<{ content: string; createdAt: string }>, cleanTexts: string[]): string[] | undefined {
-  const times: string[] = [];
-  alignTexts(input.map((item) => item.content), cleanTexts).forEach((c, r) => {
-    if (c !== null && comesFrom(cleanTexts[c], input[r].content)) times[c] = toIso(input[r].createdAt);
-  });
-  return times.length > 0 && cleanTexts.every((_, i) => times[i]) ? times : undefined;
+  return toPieces(raw, ranges);
 }

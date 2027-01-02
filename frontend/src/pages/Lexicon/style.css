@@ -1,0 +1,310 @@
+/* ---------- 黑话词库 ---------- */
+
+.lex-stage {
+  overflow: auto;
+}
+
+/* 蓝块：一个新词 */
+
+.lex-word {
+  margin-top: 14px;
+}
+
+.lex-word h2 {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lex-word .ui-strip__from small span {
+  display: block;
+}
+
+.lex-said {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.lex-unsaid {
+  margin-top: 6px;
+}
+
+/* 词不从中间断开；长得一行放不下的才断 */
+.lex-said mark {
+  display: inline-block;
+}
+
+.lex-word.is-done {
+  display: block;
+}
+
+.lex-word.is-done p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* 再确认一次：问一句，可能有框要填，然后是按钮 */
+
+.lex-form {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 46px;
+  margin-top: 14px;
+}
+
+.lex-form .ui-find {
+  border-color: #fff;
+}
+
+.lex-form .ui-find:focus-within,
+.lex-field input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.lex-choices {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+}
+
+.lex-choices .ui-btn {
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lex-choices .ui-btn[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+
+.lex-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lex-field input {
+  width: 200px;
+  height: 46px;
+  padding: 0 12px;
+  border: 2px solid #fff;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.lex-field input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+
+.lex-problem {
+  flex: 0 0 100%;
+  padding: 8px 12px;
+  background: var(--red);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.lex-go {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 已收录的词 */
+
+.lex-terms {
+  flex: none;
+  margin-top: 26px;
+}
+
+.lex-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.lex-bar .ui-find {
+  flex: none;
+}
+
+.lex-bar small {
+  margin-left: 14px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.lex-terms ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0 32px;
+}
+
+.lex-terms li {
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.lex-terms li b {
+  font-weight: 800;
+}
+
+.lex-terms li i {
+  margin-left: 10px;
+  padding: 1px 6px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lex-terms li span {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lex-terms mark {
+  background: var(--blue-tint);
+  color: inherit;
+}
+
+/* 右栏：刚处理的 */
+
+.lex-log li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 6px 12px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.lex-log small {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+@media (min-width: 861px) and (max-height: 820px) {
+  .lex-word h2 {
+    font-size: 26px;
+  }
+
+  .lex-said {
+    margin-top: 3px;
+    font-size: 16px;
+  }
+
+  .lex-form {
+    min-height: 40px;
+    margin-top: 9px;
+  }
+
+  .lex-field input {
+    height: 40px;
+  }
+
+  .lex-choices {
+    min-height: 40px;
+  }
+
+  .lex-terms {
+    margin-top: 18px;
+  }
+}
+
+@media (min-width: 861px) {
+  /* 「取消」接在搜索框后面，下面整行都是能选的词 */
+  .lex-choices {
+    order: 1;
+  }
+}
+
+@media (max-width: 860px) {
+  .lex-word h2 {
+    font-size: 28px;
+  }
+
+  .lex-word .ui-strip__from small {
+    display: flex;
+    gap: 10px;
+  }
+
+  .lex-form {
+    grid-column: 1;
+  }
+
+  .lex-form > b {
+    flex: 0 0 100%;
+  }
+
+  .lex-form .ui-find,
+  .lex-field,
+  .lex-go {
+    flex: 1 1 100%;
+  }
+
+  .lex-form .ui-find,
+  .lex-field input {
+    height: 48px;
+  }
+
+  .lex-field input {
+    flex: 1;
+    width: 0;
+    font-size: 16px;
+  }
+
+  .lex-go .ui-btn--fill {
+    flex: 1;
+  }
+
+  /* 词库排在待审的新词后面 */
+  .ui-stage > .lex-terms {
+    order: 6;
+    margin-bottom: 28px;
+  }
+
+  .lex-bar {
+    flex-wrap: wrap;
+  }
+
+  .lex-bar .ui-find {
+    flex: 1 1 200px;
+    width: auto;
+  }
+
+  .lex-terms ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+}

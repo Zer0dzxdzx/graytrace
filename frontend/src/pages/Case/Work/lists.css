@@ -1,0 +1,167 @@
+/* 右栏和对象列表 */
+
+/* 和下面每一行的字对齐 */
+.ui-zone .ui-details {
+  margin-inline: 12px;
+}
+
+.work-merged {
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.work-none {
+  margin: 0 12px;
+}
+
+.work-unread {
+  color: var(--mute);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.work-unread b {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* ---------- 对象列表 ---------- */
+
+.work-things {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 6px;
+}
+
+.work-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+
+.work-filters .work-tabs {
+  flex: 0 1 auto;
+}
+
+.work-days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.work-days input {
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.work-table {
+  flex: 1;
+  min-height: 0;
+  margin-top: 2px;
+  overflow: auto;
+}
+
+@media (min-width: 861px) {
+  /* 滚动条贴着右栏，不压在字上 */
+  .work-things {
+    container-type: inline-size;
+  }
+
+  .work-table {
+    margin-right: calc(4px - var(--pad));
+  }
+
+  .work-table table {
+    width: 100cqw;
+  }
+}
+
+.work-table table {
+  table-layout: fixed;
+}
+
+.work-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--paper);
+}
+
+.work-table th:nth-child(1) {
+  width: 36%;
+}
+
+.work-table th:nth-child(2) {
+  width: 13%;
+}
+
+.work-table th:nth-child(3) {
+  width: 28%;
+}
+
+.work-table td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.work-table tbody tr {
+  transition: background-color 0.15s;
+}
+
+@media (hover: hover) {
+  .work-table tbody tr:hover {
+    background: var(--zone);
+  }
+}
+
+.work-table td small {
+  display: inline;
+}
+
+.work-who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.work-who small {
+  margin-left: 8px;
+  font-weight: 400;
+}
+
+.work-table .ui-num {
+  color: var(--blue);
+}
+
+.work-table .ui-num[aria-current] {
+  background: var(--blue);
+  color: #fff;
+  text-decoration: none;
+}
+
+.work-count {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  margin-bottom: var(--gap);
+  border-top: 1px solid var(--rule);
+  color: var(--mute);
+  font-size: 14px;
+}
