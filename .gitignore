@@ -19,6 +19,8 @@ htmlcov/
 # Local case workspace runtime database
 data/cases/*.sqlite3
 data/cases/*.sqlite3-*
+# 算号码代号用的密钥，第一次用时自动生成
+data/cases/.code-secret*
 
 # ── Node / 前端（pnpm）──
 node_modules/
