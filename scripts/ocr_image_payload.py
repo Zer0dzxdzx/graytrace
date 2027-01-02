@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backend.core.safety import contains_unmasked_sensitive_value, mask_sensitive_text
+from backend.core.ocr_messages import OcrMessage, build_messages
+from backend.core.ocr_pages import Page, parse_tsv
+from backend.core.safety import CodeOf, contains_unmasked_sensitive_value, mask_sensitive_text
 
 Runner = Callable[..., subprocess.CompletedProcess[bytes]]
 Clock = Callable[[], datetime]
@@ -23,11 +25,19 @@ Clock = Callable[[], datetime]
 SUPPORTED_IMAGE_SUFFIXES = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 TESSERACT_TIMEOUT_SECONDS = 15.0
 CHAT_SCREENSHOT_TESSERACT_ARGS = ("-l", "chi_sim+eng", "--psm", "6")
+# 一页只有一条消息时，单用中文包比中英一起用准：带上英文包，短句常被认成一串字母
+MESSAGE_LANGUAGE_ARGS = ("-l", "chi_sim")
+# 6 当成一整块字读，长句稳；11 到处找字，6 漏掉的短句它多半能找到
+MESSAGE_LAYOUT_MODES = ("6", "11")
+# 浏览器把每条消息按两种字号各放一页
+MESSAGE_SIZES = 2
 OCR_MODE_CHAT_SCREENSHOT = "chi_sim+eng-psm6"
+OCR_MODE_MESSAGES = "chi_sim-psm6+11"
 OCR_MODE_DEFAULT_FALLBACK = "default"
 MISSING_CHINESE_LANGUAGE_WARNING = (
     "中文 OCR 语言包不可用，已降级为默认 tesseract 识别，中文截图准确率可能下降。"
 )
+MISSING_CHINESE_STDERR = "Failed loading language 'chi_sim'"
 CHINESE_CHARACTER_RE = re.compile(r"[\u4e00-\u9fff]")
 OCR_SIGNAL_RE = re.compile(
     r"(洗钱|转账|添加|发送|联系|加我|找我|进群|加群|入群|群号|机器人|"
@@ -53,6 +63,13 @@ class OcrTextResult:
 @dataclass(frozen=True)
 class OcrPayloadBuildResult:
     payload: list[dict[str, Any]]
+    ocr_mode: str
+    warnings: list[str]
+
+
+@dataclass(frozen=True)
+class OcrMessagesBuildResult:
+    messages: list[OcrMessage]
     ocr_mode: str
     warnings: list[str]
 
@@ -97,6 +114,10 @@ def extract_text_result(path: Path, *, runner: Runner = subprocess.run) -> OcrTe
         )
         ocr_mode = OCR_MODE_CHAT_SCREENSHOT
         warnings: list[str] = []
+        # 缺中文包、但有英文包时，Tesseract 照样返回成功，只在 stderr 里说一句
+        if MISSING_CHINESE_STDERR in _decode_process_output(result.stderr or b""):
+            ocr_mode = OCR_MODE_DEFAULT_FALLBACK
+            warnings = [MISSING_CHINESE_LANGUAGE_WARNING]
     except FileNotFoundError as exc:
         raise RuntimeError("tesseract CLI is required for OCR preprocessing") from exc
     except subprocess.TimeoutExpired as exc:
@@ -116,6 +137,61 @@ def extract_text_result(path: Path, *, runner: Runner = subprocess.run) -> OcrTe
     if not text:
         raise ValueError("OCR produced no text")
     return OcrTextResult(text=text, ocr_mode=ocr_mode, warnings=warnings)
+
+
+def _read_pages(
+    path: Path, layout_mode: str, *, language: tuple[str, ...], runner: Runner
+) -> list[Page]:
+    result = runner(
+        [
+            "tesseract",
+            str(path),
+            "stdout",
+            *language,
+            "--psm",
+            layout_mode,
+            "-c",
+            "tessedit_create_tsv=1",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=TESSERACT_TIMEOUT_SECONDS,
+    )
+    return parse_tsv(_decode_process_output(result.stdout))
+
+
+def build_messages_result(
+    path: Path, *, code_of: CodeOf | None = None, runner: Runner = subprocess.run
+) -> OcrMessagesBuildResult:
+    """path 是浏览器打好的多页 TIFF：先是全部消息的小字号，再是全部消息的大字号。"""
+    image_path = validate_local_image_path(path)
+    language = MESSAGE_LANGUAGE_ARGS
+    ocr_mode = OCR_MODE_MESSAGES
+    warnings: list[str] = []
+    readings: list[list[Page]] = []
+    try:
+        for layout_mode in MESSAGE_LAYOUT_MODES:
+            try:
+                pages = _read_pages(image_path, layout_mode, language=language, runner=runner)
+            except subprocess.CalledProcessError as exc:
+                if not language or not _is_missing_preferred_language_pack(exc):
+                    raise
+                language = ()
+                ocr_mode = OCR_MODE_DEFAULT_FALLBACK
+                warnings = [MISSING_CHINESE_LANGUAGE_WARNING]
+                pages = _read_pages(image_path, layout_mode, language=language, runner=runner)
+            if not pages or len(pages) % MESSAGE_SIZES:
+                raise ValueError("every message needs one page per size")
+            count = len(pages) // MESSAGE_SIZES
+            readings += [pages[start : start + count] for start in range(0, len(pages), count)]
+    except FileNotFoundError as exc:
+        raise RuntimeError("tesseract CLI is required for OCR preprocessing") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"OCR timed out after {TESSERACT_TIMEOUT_SECONDS:g}s") from exc
+    except subprocess.CalledProcessError as exc:
+        message = _decode_process_output(exc.stderr).strip() if exc.stderr else str(exc)
+        raise RuntimeError(f"OCR failed: {message}") from exc
+    return OcrMessagesBuildResult(build_messages(readings, code_of), ocr_mode, warnings)
 
 
 def extract_text(path: Path, *, runner: Runner = subprocess.run) -> str:
@@ -197,6 +273,13 @@ def _filter_chat_screenshot_noise(text: str) -> str:
     return "\n".join(lines)
 
 
+def _count_dropped_lines(before: str, after: str) -> int:
+    """重复的行只留一份，不算丢。"""
+    kept = set(after.splitlines())
+    lines = {_clean_ocr_line(line) for line in before.splitlines()}
+    return sum(1 for line in lines if line and line not in kept)
+
+
 def build_payload_result(
     image_path: Path,
     *,
@@ -205,7 +288,12 @@ def build_payload_result(
 ) -> OcrPayloadBuildResult:
     ocr_result = extract_text_result(image_path, runner=runner)
     masked_text = mask_sensitive_text(ocr_result.text)
-    display_text = _filter_chat_screenshot_noise(masked_text) or masked_text
+    filtered_text = _filter_chat_screenshot_noise(masked_text)
+    display_text = filtered_text or masked_text
+    dropped = _count_dropped_lines(masked_text, filtered_text) if filtered_text else 0
+    warnings = list(ocr_result.warnings)
+    if dropped:
+        warnings.append(f"有 {dropped} 行像杂字，没有放进来，请对照原图看有没有漏掉的话。")
     if contains_unmasked_sensitive_value(display_text):
         raise RuntimeError("OCR payload still contains sensitive text")
     return OcrPayloadBuildResult(
@@ -217,7 +305,7 @@ def build_payload_result(
             }
         ],
         ocr_mode=ocr_result.ocr_mode,
-        warnings=ocr_result.warnings,
+        warnings=warnings,
     )
 
 

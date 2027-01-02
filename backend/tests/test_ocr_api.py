@@ -1,6 +1,7 @@
+"""上传截图时的检查和报错。认字本身见 test_ocr_messages.py。"""
+
 from __future__ import annotations
 
-import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,167 +13,102 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend.main import app
-from scripts.ocr_image_payload import OcrPayloadBuildResult
+from scripts.ocr_image_payload import MISSING_CHINESE_LANGUAGE_WARNING, OcrMessagesBuildResult
 
 
 client = TestClient(app)
-PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+TIFF_BYTES = b"II*\x00" + b"\x00" * 32
+NO_MESSAGES = OcrMessagesBuildResult([], "chi_sim-psm6+11", [])
 
 
-def test_ocr_image_upload_returns_masked_analyze_payload(
+def _post(name: str = "messages.tif", body: bytes = TIFF_BYTES, kind: str = "image/tiff"):
+    return client.post("/api/ocr/messages", files={"image": (name, body, kind)})
+
+
+def _read_with(monkeypatch: pytest.MonkeyPatch, job) -> None:
+    monkeypatch.setattr("backend.api.ocr.build_messages_result", lambda path, *, code_of: job(path))
+
+
+def _fail_with(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
+    def fail(_path: Path) -> OcrMessagesBuildResult:
+        raise error
+
+    _read_with(monkeypatch, fail)
+
+
+def test_ocr_upload_is_read_from_a_temporary_file_that_is_not_mentioned(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seen_paths: list[Path] = []
 
-    def fake_build_payload_result(image_path: Path) -> OcrPayloadBuildResult:
-        seen_paths.append(image_path)
-        assert image_path == image_path.resolve()
-        assert image_path.exists()
-        return OcrPayloadBuildResult(
-            payload=[
-                {
-                    "content": "截图文字：联系 **** 进群",
-                    "sourceType": "desensitized",
-                    "createdAt": "2026-06-09T00:00:00Z",
-                }
-            ],
-            ocr_mode="chi_sim+eng-psm6",
-            warnings=[],
-        )
+    def read(path: Path) -> OcrMessagesBuildResult:
+        seen_paths.append(path)
+        assert path == path.resolve()
+        assert path.read_bytes() == TIFF_BYTES
+        return NO_MESSAGES
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        fake_build_payload_result,
-    )
-
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("shot.png", PNG_BYTES, "image/png")},
-    )
+    _read_with(monkeypatch, read)
+    response = _post()
 
     assert response.status_code == 200
-    body = response.json()
-    rendered = json.dumps(body, ensure_ascii=False)
-    assert body["ok"] is True
-    assert body["error"] is None
-    assert body["data"]["fileName"] == "shot.png"
-    assert body["data"]["contentLength"] == len(PNG_BYTES)
-    assert body["data"]["ocrMode"] == "chi_sim+eng-psm6"
-    assert body["data"]["warnings"] == []
-    assert body["data"]["payload"] == [
-        {
-            "content": "截图文字：联系 **** 进群",
-            "sourceType": "desensitized",
-            "createdAt": "2026-06-09T00:00:00Z",
-        }
-    ]
-    assert seen_paths
-    assert PNG_BYTES.decode("utf-8", errors="ignore") not in rendered
-    assert str(seen_paths[0]) not in rendered
+    assert response.json() == {
+        "ok": True,
+        "data": {"messages": [], "ocrMode": "chi_sim-psm6+11", "warnings": []},
+        "error": None,
+    }
+    assert str(seen_paths[0]) not in response.text
+    assert not seen_paths[0].exists()
 
 
-def test_ocr_image_upload_returns_fallback_warning(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_build_payload_result(_image_path: Path) -> OcrPayloadBuildResult:
-        return OcrPayloadBuildResult(
-            payload=[
-                {
-                    "content": "fallback text",
-                    "sourceType": "desensitized",
-                    "createdAt": "2026-06-09T00:00:00Z",
-                }
-            ],
-            ocr_mode="default",
-            warnings=["中文 OCR 语言包不可用，已降级为默认 tesseract 识别，中文截图准确率可能下降。"],
-        )
+def test_ocr_upload_returns_fallback_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = OcrMessagesBuildResult([], "default", [MISSING_CHINESE_LANGUAGE_WARNING])
+    _read_with(monkeypatch, lambda _path: result)
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        fake_build_payload_result,
-    )
+    data = _post().json()["data"]
 
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("shot.png", PNG_BYTES, "image/png")},
-    )
-
-    assert response.status_code == 200
-    data = response.json()["data"]
     assert data["ocrMode"] == "default"
-    assert data["warnings"] == [
-        "中文 OCR 语言包不可用，已降级为默认 tesseract 识别，中文截图准确率可能下降。"
-    ]
+    assert data["warnings"] == [MISSING_CHINESE_LANGUAGE_WARNING]
 
 
-def test_ocr_image_upload_normalizes_windows_style_filename(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def fake_build_payload_result(_image_path: Path) -> OcrPayloadBuildResult:
-        return OcrPayloadBuildResult(
-            payload=[
-                {
-                    "content": "截图文字",
-                    "sourceType": "desensitized",
-                    "createdAt": "2026-06-09T00:00:00Z",
-                }
-            ],
-            ocr_mode="chi_sim+eng-psm6",
-            warnings=[],
-        )
+def test_ocr_upload_accepts_windows_style_filename(monkeypatch: pytest.MonkeyPatch) -> None:
+    _read_with(monkeypatch, lambda _path: NO_MESSAGES)
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        fake_build_payload_result,
-    )
-
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("C:\\Users\\alice\\shot.png", PNG_BYTES, "image/png")},
-    )
+    response = _post("C:\\Users\\alice\\messages.TIF")
 
     assert response.status_code == 200
-    assert response.json()["data"]["fileName"] == "shot.png"
+    assert "alice" not in response.text
 
 
-def test_ocr_image_upload_rejects_non_image_content() -> None:
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("note.txt", b"plain text", "text/plain")},
-    )
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [("note.txt", "text/plain"), ("note.txt", "image/tiff"), ("messages.tif", "text/plain")],
+)
+def test_ocr_upload_rejects_non_image_content(name: str, kind: str) -> None:
+    response = _post(name, b"plain text", kind)
 
     assert response.status_code == 400
     assert "图片" in response.json()["detail"]
 
 
-def test_ocr_image_upload_rejects_oversized_file() -> None:
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("large.png", b"x" * (5 * 1024 * 1024 + 1), "image/png")},
-    )
+def test_ocr_upload_rejects_oversized_file() -> None:
+    response = _post(body=TIFF_BYTES + b"x" * (5 * 1024 * 1024))
 
     assert response.status_code == 413
     assert "5MB" in response.json()["detail"]
 
 
-def test_ocr_image_upload_rejects_spoofed_image_bytes(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("body", "detail"), [(b"not actually a tiff", "有效的图片"), (b"", "图片文件为空")]
+)
+def test_ocr_upload_rejects_spoofed_image_bytes(
+    monkeypatch: pytest.MonkeyPatch, body: bytes, detail: str
 ) -> None:
-    def fake_build_payload_result(_image_path: Path) -> OcrPayloadBuildResult:
-        raise AssertionError("invalid image bytes must not reach OCR")
+    _fail_with(monkeypatch, AssertionError("invalid image bytes must not reach OCR"))
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        fake_build_payload_result,
-    )
-
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("spoofed.png", b"not actually a png", "image/png")},
-    )
+    response = _post(body=body)
 
     assert response.status_code == 400
-    assert "有效的图片" in response.json()["detail"]
+    assert detail in response.json()["detail"]
 
 
 def test_read_upload_limited_stops_after_size_limit() -> None:
@@ -199,111 +135,60 @@ def test_read_upload_limited_stops_after_size_limit() -> None:
     assert all(size > 0 and size <= 1024 * 1024 for size in upload.read_sizes)
 
 
-def test_ocr_image_upload_reports_missing_tesseract(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("error", "status", "detail"),
+    [
+        (
+            RuntimeError("tesseract CLI is required for OCR preprocessing"),
+            503,
+            "服务器 OCR 组件不可用，请联系管理员安装 tesseract",
+        ),
+        (
+            RuntimeError("OCR timed out after 15s: /private/tmp/secret.tif"),
+            504,
+            "OCR 识别超时，请换一张更清晰或更小的图片后重试",
+        ),
+        (
+            RuntimeError("OCR failed: failed to read image: /private/tmp/secret.tif"),
+            400,
+            "OCR 识别失败，请换一张清晰图片后重试",
+        ),
+        (ValueError("/private/tmp/secret.tif"), 400, "OCR 识别失败，请换一张清晰图片后重试"),
+    ],
+)
+def test_ocr_upload_says_what_went_wrong_without_internal_detail(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, status: int, detail: str
 ) -> None:
-    def missing_tesseract(_image_path: Path) -> OcrPayloadBuildResult:
-        raise RuntimeError("tesseract CLI is required for OCR preprocessing")
+    _fail_with(monkeypatch, error)
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        missing_tesseract,
-    )
+    response = _post()
 
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("shot.png", PNG_BYTES, "image/png")},
-    )
-
-    assert response.status_code == 503
-    assert "OCR 组件不可用" in response.json()["detail"]
+    assert response.status_code == status
+    assert response.json()["detail"] == detail
+    assert "secret.tif" not in response.text
 
 
-def test_ocr_image_upload_hides_internal_ocr_errors(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def broken_ocr(_image_path: Path) -> OcrPayloadBuildResult:
-        raise RuntimeError("OCR failed: failed to read image: /private/tmp/secret.png")
-
-    monkeypatch.setattr("backend.api.ocr.ocr_image_payload.build_payload_result", broken_ocr)
-
-    response = client.post(
-        "/api/ocr/image",
-        files={
-            "image": (
-                "shot.png",
-                PNG_BYTES,
-                "image/png",
-            )
-        },
-    )
-
-    assert response.status_code == 400
-    assert response.json()["detail"] == "OCR 识别失败，请换一张清晰图片后重试"
-    assert "secret.png" not in response.text
-
-
-def test_ocr_image_upload_reports_timeout_without_internal_detail(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def slow_ocr(_image_path: Path) -> OcrPayloadBuildResult:
-        raise RuntimeError("OCR timed out after 15s: /private/tmp/slow.png")
-
-    monkeypatch.setattr("backend.api.ocr.ocr_image_payload.build_payload_result", slow_ocr)
-
-    response = client.post(
-        "/api/ocr/image",
-        files={"image": ("shot.png", PNG_BYTES, "image/png")},
-    )
-
-    assert response.status_code == 504
-    assert response.json()["detail"] == "OCR 识别超时，请换一张更清晰或更小的图片后重试"
-    assert "slow.png" not in response.text
-
-
-def test_ocr_image_upload_rejects_parallel_tesseract_jobs(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_ocr_upload_rejects_parallel_tesseract_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
     active_jobs = 0
     max_active_jobs = 0
     lock = Lock()
 
-    def slow_build_payload_result(_image_path: Path) -> OcrPayloadBuildResult:
+    def slow(_path: Path) -> OcrMessagesBuildResult:
         nonlocal active_jobs, max_active_jobs
         with lock:
             active_jobs += 1
             max_active_jobs = max(max_active_jobs, active_jobs)
         try:
             time.sleep(0.15)
-            return OcrPayloadBuildResult(
-                payload=[
-                    {
-                        "content": "截图文字：联系 **** 进群",
-                        "sourceType": "desensitized",
-                        "createdAt": "2026-06-09T00:00:00Z",
-                    }
-                ],
-                ocr_mode="chi_sim+eng-psm6",
-                warnings=[],
-            )
+            return NO_MESSAGES
         finally:
             with lock:
                 active_jobs -= 1
 
-    monkeypatch.setattr(
-        "backend.api.ocr.ocr_image_payload.build_payload_result",
-        slow_build_payload_result,
-    )
-
-    def post_image() -> int:
-        response = client.post(
-            "/api/ocr/image",
-            files={"image": ("shot.png", PNG_BYTES, "image/png")},
-        )
-        return response.status_code
+    _read_with(monkeypatch, slow)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        statuses = sorted(pool.map(lambda _: post_image(), range(2)))
+        statuses = sorted(pool.map(lambda _: _post().status_code, range(2)))
 
     assert statuses == [200, 429]
     assert max_active_jobs == 1

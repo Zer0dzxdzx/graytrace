@@ -1,54 +1,83 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from threading import BoundedSemaphore
 from tempfile import TemporaryDirectory
+from typing import Literal
 
 import anyio
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from contracts.errors import OkResponse
-from contracts.models import BaseSchema, RawIntelImportRequest
+from contracts.models import BaseSchema
 
-from scripts import ocr_image_payload
+from backend.api.visitor import visitor_owner
+from backend.core.pseudonym import CodeBook, visitor_key
+from scripts.ocr_image_payload import OcrMessagesBuildResult, build_messages_result
 
 router = APIRouter(prefix="/api/ocr")
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 READ_CHUNK_BYTES = 1024 * 1024
 OCR_CONCURRENCY_LIMIT = 1
-SUPPORTED_CONTENT_TYPES = {
-    "image/bmp",
-    "image/jpeg",
-    "image/png",
-    "image/tiff",
-    "image/webp",
-}
+TOO_LARGE_MESSAGE = "图片文件不能超过 5MB"
+# 表单自己的分隔行和文件名也占几百字节
+FORM_OVERHEAD_BYTES = 16 * 1024
 _OCR_JOB_SEMAPHORE = BoundedSemaphore(OCR_CONCURRENCY_LIMIT)
 
 
-class OcrImagePayloadResult(BaseSchema):
-    payload: list[RawIntelImportRequest]
-    file_name: str
-    content_length: int
+class RejectLargeUploads:
+    """框架要先把整个文件收完才会进到接口里。开头就写明太大的，不收直接拒绝。"""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith(router.prefix):
+            length = dict(scope["headers"]).get(b"content-length", b"")
+            if length.isdigit() and int(length) > MAX_IMAGE_BYTES + FORM_OVERHEAD_BYTES:
+                response = JSONResponse({"detail": TOO_LARGE_MESSAGE}, status_code=413)
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+class OcrTextPartResult(BaseSchema):
+    kind: Literal["text", "doubt", "masked"]
+    text: str
+    other: str | None
+
+
+class OcrBoxResult(BaseSchema):
+    page: int
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+class OcrMessageResult(BaseSchema):
+    index: int
+    text: str
+    parts: list[OcrTextPartResult]
+    hide: list[OcrBoxResult]
+    read: list[OcrBoxResult]
+
+
+class OcrMessagesResult(BaseSchema):
+    messages: list[OcrMessageResult]
     ocr_mode: str
     warnings: list[str]
 
 
-def _clean_filename(filename: str | None) -> str:
-    normalized = (filename or "image").replace("\\", "/")
-    name = Path(normalized).name
-    return name or "image"
-
-
-def _validate_upload_metadata(image: UploadFile, filename: str) -> str:
-    suffix = Path(filename).suffix.lower()
-    if (
-        image.content_type not in SUPPORTED_CONTENT_TYPES
-        or suffix not in ocr_image_payload.SUPPORTED_IMAGE_SUFFIXES
-    ):
-        raise HTTPException(status_code=400, detail="请上传支持的图片文件")
-    return suffix
+def _check_kind(image: UploadFile) -> None:
+    suffix = Path(image.filename or "").suffix.lower()
+    if image.content_type != "image/tiff" or suffix not in {".tif", ".tiff"}:
+        raise HTTPException(status_code=400, detail="请上传按消息切好的 TIFF 图片")
 
 
 async def _read_upload_limited(image: UploadFile) -> bytes:
@@ -61,54 +90,32 @@ async def _read_upload_limited(image: UploadFile) -> bytes:
             break
         total += len(chunk)
         if total > MAX_IMAGE_BYTES:
-            raise HTTPException(status_code=413, detail="图片文件不能超过 5MB")
+            raise HTTPException(status_code=413, detail=TOO_LARGE_MESSAGE)
         chunks.append(chunk)
     return b"".join(chunks)
 
 
-def _looks_like_image(content: bytes, suffix: str) -> bool:
-    if suffix == ".png":
-        return content.startswith(b"\x89PNG\r\n\x1a\n")
-    if suffix in {".jpg", ".jpeg"}:
-        return content.startswith(b"\xff\xd8\xff")
-    if suffix == ".webp":
-        return content.startswith(b"RIFF") and content[8:12] == b"WEBP"
-    if suffix == ".bmp":
-        return content.startswith(b"BM")
-    if suffix in {".tif", ".tiff"}:
-        return content.startswith((b"II*\x00", b"MM\x00*"))
-    return False
-
-
-def _validate_image_bytes(content: bytes, suffix: str) -> None:
+def _check_content(content: bytes) -> None:
     if not content:
         raise HTTPException(status_code=400, detail="图片文件为空")
-    if not _looks_like_image(content, suffix):
+    if not content.startswith((b"II*\x00", b"MM\x00*")):
         raise HTTPException(status_code=400, detail="请上传有效的图片文件")
 
 
-@router.post(
-    "/image",
-    response_model=OkResponse[OcrImagePayloadResult],
-    response_model_by_alias=True,
-)
-async def ocr_image(image: UploadFile = File(...)) -> OkResponse[OcrImagePayloadResult]:
-    filename = _clean_filename(image.filename)
-    suffix = _validate_upload_metadata(image, filename)
-    content = await _read_upload_limited(image)
-    _validate_image_bytes(content, suffix)
-
+async def _run_ocr_job(job: Callable[[Path], OcrMessagesBuildResult], content: bytes) -> OcrMessagesBuildResult:
+    """一次只认一张。图片只在临时目录里待到认完，出错也会删。"""
     if not _OCR_JOB_SEMAPHORE.acquire(blocking=False):
-        raise HTTPException(status_code=429, detail="OCR 正在处理其他图片，请稍后重试")
+        raise HTTPException(
+            status_code=429,
+            detail="OCR 正在处理其他图片，请稍后重试",
+            headers={"Retry-After": "2"},
+        )
 
     try:
         with TemporaryDirectory(prefix="prompt2insight-ocr-") as temp_dir:
-            image_path = Path(temp_dir) / f"upload{suffix}"
+            image_path = Path(temp_dir) / "upload.tif"
             image_path.write_bytes(content)
-            result = await anyio.to_thread.run_sync(
-                ocr_image_payload.build_payload_result,
-                image_path.resolve(),
-            )
+            return await anyio.to_thread.run_sync(job, image_path.resolve())
     except RuntimeError as exc:
         message = str(exc)
         if "tesseract CLI is required" in message:
@@ -133,12 +140,19 @@ async def ocr_image(image: UploadFile = File(...)) -> OkResponse[OcrImagePayload
     finally:
         _OCR_JOB_SEMAPHORE.release()
 
-    return OkResponse(
-        data=OcrImagePayloadResult(
-            payload=result.payload,
-            file_name=filename,
-            content_length=len(content),
-            ocr_mode=result.ocr_mode,
-            warnings=result.warnings,
-        )
-    )
+
+@router.post(
+    "/messages",
+    response_model=OkResponse[OcrMessagesResult],
+    response_model_by_alias=True,
+)
+async def ocr_messages(
+    image: UploadFile = File(...), owner: str = Depends(visitor_owner)
+) -> OkResponse[OcrMessagesResult]:
+    """浏览器已经把截图切成一条消息一页的 TIFF，气泡外面的头像、昵称和群名没有传上来。"""
+    _check_kind(image)
+    content = await _read_upload_limited(image)
+    _check_content(content)
+    read = partial(build_messages_result, code_of=CodeBook(visitor_key(owner)))
+    result = await _run_ocr_job(read, content)
+    return OkResponse(data=OcrMessagesResult.model_validate(result, from_attributes=True))
