@@ -20,6 +20,8 @@ cd "$(dirname "$0")/.."
 export LLM_MODEL="${LLM_MODEL:-deepseek-v4-flash}"
 export LLM_CACHE_DIR="${LLM_CACHE_DIR:-data/demo/llm_cache}"
 export LLM_ALLOW_NETWORK="${LLM_ALLOW_NETWORK:-false}"
+# 只有你自己用这台电脑，所以不按浏览器分案件，以前存的也看得到；给别人访问时要设成 0
+export P2I_SHARED_CASES="${P2I_SHARED_CASES:-1}"
 
 PORT="${1:-8088}"
 
